@@ -104,6 +104,8 @@ claude                   # then /gate-work <issue#>
 > **Amendment 3 (Subash, 2026-12-07):** (a) children's and other supervised accounts (Google Family Link, Microsoft child accounts) are not supported. (b) Aim to ship the first release before Microsoft To Do retires on June 30, 2027, if possible, and include an in-app import so people can migrate their To Do data. (c) Outlook, Planner and the other Microsoft ecosystem integrations in section 8 are out of scope permanently, not deferred.
 >
 > **Amendment 4 (Subash, 2026-12-07):** in the first release, reminders, activity notifications and sync with the drive happen **only while the app is running** (open, minimized or in the background while the OS keeps the process alive). There are no background agents, scheduled OS notifications or background sync jobs that run after the app is closed. On every cold start the app always runs a full sync first, then shows reminders that fell due while it was closed, as a list of missed reminders. Background delivery while the app is closed is a later release item, not a first-release requirement. The architecture comparison covers only Kotlin/Dart, Go and JavaScript/TypeScript stacks; .NET MAUI and Kotlin/Compose Multiplatform are dropped as impractical, and a single codebase across the three OSes is not required.
+>
+> **Amendment 5 (Subash, 2026-12-07):** (a) a family member's change may reach others only after both their apps have run since the change; acceptable for the first release. (b) Reminders always fire at the device's current local time (a 9:00 reminder fires at 9:00 wherever the phone or laptop is). (c) Conflicting edits to the same field: the change with the latest timestamp (compared in UTC) wins; the losing value is not kept. (d) Removing a member only stops sharing; changes they made before removal stay in the list. (e) **Attachments are deferred out of the first release** (backlog: issue #36): first-release lists hold plain tasks with no file attachments, because Google members could only open attachments in the browser without a restricted Drive scope.
 
 ### Problem and approach
 
@@ -141,7 +143,7 @@ Classification:
 - Important/not-important star; ordered checklist steps, individual step completion, and completed/total step count. Preserve existing step state when the parent is completed or reopened.
 - Notes, links, and hashtags. Search/select hashtags across tasks, notes, and steps.
 - Rich-text notes with bold, italic, underline, and numbered lists are documented in To Do on Web. Equivalent macOS/Windows/Android editing is a parity goal whose implementation will be assessed later.
-- Attach files from the device and open/download them; support multiple attachments. Microsoft currently documents all file types and a 25 MB total upload limit per task. Use that as the parity baseline, not an unlimited-storage promise. Validate current Android arbitrary-file and shared-list attachment behavior.
+- **Deferred past the first release (Amendment 5e):** attach files from the device and open/download them; support multiple attachments. Microsoft currently documents all file types and a 25 MB total upload limit per task. Use that as the parity baseline, not an unlimited-storage promise. Validate current Android arbitrary-file and shared-list attachment behavior.
 - Separate due date from reminder date/time; include quick choices such as today/tomorrow/next week and a custom picker.
 - Recurrence presets: daily, weekdays, weekly, monthly, yearly, and custom. Exact custom intervals, missed occurrences, next-instance generation, reminder propagation, and checklist reset require explicit behavior decisions.
 - Natural-language recognition of dates, reminders, and repeats when creating tasks; Windows and English-language support are documented. Include enable/disable, reject recognized content, and retain/remove recognized words from the title. Cross-platform/language expansion is a later consistency decision.
@@ -251,12 +253,12 @@ The implementation mechanism is deliberately undecided. These outcomes are manda
 
 1. Two sessions adding different tasks concurrently retain both additions.
 2. Two sessions editing different fields of one task preserve both changes where semantically compatible.
-3. Conflicting edits to one field follow an explicit policy, converge across devices, and never silently discard an unrecoverable alternative.
+3. Conflicting edits to one field follow an explicit policy and converge across devices. First-release policy (Amendment 5c): the change with the latest UTC timestamp wins and the losing value is discarded.
 4. Editing a task concurrently with its deletion does not accidentally resurrect it; deletion conflict behavior is explicit.
 5. Offline edits remain locally pending, reconnect safely, and are not reported as committed to the owner drive until accepted there.
 6. Retried requests do not duplicate tasks, steps, recurrence occurrences, or completion operations.
 7. Concurrent completion of a recurring task produces the correct next occurrence once.
-8. Concurrent ordering, task moves, step edits, and attachment changes preserve referential integrity.
+8. Concurrent ordering, task moves and step edits preserve referential integrity (attachments deferred, Amendment 5e).
 9. A removed collaborator cannot commit queued changes after authorization is revoked. Explain the boundary for already downloaded copies.
 10. Interrupted uploads, token expiry, quota exhaustion, throttling, and corrupted or externally edited files do not silently lose work.
 11. Clock skew, date-only deadlines, timezone travel, daylight-saving changes, and My Day reset have defined behavior.
