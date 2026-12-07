@@ -9,7 +9,7 @@ Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
 <!-- gates:begin (machine-read by scripts/check-gates.sh; keep one row per gate) -->
 | Gate | Status | Approved on | Record |
 |------|--------|-------------|--------|
-| functionality | pending-signoff | | PLAN.md Part B |
+| functionality | approved | 2026-12-07 | PLAN.md Part B |
 | architecture | not-started | | docs/architecture/ |
 | design | not-started | | docs/design/ |
 | implementation | not-started | | |
