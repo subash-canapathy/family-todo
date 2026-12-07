@@ -6,8 +6,8 @@ argument-hint: <issue-number>
 # /gate-work $ARGUMENTS
 
 1. Read `docs/gates.md`; the current stage is the first gate not `approved`. Read `PLAN.md` (Part B is the product spec).
-2. `gh issue view $ARGUMENTS --comments`. If the issue asks for work a later gate owns, stop and explain which gate it needs.
-3. Branch from up-to-date `main`: `plan/`, `adr/` or `spike/$ARGUMENTS-<slug>`.
+2. Read the issue: `gh api repos/{owner}/{repo}/issues/$ARGUMENTS --jq '.title, .body'` and `gh api repos/{owner}/{repo}/issues/$ARGUMENTS/comments --jq '.[].body'` (use `gh api`; gh porcelain commands fail in cloud sessions). If the issue asks for work a later gate owns, stop and explain which gate it needs. If it is labelled `harness` or is repo chore work, use `/chore` instead.
+3. **Branch.** If you are on a pinned `claude/*` branch (cloud sessions), stay on it. If you are on any other non-main branch, ask the user whether it belongs to this issue before reusing it. Otherwise branch from an up-to-date `main` as `plan/`, `adr/` or `spike/$ARGUMENTS-<slug>`.
 4. Do the stage's work (see the table in `docs/gates.md`):
    - **functionality:** propose precise amendments to `PLAN.md` Part B; list open questions for the owner instead of answering them yourself.
    - **architecture:** compare options with evidence (official docs, spike results), cite sources, record each decision as an ADR from `docs/decisions/0000-template.md` with status `proposed`. Spikes go in `spikes/<n>-<slug>/` with a README of question, method, result.
