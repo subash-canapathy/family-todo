@@ -100,6 +100,8 @@ claude                   # then /gate-work <issue#>
 > **Amendment 1 (Subash, 2026-12-07):** target platforms are **macOS, Windows and Android only**. No Web app, because it would need hosting. References below to Microsoft To Do's Web client describe existing To Do behaviour (parity evidence), not a delivery target.
 >
 > **Amendment 2 (Subash, 2026-12-07):** sharing uses the storage provider's own file sharing as the access control. Microsoft accounts share with Microsoft accounts through OneDrive; Google accounts share with Google accounts through Google Drive. Both providers are in the first release. The app keeps no access list, roster or membership store of its own. "Family only" means the owner invites only family members; the app does not verify family membership, because neither provider offers a supported family-membership API.
+>
+> **Amendment 3 (Subash, 2026-12-07):** (a) children's and other supervised accounts (Google Family Link, Microsoft child accounts) are not supported. (b) Aim to ship the first release before Microsoft To Do retires on June 30, 2027, if possible, and include an in-app import so people can migrate their To Do data. (c) Outlook, Planner and the other Microsoft ecosystem integrations in section 8 are out of scope permanently, not deferred.
 
 ### Problem and approach
 
@@ -111,7 +113,9 @@ Microsoft's current public notice schedules the To Do apps (including Web, Windo
 
 ### Confirmed scope decisions
 
-- Cover all standalone task features. Evaluate Outlook, flagged-email, Planner, and other Microsoft ecosystem integrations separately rather than making them mandatory core parity.
+- Cover all standalone task features. Outlook, flagged-email, Planner, and other Microsoft ecosystem integrations are out of scope permanently (section 8).
+- Target: first release before Microsoft To Do retires on June 30, 2027, if possible, including Microsoft To Do import (section 7). The date is a goal, not a reason to drop approved scope silently; any trade-off goes back to the owner.
+- Children's and other supervised accounts are not supported.
 - Deliver macOS, Windows, and Android apps. No Web app (it would require hosting). Native implementation versus a shared cross-platform codebase is a later decision.
 - Sign in with a Microsoft account or a Google account; do not introduce a separate app-password account system.
 - Microsoft-account private data is mastered in OneDrive; Google-account private data is mastered in Google Drive.
@@ -126,7 +130,7 @@ Classification:
 
 - **Core parity:** documented standalone Microsoft To Do capabilities to retain, with documented platform differences identified.
 - **Additional requirements:** requested Google authentication, owner-mastered drive storage, and proposed reliability/portability improvements. These are not claims about existing To Do behavior.
-- **Optional evaluation:** integrations and conveniences that are not required for first-release standalone parity.
+- **Optional evaluation:** conveniences that are not required for first-release standalone parity. Microsoft ecosystem integrations are out of scope (section 8).
 - **Unresolved detail:** capability remains in scope, but its limits or exact semantics must be specified before implementation. Do not equate undocumented behavior with unlimited support.
 
 #### 1. Task lifecycle and details — core parity
@@ -182,7 +186,7 @@ Classification:
 - Every accepted write updates the one canonical list in the owner's drive. Collaborator caches, offline queues, and exports cannot become competing canonical copies.
 - Automatic Family Link/Family Safety discovery is optional. Family subscription membership does not implicitly authorize access. Personal lists remain private, including from family organizers unless explicitly shared.
 - Viewer/editor variants, owner transfer, granular permissions, multiple assignees, comments, detailed audit history, and notification digests are optional evaluation rather than presumed parity.
-- Parent-controlled third-party consent for supervised accounts is a feasibility gate. Do not promise child-account access before supported authentication and drive permissions are validated.
+- Children's and supervised accounts (Google Family Link supervised accounts, Microsoft child accounts) are not supported (Amendment 3). Shared lists are for adult family members' accounts.
 - Revocation must prevent future cloud access/accepted writes after provider authorization changes propagate. Already downloaded data cannot be guaranteed remotely erased.
 
 #### 6. Platform experiences
@@ -195,21 +199,16 @@ Classification:
 
 #### 7. Portability, recovery, and privacy — additional requirements
 
-- Microsoft To Do migration through supported interfaces while available; preserve supported lists/tasks/steps/notes/dates/recurrence/attachments and report exact imported, skipped, or unsupported fields.
+- **First-release requirement (Amendment 3):** an in-app import from Microsoft To Do, so people can migrate before the To Do apps retire. Use supported interfaces while available; preserve supported lists/tasks/steps/notes/dates/recurrence/attachments and report exact imported, skipped, or unsupported fields.
 - Do not promise full-fidelity migration of sharing links, members, assignments, group structures, ordering, or attachments before verifying the source mechanism. Microsoft's forthcoming retirement export is not yet specified and is not a migration guarantee.
 - Portable structured export/import, readable list output, and backup/recovery. Exact formats and retention are architecture decisions.
 - Deleted-item recovery independent of Outlook is a proposed improvement. Existing To Do restoration instructions rely on desktop Outlook Deleted Items, not a verified standalone recycle bin.
 - Handle drive quota exhaustion, missing/externally edited files, revoked authorization, expired sessions, device loss, and offline pending changes with understandable recovery steps.
 - Preserve user-owned canonical data and schema compatibility. Do not collect task contents in analytics/logs by default; detailed privacy/telemetry policy remains a later approval item.
 
-#### 8. Microsoft ecosystem integrations — optional evaluation only
+#### 8. Microsoft ecosystem integrations — out of scope
 
-- Outlook Tasks synchronization and Microsoft-hosted flagged-email tasks, including personal Outlook.com mailboxes. Native Google-mail equivalents are additional scope, not automatically implied.
-- Flagged-email documentation limits initial population to the 100 most recently flagged messages within 30 days; excludes shared mailboxes and flagged calendar events.
-- Outlook categories, email-to-task capture, and dragging tasks onto the Outlook calendar. Do not infer a generic standalone calendar or full task/event synchronization.
-- Planner-assigned tasks, Teams entry points, Microsoft Graph automation, and Power Automate Consumer/Business connectors, with appropriate identity/licensing dependencies.
-- Ecosystem integrations must not replace owner-drive canonical task storage. Their coexistence and retirement exposure need independent assessment.
-- Exclude retired Cortana features, historical Wunderlist migration tooling, Windows 10 Live Tiles, and classic Outlook-only detailed task fields from mandatory current-platform parity.
+Out of scope permanently (Amendment 3), not deferred: Outlook Tasks synchronization, flagged-email tasks, Outlook categories, email-to-task capture, Outlook calendar drag-and-drop, Planner-assigned tasks, Teams entry points, Microsoft Graph automation and Power Automate connectors, and Google-mail equivalents of any of these. Retired features (Cortana, Wunderlist migration, Windows 10 Live Tiles, classic Outlook-only task fields) are excluded too. The Microsoft To Do import in section 7 is not an ecosystem integration: it is a one-way migration into owner-drive storage.
 
 #### 9. Unresolved product details — settle before implementation
 
