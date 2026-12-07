@@ -34,6 +34,11 @@ implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before an
    - PRs from committers need the owner's approving review (CODEOWNERS).
    - PRs authored by the owner's own account (including Claude sessions using the owner's credentials) can't be approved by the owner; GitHub forbids self-approval. The owner merges them with admin rights only when CI is green and the bot review has no unresolved blocking findings.
 
+### Subagent personas
+In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
+- `architect`: Microsoft 365/OneDrive/Graph, Google Workspace/Drive and cross-platform expert. Collaborator for architecture-gate work, feasibility questions and reviews of changes to storage, sync, auth/OAuth scopes, sharing, notifications or platform packaging.
+- `eval-expert`: turns spec and acceptance criteria into eval specs in `docs/evals/` before building, and judges finished features from the customer's side.
+
 ## Branches and commits
 - Branches: `plan/<issue#>-<slug>`, `adr/<issue#>-<slug>`, `spike/<issue#>-<slug>`, `feat/<issue#>-<slug>`, `fix/<issue#>-<slug>`, `chore/<issue#>-<slug>`.
 - If a Claude Code cloud session pins a `claude/*` branch, keep it; don't try to rename it. Don't reuse a leftover branch from another issue.

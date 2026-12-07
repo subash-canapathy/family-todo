@@ -19,7 +19,7 @@ Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
 
 | Current stage | Allowed changes | Output for sign-off |
 |---------------|-----------------|---------------------|
-| functionality | `PLAN.md`, harness files | Amended spec, list of open questions |
+| functionality | `PLAN.md`, `docs/evals/`, harness files | Amended spec, list of open questions |
 | architecture  | + `docs/architecture/`, `docs/decisions/`, throwaway feasibility code in `spikes/` | Stack/architecture comparison, OAuth scopes, sharing and sync design, cost model, spike results, ADRs |
 | design        | + `docs/design/` | Workflows, screens, accessibility target, conflict/recovery UX |
 | implementation| app code anywhere | Increments with tests and cross-device/provider acceptance scenarios |
@@ -27,4 +27,5 @@ Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
 Rules
 - Approving one gate never approves the next.
 - Unresolved details in PLAN.md Part B section 9 are recorded as ADRs in `docs/decisions/`, never invented silently in code.
+- `docs/evals/` (eval specs for success criteria) may change at every gate.
 - `spikes/` code is evidence for a decision, not product code; it is not shipped.
