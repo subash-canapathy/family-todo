@@ -97,6 +97,8 @@ claude                   # then /gate-work <issue#>
 > **Status:** draft, awaiting owner sign-off (functionality gate). Source: Subash, 2026-12-07.
 >
 > **Amendment 1 (Subash, 2026-12-07):** target platforms are **macOS, Windows and Android only**. No Web app, because it would need hosting. References below to Microsoft To Do's Web client describe existing To Do behaviour (parity evidence), not a delivery target.
+>
+> **Amendment 2 (Subash, 2026-12-07):** sharing uses the storage provider's own file sharing as the access control. Microsoft accounts share with Microsoft accounts through OneDrive; Google accounts share with Google accounts through Google Drive. The app keeps no access list, roster or membership store of its own. "Family only" means the owner invites only family members; the app does not verify family membership, because neither provider offers a supported family-membership API.
 
 ### Problem and approach
 
@@ -112,8 +114,9 @@ Microsoft's current public notice schedules the To Do apps (including Web, Windo
 - Deliver macOS, Windows, and Android apps. No Web app (it would require hosting). Native implementation versus a shared cross-platform codebase is a later decision.
 - Sign in with a Microsoft account or a Google account; do not introduce a separate app-password account system.
 - Microsoft-account private data is mastered in OneDrive; Google-account private data is mastered in Google Drive.
-- Same-provider sharing is required first. Mixed Microsoft/Google collaboration is a later goal.
-- Explicit email invitations to shared lists are acceptable. Automatic discovery of Google Family Link or Microsoft Family Safety family members is optional and must use supported APIs if available.
+- Sharing is same-provider only: Microsoft accounts with Microsoft accounts on the owner's OneDrive, Google accounts with Google accounts on the owner's Google Drive. Mixed Microsoft/Google collaboration is out of scope until a later spec amendment.
+- **The drive's file permissions are the access control list.** Inviting, listing members, changing access, removing members and stopping sharing all read or change the provider's permissions on the shared list's storage. The app never keeps a second access list, and nothing it stores locally can grant or extend access.
+- Members are invited by email through the provider's sharing. Who is "family" is the owner's choice when inviting; the app does not check family membership. Automatic discovery of Google Family Link or Microsoft Family Safety members is optional and only through a supported API, of which none is known today.
 - A shared list has one authoritative home in its owner's drive. All accepted collaborator changes must update that owner-hosted list. Copies or caches in collaborators' storage must never become independent authorities.
 
 ### Functionality proposed for sign-off
@@ -167,8 +170,10 @@ Classification:
 
 #### 5. Family/shared lists — core parity and confirmed ownership requirements
 
-- Invite named people by email and accept invitations into a shared list. A sign-in invitation is not an anonymous public-editing link.
-- Same-provider sharing initially: Microsoft members on owner OneDrive; Google members on owner Google Drive.
+- Invite named people by email and accept invitations into a shared list. A sign-in invitation is not an anonymous public-editing link; invitations always require the invitee to sign in with the invited provider account.
+- Same-provider only: Microsoft members on owner OneDrive; Google members on owner Google Drive (Amendment 2).
+- The member list shown in the app is the provider's permission list for the shared list. Changes made in the OneDrive or Google Drive web UI (adding or removing people) take effect in the app too.
+- Accepting an invitation may need one explicit step per list from the invitee, such as opening the invitation link in the app or picking the list in the provider's file picker (see feasibility evidence). This is acceptable if the design gate keeps it to one step.
 - Display owner and members; permit collaborators to add/edit/complete/reopen/delete tasks within granted permissions; assign/unassign a task to a list member, including oneself; show Assigned to me.
 - Windows task entry supports @member assignment as documented To Do convenience. Moving an assigned task between lists removes assignment in To Do; specify equivalent safety behavior when changing list membership.
 - Stop new joins, leave a list, remove members, and stop sharing. Explicit member removal and leaving are desired product requirements even where the reviewed public instructions did not settle exact To Do controls.
@@ -207,7 +212,7 @@ Classification:
 
 #### 9. Unresolved product details — settle before implementation
 
-Recurrence semantics and custom repeat limits; date/timezone rules; title/note/step/list/member/attachment-count limits; duplicate-list field preservation; rich-text format interchange; offline attachment availability; reminder delivery and deduplication; sharing roles and propagation; conflict visibility/recovery; migration coverage; localization; and scale/performance targets. Capability sign-off is not approval to invent these answers. Retain them as explicit architecture/design decisions rather than quietly omitting the associated functionality.
+Sharing granularity (one shared folder per list, or one family folder holding all shared lists) and the least OAuth scopes for owner and collaborator; recurrence semantics and custom repeat limits; date/timezone rules; title/note/step/list/member/attachment-count limits; duplicate-list field preservation; rich-text format interchange; offline attachment availability; reminder delivery and deduplication; sharing roles and propagation; conflict visibility/recovery; migration coverage; localization; and scale/performance targets. Capability sign-off is not approval to invent these answers. Retain them as explicit architecture/design decisions rather than quietly omitting the associated functionality.
 
 ### Selected official feature references
 
@@ -263,6 +268,10 @@ Online sync responsiveness, scale targets, background reminder guarantees, confl
 - OneDrive's app-folder documentation describes app-scoped storage and sharing contained files. Collaborator access and required permission scopes still need practical validation. Source: https://learn.microsoft.com/en-us/graph/onedrive-sharepoint-appfolder
 - Google One family storage sharing does not automatically share family members' files. Source: https://support.google.com/googleone/answer/9004015?hl=en
 - Supervised Google accounts have parental controls for third-party application access. Do not guarantee child sign-in or drive access before testing the supported consent flows. Source: https://support.google.com/families/answer/9204736?hl=en
+- OneDrive personal accounts support invite-by-email sharing of a file or folder with read or write roles and required sign-in (Graph `driveItem: invite`). The drive root itself cannot be shared. Source: https://learn.microsoft.com/en-us/graph/api/driveitem-invite
+- Microsoft's `sharedWithMe` API is deprecated and stopped returning data after November 2026, with no named replacement. A collaborator's app therefore cannot list lists shared with them; it needs the sharing link or item reference from the invitation (resolved with `GET /shares/{id}`). Source: https://learn.microsoft.com/graph/api/drive-sharedwithme
+- Google Drive supports invite-by-email sharing (`permissions.create`). Under the non-sensitive `drive.file` scope, a file shared by someone else is visible to the collaborator's app only after they pick it once in the Google Picker; broader scopes are restricted and need Google verification and possibly a paid security assessment. Source: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+- Neither provider offers server-free push change notifications (Graph webhooks and Drive watch channels need a public HTTPS endpoint). Without a server, clients detect changes by polling. Source: https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks
 - A supported public third-party family-membership API has not been verified for either family product. Do not treat an indexed permission name or reverse-engineered endpoint as evidence of a supported integration.
 - Microsoft's public notice confirms To Do app retirement on June 30, 2027, including personal accounts. The service/API has a separate retirement timeline, not yet announced. Classic Outlook Tasks is a separate continuing experience; it is not the standalone To Do app. Source: https://support.microsoft.com/en-us/planner/to-do-to-planner
 
