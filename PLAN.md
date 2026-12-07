@@ -98,7 +98,7 @@ claude                   # then /gate-work <issue#>
 >
 > **Amendment 1 (Subash, 2026-12-07):** target platforms are **macOS, Windows and Android only**. No Web app, because it would need hosting. References below to Microsoft To Do's Web client describe existing To Do behaviour (parity evidence), not a delivery target.
 >
-> **Amendment 2 (Subash, 2026-12-07):** sharing uses the storage provider's own file sharing as the access control. Microsoft accounts share with Microsoft accounts through OneDrive; Google accounts share with Google accounts through Google Drive. The app keeps no access list, roster or membership store of its own. "Family only" means the owner invites only family members; the app does not verify family membership, because neither provider offers a supported family-membership API.
+> **Amendment 2 (Subash, 2026-12-07):** sharing uses the storage provider's own file sharing as the access control. Microsoft accounts share with Microsoft accounts through OneDrive; Google accounts share with Google accounts through Google Drive. Both providers are in the first release. The app keeps no access list, roster or membership store of its own. "Family only" means the owner invites only family members; the app does not verify family membership, because neither provider offers a supported family-membership API.
 
 ### Problem and approach
 
