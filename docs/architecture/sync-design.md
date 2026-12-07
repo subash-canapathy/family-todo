@@ -1,0 +1,189 @@
+# Sync design (issue #10)
+
+- Gate: architecture (in progress). Proposed decision: [ADR 0002](../decisions/0002-sync-mechanism.md).
+- Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-4.
+- **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else.
+- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (proposed): pure-Dart sync engine, SQLite local store.
+- Evidence checked 2026-12-07. **V** = an official doc says so. **U** = unverified, spike named. **C** = community source only.
+
+## Constraints that decide the design
+1. **No server, one truth.** A shared list lives only in its owner's drive. Collaborator caches and queues are never authoritative.
+2. **Provider permissions are the ACL** (Amendment 2). The app keeps no roster; anything it stores must not be able to grant access.
+3. **Conditional writes differ by provider.**
+   - Graph documents `if-match` with `412 Precondition Failed` on upload sessions [1] and on PATCH driveItem [3]. The simple `PUT /content` page documents no `if-match` [2] (U, SY1).
+   - Drive v3 `files.update` documents **no precondition parameter**, and the File resource has **no `etag` field** [9][10]. A Nov 2026 forum question asking whether `If-Match` works is unanswered [11]. **Design assumption: on Google, concurrent whole-file writes can silently overwrite each other.**
+4. **Google `drive.file` is per file.** The app sees only files it created or the user picked [12]. Community reports say picking a folder does not expose its children or files added later [13] (C; SY3).
+5. **No push without a server.** Graph webhooks and Drive watch channels need a public HTTPS endpoint [18]. Clients poll, and only while the app is running (Amendment 4).
+6. **File ownership on Google.** A file a member creates in the owner's folder is likely owned by the member (U, SY3), and ownership can't be moved without the new owner's consent [19]. A removed member could keep editing files they own.
+
+## Options compared
+Key: + meets, ~ meets with extra mechanism, - fails or high risk.
+
+| | (a) One JSON snapshot per list, If-Match + client merge | (b) Per-device append-only logs, owner compacts | (c) CRDT library document stored as files | **(D) Owner-created files: CRDT `list.json` + per-member inboxes (recommended)** |
+|---|---|---|---|---|
+| 1-2 concurrent adds, different fields | + on Graph; **- on Drive** (lost updates) | + | + | + field-level join; retained ops heal lost overwrites |
+| 3 same-field conflict | ~ needs merge base kept locally | ~ LWW-HLC plus alternatives | ~ library keeps conflicts; domain policy custom | + LWW-HLC winner, others kept as alternatives |
+| 4 delete vs edit | ~ custom | ~ tombstones | ~ custom | + delete wins, edits kept under tombstone |
+| 5 offline, "committed" only when accepted | ~ | + | + | + "saved" only when read back from `list.json` |
+| 6 idempotent retries | ~ op IDs needed anyway | + (device, seq) | + | + per-device version vector |
+| 7 recurrence once | ~ custom | ~ custom | ~ custom | + derived next occurrence, deterministic IDs |
+| 8 referential integrity | ~ | ~ | ~ | + reducer invariants; moves = copy then tombstone |
+| 9 revocation | + provider blocks writes | **- on Google**: member-owned logs stay editable | same as transport | + members write only owner-owned files |
+| 10 corruption, quota, throttling | ~ single point of failure | ~ many files | - opaque binary | + hash-checked JSON, rebuilt from replicas and inboxes |
+| 11 time | same in all options | same | same | same |
+| 12 convergence | - on Drive | + | + | + join of everything accepted |
+| Google `drive.file` | + | **- other devices' new files invisible [13] (C)** without restricted `drive` scope | as transport | + fixed owner-created files, picked once per list |
+| OAuth / verification cost | low | Google: restricted scope, verification, possibly security assessment [12] | as transport | low |
+| Polling cost | 1 file per list | list children or delta | as transport | 1 metadata read per list per poll |
+| Platform reach | all | all | no official Dart Automerge binding (U) [20] | all, pure Dart |
+| Operating cost | none | none | none | none |
+
+**Why not (a):** on Drive it loses updates; making it safe turns it into (D).
+**Why not (b):** fails on Google under `drive.file` and weakens revocation there.
+**Why not (c):** doesn't solve transport or domain rules; adds a native dependency and an opaque format, against section 7 portability.
+
+## Recommended design (D)
+
+### Folder and file layout (owner's drive)
+`Family ToDo/lists/<listId>/`
+- `list.json`: canonical list state. Owner-created.
+  - Google: shared **writer** with every member.
+  - OneDrive: list folder shared **read** for discovery through one invitation link [7][8]; `list.json` gets **write** for each member (U, SY4).
+- `inbox-<memberKey>.json`: one per member, including the owner. Owner-created. **Writer = that member only.** Holds the member's ops, kept at least 30 days after acceptance.
+- `upload-<memberKey>.bin`: attachment upload slot per non-owner member, writer = that member only.
+- `attachments/<attachmentId>`: binaries, owner-owned, readable by members.
+- `archive/`: removed members' inboxes, quarantined corrupt copies, overflowed conflict alternatives.
+
+`Family ToDo/personal/state.json` + `inbox.json` in each user's own drive use the same mechanism for personal data: My Day picks, groups, list order, per-user flags, references to joined lists. My Day stays personal (section 3).
+
+- `memberKey` is the provider's stable user ID: Drive `permissionId`; Graph user ID (U, SY4).
+- **Member list = the provider permissions** on `list.json` (Google) or the list folder (OneDrive). Inboxes grant nothing and are never used to decide access.
+- Google: the member picks `list.json`, their inbox and their slot in one Picker session [17] (U, SY3). OneDrive: the member opens the folder's share link once.
+
+### Data model
+- **Op:** `opId` (random 128-bit) · `deviceId` + `seq` · `actor` (memberKey) · `hlc` (hybrid logical clock) · `kind` · `entityId` · `fields{name: value, base}`; `base` is the opId of the value the device saw before editing.
+- **list.json:** header (`format`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11).
+- **Field register:** all writes not superseded by a known write. Winner = highest `(hlc, opId)`; the rest are alternatives shown in the conflict UI until someone picks one. Up to 5 kept in-file; older ones go to `archive/`. The join is commutative, associative and idempotent.
+
+### Per-field conflict policy (requirements 2, 3)
+| Field | Policy |
+|---|---|
+| title, note (whole value), due date, reminder, recurrence rule, importance, assignee, list name, theme | LWW register with HLC; concurrent values kept as alternatives. No character-level text merge. |
+| completed / reopened | LWW register with alternatives; recurring tasks use occurrence records. |
+| steps | Add-wins set of step IDs; each step has title, done and position registers; step state unchanged when parent completes or reopens. |
+| attachments | Add-wins set of refs; removal = tombstone; blobs garbage-collected after 7 days unreferenced. |
+| position | Fractional-index string register; ties broken on entityId; no rebalancing writes. |
+| My Day, groups, list order | Personal doc only. |
+
+### Algorithms
+**Local edit:** one SQLite transaction applies the op locally and appends it to the outbox; UI shows "not yet saved to <owner>'s drive".
+
+**Sync cycle (any device):**
+1. **Push to inbox:** read inbox, union with outbox, write. Graph: upload session with `if-match` [1], retry on 412. Drive: note `version`/`headRevisionId`, read back after writing, redo if ops are missing [10].
+2. **Publish:** read `list.json`, verify header and hash, join own ops, write (conditional as above). The join is monotonic.
+3. **Confirm:** an op is **saved** (requirement 5) once a later read of `list.json` contains it. It stays in the re-send set until still present 10 minutes after the device's own write, then is **confirmed**; its inbox copy stays at least 30 days.
+4. **Pull:** local replica = `list.json` joined with own unconfirmed ops; raise activity notifications from others' `recentOps` while the app is running.
+
+**Cold start (Amendment 4):** before showing lists as current, the app runs a full sync cycle for the personal doc and every list (push outbox, publish, pull). The UI shows cached data marked "syncing" meanwhile. Afterwards it shows a summary of other members' changes since the last session (from `recentOps`) and a list of reminders that fell due while the app was closed. Nothing runs after the app closes; unsent ops wait in the outbox for the next launch.
+
+**Owner audit** (runs on any owner device while the app is running, including at cold start; normal operation doesn't depend on it): create inboxes and slots for new permission holders (including people added in the provider's web UI); heal `list.json` from inboxes; flag ops whose actor's inbox lacks them after 1 hour as "unverified" (display only); copy attachment slots into `attachments/`; compact (`recentOps` > 30 days dropped, tombstones > 90 days purged, version-vector exceptions pruned); archive removed members' inboxes.
+
+**Why a single mutable file is acceptable here (hard rule):** correctness rests on the CRDT join, retained sources (outbox until confirmed, inboxes 30+ days, owner audit), op IDs plus version vector, and only optionally on `If-Match`. A lost overwrite on Drive is temporary and repaired by the next writer or audit.
+
+**Recurrence (requirement 7):** a series has a rule register and a set of completed occurrences keyed by civil date `d`. Completing `d` adds `(series, d)` with ID `H(series, d)`; the next occurrence is derived under the rule in the series timezone with ID `H(series, next(d))`. Concurrent or retried completions produce one completion and one next instance. Missed-occurrence semantics go in a section 9 ADR.
+
+**Deletion (requirement 4):** tombstone; delete wins over concurrent or stale edits, which are kept under the tombstone. Restore is an explicit op (section 7 recovery, 30 days). Edits to purged or unknown entities never recreate them; they go to `archive/` and the user is told.
+
+**Referential integrity (requirement 8):** children of a tombstoned task stay attached to the tombstone. Cross-list move = copy (with `movedFrom`, wait until saved) then tombstone source (`movedTo`) under a `moveId`; both steps retry safely; failure leaves a visible linked duplicate, never a loss. Assignment cleared on move (as in To Do); attachments copied. Assignees without permission show as "former member".
+
+**Attachments:** owner devices upload to `attachments/` with resumable sessions [1]. Members upload into their slot, then write `attachmentAdded{attId, sha256}`; owner audit copies, checks the hash and writes `attachmentStored`. Until then others see "attachment waiting for owner sync". The referencing op is written only after bytes are uploaded.
+
+**Time (requirement 11):** HLC = max(local clock, highest seen) + counter, so causal edits win regardless of clocks; clock skew only decides between concurrent writes, and the loser is kept. Devices > 1 day ahead get a warning. Due dates are civil dates. Recurrence uses the series' IANA zone (spring-forward gaps move to first valid instant; fall-back overlaps use the first). Reminders store instant + zone; travel behaviour is an owner question. My Day entries are `(taskRef, civilDate)` in the personal doc, so the daily reset needs no write.
+
+### Polling
+| Who | Graph | Drive |
+|---|---|---|
+| Member, per shared list | `GET /drives/{d}/items/{id}?select=eTag,cTag`, one request per list per poll; delta on another user's folder U (SY6) | `files.get(version,md5Checksum)`, 5 quota units; or one `changes.list` (100 units) for all picked files [14][15] (coverage U, SY6) |
+| Owner devices | `delta` on own drive [4]; 410 means full resync | `changes.list` on own files |
+| Interval (tunable at design gate) | Full sync at cold start; 30 s while a list is open; 2-5 min while the app is running otherwise; none after the app closes (Amendment 4) | same |
+
+Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 units/min per device, about 20,000 devices with the app open at once. Closed apps cost nothing.
+
+### Failure handling (requirement 10)
+| Failure | Behaviour |
+|---|---|
+| Interrupted upload | JSON content replaced by one request, old or new (U, SY7). Attachments: resumable session [1]. Ops stay pending until saved. |
+| Token expiry | Refresh, else re-auth prompt [16]. Queue kept; never written under another account. |
+| Quota | Graph 507 [6]; Drive 403 `storageQuotaExceeded` [16]. Pending kept; member sees "<owner>'s drive is full". |
+| Throttling | Graph 429/503 with `Retry-After` [5][6]; Drive rate-limit errors with truncated exponential backoff [15][16]. |
+| Corrupt or externally edited `list.json` | Never overwritten blindly. Members go read-only ("waiting for <owner>"); an owner device quarantines the bad file to `archive/`, rebuilds from replica + inboxes, writes and reports. |
+| File deleted outside the app | Owner device restores from trash (keeps ID) or recreates; on Google a new ID means members pick again. |
+| Concurrent overwrite (Drive) | Healed by re-sending and owner audit. |
+
+### Revocation (requirement 9)
+- Removing a member (in the app or provider web UI) removes their permissions on `list.json`/folder, inbox and slot. All are owner-owned, so **the provider rejects later writes** (Graph 403/404, Drive 404/403 [16]). Propagation delay measured in SY5.
+- The removed member's queued ops stay local, marked "not saved: access removed", exportable as text, never shown as saved. Cached list deleted once acknowledged.
+- Ops accepted before removal stay accepted; owner audit folds the rest of the inbox and archives it.
+- **Boundary:** already downloaded data can't be erased remotely.
+
+### Convergence (requirement 12)
+Canonical state = join of every op the owner's drive accepted. Every op stays recoverable (outbox until confirmed, inbox 30+ days) until it is in `list.json`. All clients run the same deterministic reducer, so after activity stops every view equals `list.json` = reduce(all accepted ops).
+
+## Test plan
+Pure-Dart engine tests on Linux CI against a **simulated drive** with **GraphLike** (eTag, `if-match` → 412) and **DriveLike** (no precondition, injected lost overwrites) modes. Fault injection: 401, 403/404 revocation, 412, 429/503, 507/quota, truncated or corrupted bodies, external edits and deletes, per-device clock skew and timezone. Seeded simulation/property tests: random devices and offline periods, then quiescence, then invariant check. Provider tests on real OneDrive and Drive test accounts run nightly.
+
+| Req | Engine tests (simulated drive, both modes) | Provider / cross-device acceptance |
+|---|---|---|
+| 1 | Two devices add different tasks offline, any sync order: both present; property over 10k seeds | 2 accounts x 2 devices per provider add at once |
+| 2 | Title vs due date edited concurrently: both kept, no alternatives | Same on real providers |
+| 3 | Same-field edits: winner by (hlc, opId), loser as alternative everywhere; picking resolves; shuffled delivery; overflow restorable | Conflict identical on Windows, macOS, Android |
+| 4 | Delete vs edit: stays deleted, edit kept, restore works, purged IDs never recreated | Delete on one device while another edits offline |
+| 5 | Ops pending until read back; kill process at every step: nothing reported saved early; reconnect or next cold start sends each once | Airplane mode 24 h, edit, reconnect; edit, quit app, relaunch next day |
+| 6 | Duplicate every request/response: no duplicate tasks, steps, completions, occurrences | Network drop during publish, retry |
+| 7 | N devices complete same occurrence concurrently incl. retries: one completion, one next instance; rule edit vs completion deterministic | Two phones complete a daily task at once |
+| 8 | Concurrent reorder, step edit, move, attachment changes: no orphans; retried move gives no loss, at most linked duplicate; equal keys tie-break identically | Move between two owners' lists while source is edited |
+| 9 | Revoke during queued ops: 403/404, marked "access removed", never saved; prior accepted ops kept; inbox archived | Remove member in app and in web UI; measure propagation |
+| 10 | Each failure above: no op lost, correct status; corrupt file quarantined and rebuilt; lost overwrite healed by re-send and by audit with originator gone | Kill network mid-upload; fill drive to quota; hand-edit `list.json` |
+| 11 | ±1 day clock skew: causal edits win; DST in 3 zones; due dates stable across zones; My Day reset with no write | Change device timezone and clock on Android and desktop |
+| 12 | After every simulation: replicas == `list.json` == reduce(accepted ops); compaction preserves state | Nightly: 3 OSes x 2 providers converge |
+
+## Open questions for the owner
+0. **Amendment 4 consequence:** a member's change reaches others only when both the member's app (to publish) and the other person's app (to pull) have been running since. Attachments from members wait until an owner device runs. OK for the first release?
+1. **Reminders when travelling:** should a 9:00 reminder fire at 9:00 local time wherever you are, or at the same moment as when it was set?
+2. **Same field changed on two devices at once:** OK that one version wins and the other is kept as a "conflicting version" you can restore, with no word-by-word merge of notes?
+3. **Removing someone:** OK that changes they made before removal stay in the list?
+4. **Google members and attachments:** without full Drive access (Google verification, possibly a paid security assessment), members may open attachments in the browser rather than offline in the app. Acceptable? (Settled with #9.)
+
+## Spikes (fold into #8 OneDrive and #9 Drive)
+| # | Question | Method | Pass / fail |
+|---|---|---|---|
+| SY1 (#8) | Does Graph honour `if-match` on simple `PUT /content` and upload sessions? | 100 writes with stale eTag per route | 412 every time on the route we use |
+| SY2 (#9) | Does Drive `files.update` honour `If-Match`; do `version`/`headRevisionId` reveal interleaving? | Two concurrent writers, 1,000 rounds | Expected no precondition; pass if interleaved writes are reliably detectable |
+| SY3 (#9) | `drive.file` visibility and ownership | Folder pick exposure; cross-app file reads; multi-file pick in one session on Android, macOS, Windows; ownership of member-created files after removal | Multi-file pick works in one step; others recorded |
+| SY4 (#8) | Per-item permissions on personal OneDrive | Folder shared read, child shared write; record stable user ID | Provider enforces both |
+| SY5 (#8, #9) | Revocation propagation | Remove member, write every 5 s | Time to 403/404 under 5 min |
+| SY6 (#8, #9) | Poll cost and coverage | Graph item GET in another drive; delta on shared folder; Drive `changes.list` coverage of picked files; quota per device-day | Changes detected within one interval; within quota |
+| SY7 (#8, #9) | Atomic content write when interrupted | Cut connection mid-write 100 times | Always old or new, never partial |
+| SY8 (#9) | Restore from trash keeps file ID and Picker grant | Trash `list.json`, restore, member reads | Member access unchanged |
+
+## Sources
+[1] https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession
+[2] https://learn.microsoft.com/en-us/graph/api/driveitem-put-content
+[3] https://learn.microsoft.com/en-us/graph/api/driveitem-update
+[4] https://learn.microsoft.com/en-us/graph/api/driveitem-delta
+[5] https://learn.microsoft.com/en-us/graph/throttling
+[6] https://learn.microsoft.com/en-us/graph/errors
+[7] https://learn.microsoft.com/en-us/graph/api/driveitem-invite
+[8] https://learn.microsoft.com/en-us/graph/api/shares-get
+[9] https://developers.google.com/workspace/drive/api/reference/rest/v3/files/update
+[10] https://developers.google.com/workspace/drive/api/reference/rest/v3/files
+[11] (C) https://discuss.google.dev/t/drive-api-v3-supported-if-match-contract-for-media-only-file-replacement/410305
+[12] https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+[13] (C) https://discuss.google.dev/t/google-drive-sheets-api-with-drive-file-scope-on-shared-folder-files/402266
+[14] https://developers.google.com/workspace/drive/api/guides/manage-changes
+[15] https://developers.google.com/workspace/drive/api/guides/limits
+[16] https://developers.google.com/workspace/drive/api/guides/handle-errors
+[17] https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker
+[18] https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks
+[19] https://developers.google.com/workspace/drive/api/guides/transfer-file
+[20] https://automerge.org/docs/reference/api/
