@@ -10,7 +10,7 @@ Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
 | Gate | Status | Approved on | Record |
 |------|--------|-------------|--------|
 | functionality | approved | 2026-12-07 | PLAN.md Part B |
-| architecture | not-started | | docs/architecture/ |
+| architecture | in-progress | | docs/architecture/ |
 | design | not-started | | docs/design/ |
 | implementation | not-started | | |
 <!-- gates:end -->
