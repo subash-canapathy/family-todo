@@ -58,3 +58,10 @@ jobs:
       - name: Test Claude Code hooks (Git Bash on Windows)
         shell: bash
         run: scripts/test-hooks.sh
+      - name: Parse scripts/init.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/init.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }

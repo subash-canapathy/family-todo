@@ -3,13 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-PY=python3; python3 -c "" 2>/dev/null || PY=python   # Windows: python3 may be the Store stub
+source scripts/lib/python.sh
 for f in CLAUDE.md .claude/settings.json .github/CODEOWNERS .github/pull_request_template.md \
          .github/workflows/ci.yml .github/workflows/claude-review.yml scripts/init.sh scripts/check.sh \
          scripts/check-gates.sh scripts/test-hooks.sh docs/gates.md PLAN.md; do
   [[ -f "$f" ]] || { echo "missing: $f"; fail=1; }
 done
-"$PY" -c 'import json,sys; json.load(open(".claude/settings.json"))' || { echo "invalid JSON: .claude/settings.json"; fail=1; }
+"${PY[@]}" -c 'import json,sys; json.load(open(".claude/settings.json"))' || { echo "invalid JSON: .claude/settings.json"; fail=1; }
 for s in .claude/skills/*/SKILL.md .claude/agents/*.md; do
   head -1 "$s" | grep -q '^---$' || { echo "missing frontmatter: $s"; fail=1; }
   grep -q '^description:' "$s" || { echo "missing description: $s"; fail=1; }

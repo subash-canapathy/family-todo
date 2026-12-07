@@ -4,9 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 base="${1:-origin/main}"
-# On Windows, `python3` is often the Microsoft Store stub; use whichever Python actually runs.
-PY=python3; python3 -c "" 2>/dev/null || PY=python
-"$PY" - "$base" <<'PY'
+source scripts/lib/python.sh
+"${PY[@]}" - "$base" <<'PY'
 import os, re, subprocess, sys
 base = sys.argv[1]
 ORDER = ["functionality", "architecture", "design", "implementation"]

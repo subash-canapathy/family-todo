@@ -10,7 +10,7 @@ command -v git >/dev/null && ok "git" || warn "git is missing: https://git-scm.c
 command -v gh  >/dev/null && ok "GitHub CLI" || warn "GitHub CLI is missing: https://cli.github.com"
 command -v node >/dev/null && ok "node $(node -v)" || warn "Node.js is missing: install the version in .nvmrc ($(cat .nvmrc))"
 command -v claude >/dev/null && ok "Claude Code" || warn "Claude Code is missing: https://code.claude.com/docs/en/setup"
-{ python3 -c "import sys" 2>/dev/null || python -c "import sys" 2>/dev/null; } && ok "python 3 (used by scripts/check.sh)" || warn "python 3 is missing (scripts/check.sh needs it)"
+(source scripts/lib/python.sh 2>/dev/null) && ok "python 3 (used by scripts/check.sh)" || warn "python 3 is missing (scripts/check.sh needs it)"
 
 if command -v gh >/dev/null; then
   gh auth status >/dev/null 2>&1 && ok "signed in to GitHub" || { echo "Signing in to GitHub…"; gh auth login; }

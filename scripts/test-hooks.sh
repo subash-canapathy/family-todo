@@ -1,52 +1,72 @@
 #!/usr/bin/env bash
-# Tests for .claude/hooks/guard-bash.sh. Runs on Linux, macOS and Windows (Git Bash); CI runs it on all three.
+# Tests for .claude/hooks/guard-bash.sh. CI runs it on Windows (Git Bash) and macOS in the `hooks`
+# job, and on Linux through scripts/validate-harness.sh in the `harness` job.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-guard=.claude/hooks/guard-bash.sh
+guard="$PWD/.claude/hooks/guard-bash.sh"
 fail=0
-input() { printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1"; }
-expect() { # expect <block|allow> <command> [label]
-  local want="$1" cmd="$2" label="${3:-$2}" got
-  input "$cmd" | bash "$guard" >/dev/null 2>&1; got=$?
-  if [[ "$want" == block && $got -ne 2 ]] || [[ "$want" == allow && $got -ne 0 ]]; then
-    echo "FAIL ($want, exit $got): $label"; fail=1
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+# A throwaway repo, so results don't depend on the branch this checkout is on.
+repo="$tmp/repo"
+git init -q "$repo" && git -C "$repo" symbolic-ref HEAD refs/heads/feat/0-test
+export CLAUDE_PROJECT_DIR="$repo"
+
+json() { local c="${1//\\/\\\\}"; c="${c//\"/\\\"}"; printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$c"; }
+# run <want: block|allow> <reason substring or ""> <command> -- uses $PATH as set by caller
+check() {
+  local want="$1" reason="$2" cmd="$3" err got
+  err="$(json "$cmd" | bash "$guard" 2>&1 >/dev/null)"; got=$?
+  if [[ "$want" == block ]]; then
+    [[ $got -eq 2 && "$err" == *"$reason"* ]] || { echo "FAIL (want block '$reason', exit $got, '$err'): $cmd"; fail=1; }
+  else
+    [[ $got -eq 0 ]] || { echo "FAIL (want allow, exit $got, '$err'): $cmd"; fail=1; }
   fi
 }
-expect block "git push origin main"
-expect block "git push origin HEAD:main"
-expect block "git push --force origin feat/1-x"
-expect block "git push -f"
-expect block "gh pr merge 3 --squash"
-expect block "git commit --no-verify -m x"
-expect allow "git status"
-expect allow "git push -u origin feat/4-windows"
-expect allow "scripts/check.sh"
+check block "push to main" "git push origin main"
+check block "push to main" "git push origin HEAD:main"
+check block "push to main" "git push origin HEAD:refs/heads/main"
+check block "push to main" "git push origin 'main'"
+check block "push to main" "git -C . push origin \"main\""
+check block "push to main" "git push origin +main"
+check block "force push"   "git push --force origin feat/1-x"
+check block "force push"   "git push --force-with-lease"
+check block "force push"   "git push -f"
+check block "force push"   "git push origin +feat/1-x"
+check block "owner merges" "gh pr merge 3 --squash"
+check block "skip git hooks" "git commit --no-verify -m x"
+check allow "" "git status"
+check allow "" "git push -u origin feat/4-windows"
+check allow "" "git push origin main-notes"
+check allow "" "scripts/check.sh"
 
 # Windows line endings in the command must not hide a push to main.
-printf '{"tool_input":{"command":"git push origin main\\r\\n"}}' | bash "$guard" >/dev/null 2>&1
-[[ $? -eq 2 ]] || { echo "FAIL: CRLF command not blocked"; fail=1; }
+err="$(printf '{"tool_input":{"command":"git push origin main\\r\\n"}}' | bash "$guard" 2>&1)"
+[[ "$err" == *"push to main"* ]] || { echo "FAIL: CRLF command not blocked: $err"; fail=1; }
 
-# Malformed input must fail closed.
-printf 'not json' | bash "$guard" >/dev/null 2>&1
-[[ $? -eq 2 ]] || { echo "FAIL: malformed input not blocked"; fail=1; }
+# On main, commits and pushes are blocked.
+git -C "$repo" symbolic-ref HEAD refs/heads/main
+check block "you are on main" "git commit -m x"
+check block "you are on main" "git push -u origin HEAD"
+git -C "$repo" symbolic-ref HEAD refs/heads/feat/0-test
 
-# Without python3 (common on Windows), the guard must fall back to another parser, not fail open.
-# Build a PATH of shims for the tools the guard needs, leaving python3 out.
-shims="$(mktemp -d)"; trap 'rm -rf "$shims"' EXIT
-for t in cat git node python py bash; do
-  p="$(command -v "$t" 2>/dev/null)" && ln -s "$p" "$shims/$t" 2>/dev/null
-done
+# Malformed input fails closed.
+err="$(printf 'not json' | bash "$guard" 2>&1)"
+[[ "$err" == *"could not parse"* ]] || { echo "FAIL: malformed input not blocked: $err"; fail=1; }
+
+# Parser fallback: shadow python3/python/py with broken stubs, like the Microsoft Store aliases.
+fake="$tmp/fake"; mkdir -p "$fake"
+stub() { printf '#!/bin/sh\nexit 9009\n' > "$fake/$1"; chmod +x "$fake/$1"; }
+stub python3
+PATH="$fake:$PATH" check block "push to main" "git push origin main"
 if command -v node >/dev/null; then
-  input "git push origin main" | PATH="$shims" "$(command -v bash)" "$guard" >/dev/null 2>&1
-  [[ $? -eq 2 ]] || { echo "FAIL: push to main not blocked without python3"; fail=1; }
-  rm -f "$shims/python" "$shims/py"
-  input "git push origin main" | PATH="$shims" "$(command -v bash)" "$guard" >/dev/null 2>&1
-  [[ $? -eq 2 ]] || { echo "FAIL: push to main not blocked with node only"; fail=1; }
-  rm -f "$shims/node"
-  input "git status" | PATH="$shims" "$(command -v bash)" "$guard" >/dev/null 2>&1
-  [[ $? -eq 2 ]] || { echo "FAIL: guard did not fail closed with no JSON parser"; fail=1; }
+  stub python; stub py
+  PATH="$fake:$PATH" check block "push to main" "git push origin main"   # node only
+  PATH="$fake:$PATH" check allow "" "git status"
+  stub node
+  PATH="$fake:$PATH" check block "could not parse" "git status"          # no parser: fail closed
 else
-  echo "(node not found: skipped parser fallback tests)"
+  echo "(node not found: skipped node fallback tests)"
 fi
 
 [[ $fail -eq 0 ]] && echo "hooks OK"

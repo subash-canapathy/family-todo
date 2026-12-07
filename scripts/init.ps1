@@ -22,14 +22,20 @@ Check gh     'GitHub CLI'   'winget install GitHub.cli'
 Check node   'Node.js'      "winget install OpenJS.NodeJS.LTS (version $(Get-Content .nvmrc))"
 Check claude 'Claude Code'  'https://code.claude.com/docs/en/setup'
 
-# Git Bash: where Claude Code looks for it, then next to git.exe.
+# Git Bash: where Claude Code looks for it, the default install, then the Git root above git.exe.
 $bash = $null
-if ($env:CLAUDE_CODE_GIT_BASH_PATH -and (Test-Path $env:CLAUDE_CODE_GIT_BASH_PATH)) { $bash = $env:CLAUDE_CODE_GIT_BASH_PATH }
-elseif (Get-Command git -ErrorAction SilentlyContinue) {
-  $gitDir = Split-Path (Split-Path (Get-Command git).Source)   # ...\Git\cmd\git.exe -> ...\Git
-  $candidate = Join-Path $gitDir 'bin\bash.exe'
-  if (Test-Path $candidate) { $bash = $candidate }
+$candidates = @()
+if ($env:CLAUDE_CODE_GIT_BASH_PATH) { $candidates += $env:CLAUDE_CODE_GIT_BASH_PATH }
+foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs'))) {
+  if ($root) { $candidates += (Join-Path $root 'Git\bin\bash.exe') }
 }
+$git = Get-Command git -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($git) {
+  # git.exe lives in Git\cmd, Git\bin or Git\mingw64\bin; walk up looking for bin\bash.exe.
+  $dir = Split-Path $git.Source
+  for ($i = 0; $i -lt 3 -and $dir; $i++) { $candidates += (Join-Path $dir 'bin\bash.exe'); $dir = Split-Path $dir }
+}
+$bash = $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if ($bash) {
   Ok "Git Bash ($bash)"
   $default = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
@@ -41,9 +47,9 @@ if ($bash) {
   Warn 'Git Bash (runs the Claude Code hooks)' 'install Git for Windows: winget install Git.Git'
 }
 
-# Python runs scripts/check-gates.sh and validate-harness.sh; the hooks fall back to node without it.
-if ((Runs 'python' @('-c', 'import sys; sys.exit(sys.version_info < (3, 8))')) -or
-    (Runs 'py' @('-3', '-c', 'import sys'))) { Ok 'Python 3 (used by scripts/check.sh)' }
+# Python runs scripts/check.sh (same lookup as scripts/lib/python.sh); the hooks fall back to node without it.
+$pyCheck = 'import sys; sys.exit(sys.version_info < (3, 8))'
+if ((Runs 'python3' @('-c', $pyCheck)) -or (Runs 'python' @('-c', $pyCheck)) -or (Runs 'py' @('-3', '-c', $pyCheck))) { Ok 'Python 3 (used by scripts/check.sh)' }
 else { Warn 'Python 3 (used by scripts/check.sh)' 'winget install Python.Python.3.12 (the Microsoft Store alias does not count)' }
 
 if (Get-Command gh -ErrorAction SilentlyContinue) {
