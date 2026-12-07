@@ -1,4 +1,4 @@
-# 0003. Reminders and notifications without hosting
+# 0004. Reminders and notifications without hosting
 
 - Status: proposed
 - Gate: architecture

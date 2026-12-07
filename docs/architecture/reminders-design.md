@@ -1,6 +1,6 @@
 # Reminders and notifications design (issue #11)
 
-- Gate: architecture (in progress). Proposed decision: [ADR 0003](../decisions/0003-reminders-and-notifications.md).
+- Gate: architecture (in progress). Proposed decision: [ADR 0004](../decisions/0004-reminders-and-notifications.md).
 - Spec: PLAN.md Part B sections 1, 3, 4, 5, 6, 9; synchronization acceptance requirements 3, 6, 11, 12; Amendments 4 and 5.
 - Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (Flutter, thin Kotlin on Android) and [ADR 0002](../decisions/0002-sync-mechanism.md) / [sync-design.md](sync-design.md) (`recentOps`, personal doc, HLC).
 - Evidence checked 2026-12-07. **V** = an official doc says so. **C** = community source only. **U** = unverified, spike named.
@@ -82,7 +82,7 @@ Components inside the Flutter app:
 **Where state lives.**
 - Reminder time, snooze-until and `ackRev` live in **each user's personal doc**, keyed by `(listId, taskId)`, for personal and shared lists alike. Reminders stay private, like My Day, and match To Do (C). Last-writer-wins by HLC still applies across that user's devices.
 - The local SQLite store keeps only per-device data: fired reminder keys and notified `opId`s.
-- This changes the "reminder" entry in sync-design.md's per-field table (which puts it in `list.json`). If the owner accepts personal reminders, that table is amended in the same PR that accepts ADR 0003.
+- This changes the "reminder" entry in sync-design.md's per-field table (which puts it in `list.json`). If the owner accepts personal reminders, that table is amended in the same PR that accepts ADR 0004.
 - Due date and recurrence stay shared in `list.json`. How a reminder moves to the next occurrence of a recurring task belongs to the recurrence ADR (section 9).
 - **Following the task:** reminder entries are keyed by `taskId` with the list as a hint. A cross-list move (copy with `movedFrom`, then tombstone with `movedTo`, sync-design) re-keys the entry to the new task when the copy is saved. A tombstoned task's reminder is suppressed but kept, so a restore brings it back; when the task is purged (90 days) or the user loses access to the list, the owner of the personal doc drops the entry at the next compaction.
 - **Import (section 7):** an imported To Do task's `isReminderOn`/`reminderDateTime` maps to the importer's personal doc. Flagged for the migration ADR.
