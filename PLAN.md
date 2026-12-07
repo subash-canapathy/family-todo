@@ -1,0 +1,290 @@
+# Family ToDo — PLAN
+
+The single plan for this repository. It holds:
+
+- **Part A — Software factory spec:** how this repo is built and maintained with GitHub + Claude Code.
+- **Part B — Product spec:** what the app must do (functionality gate).
+- **Part C — Roadmap:** gates, work items and how they are tracked.
+
+Changes to this file go through a PR that the owner approves. Gate status is in [`docs/gates.md`](docs/gates.md).
+
+---
+
+# Part A — Software factory spec
+
+## A1. Goal
+A lightweight "software factory": any committer, not only the author, can clone the repo, run one
+init script, and use Claude Code to plan, build and ship changes as pull requests. Every PR is
+checked by CI and reviewed by a Claude review bot, and merges only with the owner's approval.
+
+## A2. Dogfooding rule (the harness is tested by building the app with it)
+**Every change after the bootstrap PR, infrastructure or app, goes through the harness flow:**
+GitHub issue → Claude Code skill (`/gate-work`, `/feature` or `/fix`) → `/review-local` → `/ship`
+→ CI + Claude review bot → owner approval → squash merge.
+
+- No direct pushes, no hand-made PRs that skip the skills, no exceptions for "small" infra changes.
+- When the harness gets in the way or misses something, the fix is itself an issue and a PR through
+  the same flow, labelled `harness`. The friction log is those issues.
+- The only exception is the bootstrap PR that introduces the harness (it cannot review itself).
+- Success measure: the app is built end to end this way, and each harness gap found along the way is
+  captured as a `harness` issue and fixed.
+
+## A3. Flow
+```
+issue (Planning / Feature / Bug template)
+   │  committer: scripts/init.sh once, then `claude`
+   ▼
+/gate-work #n  (planning stages)   or   /feature #n · /fix #n  (implementation stage)
+   │  planner → write/implement → test-writer → /review-local (reviewer)
+   ▼
+/ship → branch pushed, PR opened from the template
+   ▼
+CI: check · harness · gates      Claude review bot comments      @claude for follow-ups
+   ▼
+owner approves (CODEOWNERS) → squash merge → branch deleted
+```
+
+## A4. Components
+| Piece | Where | Purpose |
+|---|---|---|
+| Project brief | `CLAUDE.md` | Rules every Claude session loads |
+| Plan | `PLAN.md` | Factory spec, product spec, roadmap |
+| Gates | `docs/gates.md`, `scripts/check-gates.sh` | Owner-approved stages; CI blocks out-of-stage changes and non-owner approvals |
+| Decisions | `docs/decisions/` | ADRs for architecture/design choices and Part B section 9 details |
+| Skills | `.claude/skills/` | `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
+| Subagents | `.claude/agents/` | planner, test-writer, reviewer |
+| Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
+| Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
+| CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
+| PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
+| @claude | `.github/workflows/claude.yml` | Committers mention `@claude` on issues/PRs for fixes |
+| Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | Owner approval + green CI required to merge |
+| Onboarding | `scripts/init.sh`, `scripts/init.ps1` | Checks tools, signs in to GitHub, configures git, installs deps |
+
+## A5. Gates
+Work moves through owner-approved stages: **functionality → architecture → design → implementation**.
+Approving one gate never approves the next. `scripts/check-gates.sh` (CI job `gates`) enforces:
+gate order; only the owner can flip a gate to `approved`; and which paths may change at each stage
+(e.g. no app code before the implementation gate; throwaway `spikes/` allowed from the architecture gate).
+
+## A6. Rules the harness enforces
+- No stack, framework or package manifest until an accepted ADR chooses one (implementation gate).
+- No server or hosted service without an accepted ADR, and never a second authoritative task store.
+- Unresolved product details (Part B section 9) become ADRs, never silent code decisions.
+- No secrets in the repo; Claude cannot read `.env` files.
+- Stack-neutral CI until the stack is chosen; the first implementation PR wires real lint/test/build into `scripts/check.sh`.
+
+## A7. One-time owner setup
+1. Add repo secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), or switch workflows to `ANTHROPIC_API_KEY`.
+2. Install the Claude GitHub App on the repo: https://github.com/apps/claude
+3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro).
+4. Add committers as collaborators with Write access.
+
+## A8. For committers
+```
+git clone https://github.com/subash-canapathy/family-todo && cd family-todo
+scripts/init.sh          # or scripts/init.ps1 on Windows
+claude                   # then /gate-work <issue#>
+```
+
+---
+
+# Part B — Product spec
+
+> **Status:** draft, awaiting owner sign-off (functionality gate). Source: Subash, 2026-12-07.
+>
+> **Amendment 1 (Subash, 2026-12-07):** target platforms are **macOS, Windows and Android only**. No Web app, because it would need hosting. References below to Microsoft To Do's Web client describe existing To Do behaviour (parity evidence), not a delivery target.
+
+### Problem and approach
+
+Build a Microsoft To Do replacement for Mac, Windows, and Android with a deliberately simple stack, Microsoft-account or Google-account sign-in, and user-owned drive files as authoritative task storage. Preserve the complete standalone personal task experience rather than quietly narrowing the target to an MVP. Add family collaboration and demonstrably correct multi-device synchronization.
+
+This is a staged planning exercise. No stack, architecture, deployment, operating-cost model, visual design, or implementation is approved yet. Public Microsoft To Do feature research is complete. This functionality specification is ready for user review, but remains unapproved until explicit sign-off. Functionality approval must not authorize implementation or skip the architecture and design gates.
+
+Microsoft's current public notice schedules the To Do apps (including Web, Windows, and Android) for retirement on June 30, 2027, including for personal accounts. The underlying service/API retirement has a separate, unannounced timeline. Microsoft says existing tasks and lists will not migrate to Planner, and retirement-export details are not yet finalized. Source: https://support.microsoft.com/en-us/planner/to-do-to-planner
+
+### Confirmed scope decisions
+
+- Cover all standalone task features. Evaluate Outlook, flagged-email, Planner, and other Microsoft ecosystem integrations separately rather than making them mandatory core parity.
+- Deliver macOS, Windows, and Android apps. No Web app (it would require hosting). Native implementation versus a shared cross-platform codebase is a later decision.
+- Sign in with a Microsoft account or a Google account; do not introduce a separate app-password account system.
+- Microsoft-account private data is mastered in OneDrive; Google-account private data is mastered in Google Drive.
+- Same-provider sharing is required first. Mixed Microsoft/Google collaboration is a later goal.
+- Explicit email invitations to shared lists are acceptable. Automatic discovery of Google Family Link or Microsoft Family Safety family members is optional and must use supported APIs if available.
+- A shared list has one authoritative home in its owner's drive. All accepted collaborator changes must update that owner-hosted list. Copies or caches in collaborators' storage must never become independent authorities.
+
+### Functionality proposed for sign-off
+
+Classification:
+
+- **Core parity:** documented standalone Microsoft To Do capabilities to retain, with documented platform differences identified.
+- **Additional requirements:** requested Google authentication, owner-mastered drive storage, and proposed reliability/portability improvements. These are not claims about existing To Do behavior.
+- **Optional evaluation:** integrations and conveniences that are not required for first-release standalone parity.
+- **Unresolved detail:** capability remains in scope, but its limits or exact semantics must be specified before implementation. Do not equate undocumented behavior with unlimited support.
+
+#### 1. Task lifecycle and details — core parity
+
+- Create and rename tasks; edit details; complete and reopen; delete with confirmation controls; move between lists; multi-select for supported bulk actions.
+- Important/not-important star; ordered checklist steps, individual step completion, and completed/total step count. Preserve existing step state when the parent is completed or reopened.
+- Notes, links, and hashtags. Search/select hashtags across tasks, notes, and steps.
+- Rich-text notes with bold, italic, underline, and numbered lists are documented in To Do on Web. Equivalent macOS/Windows/Android editing is a parity goal whose implementation will be assessed later.
+- Attach files from the device and open/download them; support multiple attachments. Microsoft currently documents all file types and a 25 MB total upload limit per task. Use that as the parity baseline, not an unlimited-storage promise. Validate current Android arbitrary-file and shared-list attachment behavior.
+- Separate due date from reminder date/time; include quick choices such as today/tomorrow/next week and a custom picker.
+- Recurrence presets: daily, weekdays, weekly, monthly, yearly, and custom. Exact custom intervals, missed occurrences, next-instance generation, reminder propagation, and checklist reset require explicit behavior decisions.
+- Natural-language recognition of dates, reminders, and repeats when creating tasks; Windows and English-language support are documented. Include enable/disable, reject recognized content, and retain/remove recognized words from the title. Cross-platform/language expansion is a later consistency decision.
+- Per-task duplication, multiple importance levels, detailed progress percentages, nested subtasks, and task start dates are not established standalone parity requirements.
+
+#### 2. Lists and groups — core parity
+
+- Create, rename, reorder, customize, and delete lists. Choose colors/background images; support emoji-based list icons.
+- Create/rename groups; add/remove lists; reorder/group lists; ungroup without deleting contained lists.
+- Manual task ordering and sorting by importance, due date, added to My Day, alphabetic title, and creation date. Define ordering when changing sort mode; existing To Do disables manual repositioning while auto-sort is active.
+- Show completed tasks and support an explicit completed-item visibility control as a usability requirement; exact existing platform settings need confirmation.
+- Duplicate lists for reusable templates. This is documented on Windows and Web in To Do. Specify exactly which task fields, completion state, attachments, recurrence, and permissions duplication preserves; never accidentally retain sharing credentials.
+- Print lists, including configurable steps and notes; support saving printable output to PDF. Printing is documented on Windows and Web in To Do; deliver it on macOS and Windows, and assess Android.
+- Email/text representation of a list: acknowledged by Microsoft's retirement comparison, but exact platform support and field coverage remain unresolved. Distinguish sending a readable list from granting collaborative access.
+
+#### 3. Smart views and daily planning — core parity
+
+- Tasks/default inbox, My Day, Important, Planned, All, Completed, and Assigned to me for shared-list assignments.
+- Planned views group scheduled tasks; make today, overdue, tomorrow, and later work easy to find. A separate Due Today view is documented in Outlook-hosted To Do, not uniformly verified in every standalone client; include due-today visibility without prematurely choosing duplicate navigation.
+- Add existing/new tasks to My Day without moving or duplicating the original task. Tasks created directly in smart views have a real home in Tasks/default inbox.
+- Midnight/day-boundary reset removes daily selection, not unfinished tasks. Keep unfinished work discoverable and offer suggestions.
+- Include due-today auto-population in My Day, documented in Microsoft's later product announcement; do not promise an unconditionally empty morning view based on older onboarding docs.
+- Provide suggestions, Important stars, smart-list visibility settings, and cross-list assignment views.
+- Define timezone/day-boundary behavior and whether each preference/flag/reminder is personal or shared. My Day selection must remain personal even for a shared task.
+
+#### 4. Search and settings — core parity plus consistency requirements
+
+- Search task titles, notes, steps, and hashtags across lists and navigate from results to the matching task/detail.
+- Light/dark/system appearance where supported, per-list themes, smart-view visibility, deletion confirmation, context menus, reminder notifications, shared-activity notifications, and natural-language-recognition settings.
+- Account addition/switching on Windows and Android is documented; provide it on macOS too. Preserve data isolation and prevent writes under the wrong identity. Provider linking is a separate design decision; no automatic merged cross-account task view is implied.
+- Accessible keyboard navigation and screen-reader workflows on macOS, Windows, and Android. Define an accessibility target and test matrix during design; documentation is not evidence of a specific existing WCAG certification.
+- Language/date/time display preferences and a clear sync/pending/error indicator are proposed usability requirements. Full localization coverage is undecided.
+
+#### 5. Family/shared lists — core parity and confirmed ownership requirements
+
+- Invite named people by email and accept invitations into a shared list. A sign-in invitation is not an anonymous public-editing link.
+- Same-provider sharing initially: Microsoft members on owner OneDrive; Google members on owner Google Drive.
+- Display owner and members; permit collaborators to add/edit/complete/reopen/delete tasks within granted permissions; assign/unassign a task to a list member, including oneself; show Assigned to me.
+- Windows task entry supports @member assignment as documented To Do convenience. Moving an assigned task between lists removes assignment in To Do; specify equivalent safety behavior when changing list membership.
+- Stop new joins, leave a list, remove members, and stop sharing. Explicit member removal and leaving are desired product requirements even where the reviewed public instructions did not settle exact To Do controls.
+- Activity notifications for joins, task additions, completions, reopening, deletion, and assignment. Windows/Android shared-list notifications are documented; provide them on macOS too. Reminder/activity delivery while the app is closed requires architecture validation.
+- Every accepted write updates the one canonical list in the owner's drive. Collaborator caches, offline queues, and exports cannot become competing canonical copies.
+- Automatic Family Link/Family Safety discovery is optional. Family subscription membership does not implicitly authorize access. Personal lists remain private, including from family organizers unless explicitly shared.
+- Viewer/editor variants, owner transfer, granular permissions, multiple assignees, comments, detailed audit history, and notification digests are optional evaluation rather than presumed parity.
+- Parent-controlled third-party consent for supervised accounts is a feasibility gate. Do not promise child-account access before supported authentication and drive permissions are validated.
+- Revocation must prevent future cloud access/accepted writes after provider authorization changes propagate. Already downloaded data cannot be guaranteed remotely erased.
+
+#### 6. Platform experiences
+
+- **macOS:** installable app with the same capabilities as Windows where the platform allows: keyboard shortcuts (Cmd equivalents), manual sync, notifications, natural-language task entry, account switching, list duplication/printing, rich-text notes, task assignment, offline access/editing, and clear sync/error state. Microsoft To Do's Mac app is a reference for platform conventions.
+- **Web:** out of scope (Amendment 1). A Web client would require hosting.
+- **Windows:** installable experience, keyboard shortcuts, manual sync, notifications, natural-language task entry, account switching, list duplication/printing, and task assignment. Documented shortcuts include Ctrl+N add task, Ctrl+L create list, Ctrl+T add to My Day, Ctrl+D complete, Ctrl+F search, Ctrl+R sync, and Ctrl+1 toggle compact sidebar. Assess current Windows widget integration. Windows 10 Live Tiles are a legacy surface, not a mandatory Windows 11 implementation requirement.
+- **Android:** installable experience, offline task access/editing, account switching, multi-select/move/delete, OS reminders and shared-list notifications, and a home-screen widget for My Day task entry/viewing and opening lists. Additional widget editing actions, share-sheet capture, launcher shortcuts, and quick-add notifications are desirable evaluation items, not verified current To Do parity.
+- Native versus shared cross-platform packaging is not selected. The final packaging must meet approved OS integration, offline, and reminder requirements; a simple stack does not justify silently dropping those features.
+
+#### 7. Portability, recovery, and privacy — additional requirements
+
+- Microsoft To Do migration through supported interfaces while available; preserve supported lists/tasks/steps/notes/dates/recurrence/attachments and report exact imported, skipped, or unsupported fields.
+- Do not promise full-fidelity migration of sharing links, members, assignments, group structures, ordering, or attachments before verifying the source mechanism. Microsoft's forthcoming retirement export is not yet specified and is not a migration guarantee.
+- Portable structured export/import, readable list output, and backup/recovery. Exact formats and retention are architecture decisions.
+- Deleted-item recovery independent of Outlook is a proposed improvement. Existing To Do restoration instructions rely on desktop Outlook Deleted Items, not a verified standalone recycle bin.
+- Handle drive quota exhaustion, missing/externally edited files, revoked authorization, expired sessions, device loss, and offline pending changes with understandable recovery steps.
+- Preserve user-owned canonical data and schema compatibility. Do not collect task contents in analytics/logs by default; detailed privacy/telemetry policy remains a later approval item.
+
+#### 8. Microsoft ecosystem integrations — optional evaluation only
+
+- Outlook Tasks synchronization and Microsoft-hosted flagged-email tasks, including personal Outlook.com mailboxes. Native Google-mail equivalents are additional scope, not automatically implied.
+- Flagged-email documentation limits initial population to the 100 most recently flagged messages within 30 days; excludes shared mailboxes and flagged calendar events.
+- Outlook categories, email-to-task capture, and dragging tasks onto the Outlook calendar. Do not infer a generic standalone calendar or full task/event synchronization.
+- Planner-assigned tasks, Teams entry points, Microsoft Graph automation, and Power Automate Consumer/Business connectors, with appropriate identity/licensing dependencies.
+- Ecosystem integrations must not replace owner-drive canonical task storage. Their coexistence and retirement exposure need independent assessment.
+- Exclude retired Cortana features, historical Wunderlist migration tooling, Windows 10 Live Tiles, and classic Outlook-only detailed task fields from mandatory current-platform parity.
+
+#### 9. Unresolved product details — settle before implementation
+
+Recurrence semantics and custom repeat limits; date/timezone rules; title/note/step/list/member/attachment-count limits; duplicate-list field preservation; rich-text format interchange; offline attachment availability; reminder delivery and deduplication; sharing roles and propagation; conflict visibility/recovery; migration coverage; localization; and scale/performance targets. Capability sign-off is not approval to invent these answers. Retain them as explicit architecture/design decisions rather than quietly omitting the associated functionality.
+
+### Selected official feature references
+
+- Retirement and export: https://support.microsoft.com/en-us/planner/to-do-to-planner
+- Task lifecycle/recovery: https://support.microsoft.com/en-us/todo/create-edit-delete-and-restore-tasks
+- Steps/notes/tags: https://support.microsoft.com/en-us/todo/add-steps-importance-notes-tags-and-categories-to-your-tasks
+- Attachments: https://support.microsoft.com/en-us/todo/add-files-to-your-tasks
+- Dates/recurrence: https://support.microsoft.com/en-us/todo/add-due-dates-and-reminders-in-microsoft-to-do
+- Natural-language capture: https://support.microsoft.com/en-us/todo/smart-due-date-reminder-recognition-in-microsoft-to-do
+- My Day/suggestions: https://support.microsoft.com/en-us/todo/my-day-and-suggestions
+- Due-today auto-population: https://techcommunity.microsoft.com/blog/to-doblog/microsoft-to-do-now-supports-auto-population-of-tasks-due-today-in-the-my-day-li/3690551
+- Smart views: https://support.microsoft.com/en-us/outlook/calendar/manage-tasks-with-to-do-in-outlook
+- Sort/search: https://support.microsoft.com/en-us/todo/sort-and-search-in-lists
+- Groups: https://support.microsoft.com/en-us/todo/organize-your-lists
+- Appearance: https://support.microsoft.com/en-us/todo/customize-your-lists
+- Moves: https://support.microsoft.com/en-us/todo/move-tasks-between-or-within-lists
+- Duplication: https://support.microsoft.com/en-us/todo/duplicating-lists-on-windows-and-web
+- Printing: https://support.microsoft.com/en-us/todo/printing-lists-in-microsoft-to-do
+- Sharing: https://support.microsoft.com/en-us/todo/create-and-share-lists
+- Assignment: https://support.microsoft.com/en-us/todo/assign-tasks-in-shared-lists
+- Shared notifications: https://support.microsoft.com/en-us/todo/get-notifications-for-shared-lists
+- Account switching: https://support.microsoft.com/en-us/todo/using-multiple-accounts-with-microsoft-to-do
+- Android widget: https://support.microsoft.com/en-us/todo/using-the-android-widget-with-microsoft-to-do
+- Keyboard shortcuts: https://support.microsoft.com/en-us/todo/using-keyboard-shortcuts-in-microsoft-to-do
+- Accessibility: https://support.microsoft.com/en-us/accessibility/todo/screen-reader-support-for-microsoft-to-do
+- Offline guidance: https://support.microsoft.com/en-us/todo/important-updates-are-available-for-microsoft-to-do-apps
+- Flagged email: https://support.microsoft.com/en-us/todo/using-microsoft-to-do-with-flagged-email-from-outlook
+- Planner: https://support.microsoft.com/en-us/planner/see-planner-tasks-in-microsoft-to-do
+- Graph/PST export mappings: https://learn.microsoft.com/en-us/graph/todo-concept-overview
+
+### Synchronization acceptance requirements
+
+The implementation mechanism is deliberately undecided. These outcomes are mandatory:
+
+1. Two sessions adding different tasks concurrently retain both additions.
+2. Two sessions editing different fields of one task preserve both changes where semantically compatible.
+3. Conflicting edits to one field follow an explicit policy, converge across devices, and never silently discard an unrecoverable alternative.
+4. Editing a task concurrently with its deletion does not accidentally resurrect it; deletion conflict behavior is explicit.
+5. Offline edits remain locally pending, reconnect safely, and are not reported as committed to the owner drive until accepted there.
+6. Retried requests do not duplicate tasks, steps, recurrence occurrences, or completion operations.
+7. Concurrent completion of a recurring task produces the correct next occurrence once.
+8. Concurrent ordering, task moves, step edits, and attachment changes preserve referential integrity.
+9. A removed collaborator cannot commit queued changes after authorization is revoked. Explain the boundary for already downloaded copies.
+10. Interrupted uploads, token expiry, quota exhaustion, throttling, and corrupted or externally edited files do not silently lose work.
+11. Clock skew, date-only deadlines, timezone travel, daylight-saving changes, and My Day reset have defined behavior.
+12. All active clients eventually converge on the same accepted owner-hosted list state.
+
+Online sync responsiveness, scale targets, background reminder guarantees, conflict-resolution UI, retention, attachment caps, and exact permission scopes require explicit later decisions and tests; no latency or operating-cost guarantees are promised now.
+
+### Feasibility evidence already established
+
+- Google Drive's hidden appDataFolder cannot share files or folders. A collaborative Google-backed list therefore needs a shareable storage location, not that hidden folder alone. Source: https://developers.google.com/workspace/drive/api/guides/appdata
+- OneDrive's app-folder documentation describes app-scoped storage and sharing contained files. Collaborator access and required permission scopes still need practical validation. Source: https://learn.microsoft.com/en-us/graph/onedrive-sharepoint-appfolder
+- Google One family storage sharing does not automatically share family members' files. Source: https://support.google.com/googleone/answer/9004015?hl=en
+- Supervised Google accounts have parental controls for third-party application access. Do not guarantee child sign-in or drive access before testing the supported consent flows. Source: https://support.google.com/families/answer/9204736?hl=en
+- A supported public third-party family-membership API has not been verified for either family product. Do not treat an indexed permission name or reverse-engineered endpoint as evidence of a supported integration.
+- Microsoft's public notice confirms To Do app retirement on June 30, 2027, including personal accounts. The service/API has a separate retirement timeline, not yet announced. Classic Outlook Tasks is a separate continuing experience; it is not the standalone To Do app. Source: https://support.microsoft.com/en-us/planner/to-do-to-planner
+
+### Todos and approval gates
+
+1. Research and consolidate the official Microsoft To Do capability inventory, platform differences, legacy features, and retirement evidence.
+2. Review the complete functionality specification with the user and record sign-off or requested amendments.
+3. After functionality sign-off, compare stack, architecture, OAuth permissions, owner-hosted sharing, synchronization mechanisms, deployment, and operating costs. Validate high-risk provider assumptions before architecture sign-off.
+4. After architecture sign-off, design workflows, screens, accessibility, platform interactions, and conflict/recovery experiences for user approval.
+5. Only after explicit implementation approval, build in coherent increments toward the full approved scope and verify behavior with targeted tests and cross-device/provider acceptance scenarios.
+
+### Notes
+
+Minimal infrastructure is a design goal, not a preselected architecture. Do not assume a single mutable JSON file, a file lock, or drive version history alone solves concurrency. Any auxiliary service must be discussed explicitly; it must not become a second authoritative task database. Reminders while an app is closed and reliable collaborative notification delivery may materially affect architecture and operating cost.
+
+---
+
+# Part C — Roadmap
+
+Every item below is a GitHub issue worked through the harness (Part A2). Labels: `harness`,
+`planning`, `feature`, `bug`, plus `gate:<name>`.
+
+1. **Bootstrap (done in the first PR):** harness, gates, this plan.
+2. **Factory setup and dogfood check:** owner setup (A7), then prove the loop on real issues: CI, review bot, `@claude`, gate checks, Windows onboarding, security scanning.
+3. **Functionality gate:** owner reviews Part B; amendments land as PRs; owner flips the gate.
+4. **Architecture gate:** stack and packaging comparison (macOS, Windows, Android), OAuth scopes, owner-hosted sharing on OneDrive and Google Drive, sync mechanism against the synchronization acceptance requirements, reminders while closed, distribution and signing, operating cost. High-risk provider assumptions validated with spikes. Decisions as ADRs.
+5. **Design gate:** workflows, screens, accessibility target, platform interactions, conflict/recovery UX.
+6. **Implementation gate:** CI wired to the chosen stack, release pipelines per platform, then features in increments with tests and cross-device/provider acceptance scenarios.

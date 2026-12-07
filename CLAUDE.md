@@ -1,0 +1,43 @@
+# Family ToDo — Claude Code project guide
+
+A Microsoft To Do replacement for macOS, Windows and Android (no Web app: it would need hosting) with Microsoft-account or
+Google-account sign-in, task data mastered in the user's own OneDrive / Google Drive, and
+family list sharing. The plan, with the software factory spec (Part A), product spec (Part B) and roadmap (Part C), is [`PLAN.md`](PLAN.md).
+
+## Gates come first
+This project is built in **owner-approved stages**: functionality → architecture → design →
+implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before any task:
+1. Read `docs/gates.md` and identify the current stage (the first gate that is not `approved`).
+2. Only do work that stage allows. CI (`scripts/check-gates.sh`) rejects PRs that touch paths a later gate owns.
+3. Never mark a gate `approved` yourself. Only the owner approves, in their own PR or review.
+4. If asked for work a later gate owns (e.g. app code before implementation approval), say so and offer the current stage's work instead.
+
+## Hard rules
+- **No stack is chosen.** Do not add frameworks, package manifests or app code until the implementation gate is approved and an ADR records the stack.
+- No server or hosted service unless an accepted ADR approves it, and never a second authoritative task store. A shared list's single source of truth is the owner's drive.
+- Do not assume a single mutable JSON file, a file lock or drive version history solves concurrency. Sync behaviour must meet the synchronization acceptance requirements in PLAN.md Part B.
+- Unresolved details (PLAN.md Part B section 9) become ADRs in `docs/decisions/`. Never settle them silently in code.
+- Never commit secrets, tokens, client secrets or `.env` files.
+- Every change lands through a PR against `main`; never push to `main`. Only the owner merges.
+- Keep PRs small and focused. Run `scripts/check.sh` before opening one.
+
+## Software factory workflow
+**Dogfooding rule:** every change after the bootstrap PR, infrastructure or app, goes through this flow. No direct pushes and no hand-made PRs that skip the skills. If the harness gets in the way, file a `harness` issue and fix it through the same flow (PLAN.md A2).
+
+1. Work starts from a GitHub issue (Feature, Bug or Planning template). The issue is the brief.
+2. Planning stages: `/gate-work <issue#>` produces spec amendments, architecture comparisons, ADRs, spikes or design docs for the current stage.
+3. Implementation stage only: `/feature <issue#>` or `/fix <issue#>`.
+4. `/review-local` to self-review, then `/ship` to open the PR.
+5. CI (check, harness, gates) and the Claude review bot run on the PR; mention `@claude` on the PR for follow-ups.
+6. The owner approves and squash-merges.
+
+## Branches and commits
+- Branches: `plan/<issue#>-<slug>`, `adr/<issue#>-<slug>`, `spike/<issue#>-<slug>`, `feat/<issue#>-<slug>`, `fix/<issue#>-<slug>`, `chore/<slug>`.
+- Commits: Conventional Commits (`docs: …`, `feat: …`, `fix: …`, `chore: …`, `test: …`).
+
+## Commands
+- `scripts/init.sh` / `scripts/init.ps1`: one-time setup after cloning.
+- `scripts/check.sh`: everything CI runs (harness validation, gate checks, then app checks once an app exists).
+
+## Architecture
+Not chosen yet. Filled in from accepted ADRs after the architecture gate. See PLAN.md Part A for how the harness works.

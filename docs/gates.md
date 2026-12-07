@@ -1,0 +1,30 @@
+# Planning gates
+
+Work moves through these gates in order. Each gate needs the owner's explicit approval,
+recorded here in a PR that the owner opens or approves. CI (`scripts/check-gates.sh`) enforces
+the order and blocks app code until implementation is approved.
+
+Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
+
+<!-- gates:begin (machine-read by scripts/check-gates.sh; keep one row per gate) -->
+| Gate | Status | Approved on | Record |
+|------|--------|-------------|--------|
+| functionality | pending-signoff | | PLAN.md Part B |
+| architecture | not-started | | docs/architecture/ |
+| design | not-started | | docs/design/ |
+| implementation | not-started | | |
+<!-- gates:end -->
+
+## What each gate allows
+
+| Current stage | Allowed changes | Output for sign-off |
+|---------------|-----------------|---------------------|
+| functionality | `PLAN.md`, harness files | Amended spec, list of open questions |
+| architecture  | + `docs/architecture/`, `docs/decisions/`, throwaway feasibility code in `spikes/` | Stack/architecture comparison, OAuth scopes, sharing and sync design, cost model, spike results, ADRs |
+| design        | + `docs/design/` | Workflows, screens, accessibility target, conflict/recovery UX |
+| implementation| app code anywhere | Increments with tests and cross-device/provider acceptance scenarios |
+
+Rules
+- Approving one gate never approves the next.
+- Unresolved details in PLAN.md Part B section 9 are recorded as ADRs in `docs/decisions/`, never invented silently in code.
+- `spikes/` code is evidence for a decision, not product code; it is not shipped.

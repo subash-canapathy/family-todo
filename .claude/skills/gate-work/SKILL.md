@@ -1,0 +1,16 @@
+---
+name: gate-work
+description: Do planning work for the current approval gate (spec amendments, architecture comparison, ADRs, feasibility spikes, design docs) from a GitHub issue. Use for any work before the implementation gate is approved.
+argument-hint: <issue-number>
+---
+# /gate-work $ARGUMENTS
+
+1. Read `docs/gates.md`; the current stage is the first gate not `approved`. Read `PLAN.md` (Part B is the product spec).
+2. `gh issue view $ARGUMENTS --comments`. If the issue asks for work a later gate owns, stop and explain which gate it needs.
+3. Branch from up-to-date `main`: `plan/`, `adr/` or `spike/$ARGUMENTS-<slug>`.
+4. Do the stage's work (see the table in `docs/gates.md`):
+   - **functionality:** propose precise amendments to `PLAN.md` Part B; list open questions for the owner instead of answering them yourself.
+   - **architecture:** compare options with evidence (official docs, spike results), cite sources, record each decision as an ADR from `docs/decisions/0000-template.md` with status `proposed`. Spikes go in `spikes/<n>-<slug>/` with a README of question, method, result.
+   - **design:** workflows, screens, accessibility target and conflict/recovery UX in `docs/design/`, traced to PLAN.md Part B sections.
+5. Never change a gate's status to `approved`. You may set the current gate to `in-progress` or `pending-signoff` when its outputs are complete.
+6. Run `scripts/check.sh`, then `/review-local` and `/ship`.
