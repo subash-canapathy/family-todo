@@ -102,6 +102,8 @@ claude                   # then /gate-work <issue#>
 > **Amendment 2 (Subash, 2026-12-07):** sharing uses the storage provider's own file sharing as the access control. Microsoft accounts share with Microsoft accounts through OneDrive; Google accounts share with Google accounts through Google Drive. Both providers are in the first release. The app keeps no access list, roster or membership store of its own. "Family only" means the owner invites only family members; the app does not verify family membership, because neither provider offers a supported family-membership API.
 >
 > **Amendment 3 (Subash, 2026-12-07):** (a) children's and other supervised accounts (Google Family Link, Microsoft child accounts) are not supported. (b) Aim to ship the first release before Microsoft To Do retires on June 30, 2027, if possible, and include an in-app import so people can migrate their To Do data. (c) Outlook, Planner and the other Microsoft ecosystem integrations in section 8 are out of scope permanently, not deferred.
+>
+> **Amendment 4 (Subash, 2026-12-07):** in the first release, reminders, activity notifications and sync with the drive happen **only while the app is running** (open, minimized or in the background while the OS keeps the process alive). There are no background agents, scheduled OS notifications or background sync jobs that run after the app is closed. On every cold start the app always runs a full sync first, then shows reminders that fell due while it was closed, as a list of missed reminders. Background delivery while the app is closed is a later release item, not a first-release requirement. The architecture comparison covers only Kotlin/Dart, Go and JavaScript/TypeScript stacks; .NET MAUI and Kotlin/Compose Multiplatform are dropped as impractical, and a single codebase across the three OSes is not required.
 
 ### Problem and approach
 
@@ -182,7 +184,7 @@ Classification:
 - Display owner and members; permit collaborators to add/edit/complete/reopen/delete tasks within granted permissions; assign/unassign a task to a list member, including oneself; show Assigned to me.
 - Windows task entry supports @member assignment as documented To Do convenience. Moving an assigned task between lists removes assignment in To Do; specify equivalent safety behavior when changing list membership.
 - Stop new joins, leave a list, remove members, and stop sharing. Explicit member removal and leaving are desired product requirements even where the reviewed public instructions did not settle exact To Do controls.
-- Activity notifications for joins, task additions, completions, reopening, deletion, and assignment. Windows/Android shared-list notifications are documented; provide them on macOS too. Reminder/activity delivery while the app is closed requires architecture validation.
+- Activity notifications for joins, task additions, completions, reopening, deletion, and assignment. Windows/Android shared-list notifications are documented; provide them on macOS too. In the first release, activity notifications are raised only while the app is running; changes made while it was closed are shown after the cold-start sync (Amendment 4).
 - Every accepted write updates the one canonical list in the owner's drive. Collaborator caches, offline queues, and exports cannot become competing canonical copies.
 - Automatic Family Link/Family Safety discovery is optional. Family subscription membership does not implicitly authorize access. Personal lists remain private, including from family organizers unless explicitly shared.
 - Viewer/editor variants, owner transfer, granular permissions, multiple assignees, comments, detailed audit history, and notification digests are optional evaluation rather than presumed parity.
@@ -194,7 +196,7 @@ Classification:
 - **macOS:** installable app with the same capabilities as Windows where the platform allows: keyboard shortcuts (Cmd equivalents), manual sync, notifications, natural-language task entry, account switching, list duplication/printing, rich-text notes, task assignment, offline access/editing, and clear sync/error state. Microsoft To Do's Mac app is a reference for platform conventions.
 - **Web:** out of scope (Amendment 1). A Web client would require hosting.
 - **Windows:** installable experience, keyboard shortcuts, manual sync, notifications, natural-language task entry, account switching, list duplication/printing, and task assignment. Documented shortcuts include Ctrl+N add task, Ctrl+L create list, Ctrl+T add to My Day, Ctrl+D complete, Ctrl+F search, Ctrl+R sync, and Ctrl+1 toggle compact sidebar. Assess current Windows widget integration. Windows 10 Live Tiles are a legacy surface, not a mandatory Windows 11 implementation requirement.
-- **Android:** installable experience, offline task access/editing, account switching, multi-select/move/delete, OS reminders and shared-list notifications, and a home-screen widget for My Day task entry/viewing and opening lists. Additional widget editing actions, share-sheet capture, launcher shortcuts, and quick-add notifications are desirable evaluation items, not verified current To Do parity.
+- **Android:** installable experience, offline task access/editing, account switching, multi-select/move/delete, reminders and shared-list notifications while the app is running (Amendment 4), and a home-screen widget for My Day task entry/viewing and opening lists. Additional widget editing actions, share-sheet capture, launcher shortcuts, and quick-add notifications are desirable evaluation items, not verified current To Do parity.
 - Native versus shared cross-platform packaging is not selected. The final packaging must meet approved OS integration, offline, and reminder requirements; a simple stack does not justify silently dropping those features.
 
 #### 7. Portability, recovery, and privacy — additional requirements
@@ -260,7 +262,7 @@ The implementation mechanism is deliberately undecided. These outcomes are manda
 11. Clock skew, date-only deadlines, timezone travel, daylight-saving changes, and My Day reset have defined behavior.
 12. All active clients eventually converge on the same accepted owner-hosted list state.
 
-Online sync responsiveness, scale targets, background reminder guarantees, conflict-resolution UI, retention, attachment caps, and exact permission scopes require explicit later decisions and tests; no latency or operating-cost guarantees are promised now.
+Online sync responsiveness, scale targets, background reminder delivery (deferred past the first release by Amendment 4), conflict-resolution UI, retention, attachment caps, and exact permission scopes require explicit later decisions and tests; no latency or operating-cost guarantees are promised now.
 
 ### Feasibility evidence already established
 
@@ -285,7 +287,7 @@ Online sync responsiveness, scale targets, background reminder guarantees, confl
 
 ### Notes
 
-Minimal infrastructure is a design goal, not a preselected architecture. Do not assume a single mutable JSON file, a file lock, or drive version history alone solves concurrency. Any auxiliary service must be discussed explicitly; it must not become a second authoritative task database. Reminders while an app is closed and reliable collaborative notification delivery may materially affect architecture and operating cost.
+Minimal infrastructure is a design goal, not a preselected architecture. Do not assume a single mutable JSON file, a file lock, or drive version history alone solves concurrency. Any auxiliary service must be discussed explicitly; it must not become a second authoritative task database. Reminders while an app is closed and reliable collaborative notification delivery would materially affect architecture and operating cost; Amendment 4 defers them past the first release.
 
 ---
 
