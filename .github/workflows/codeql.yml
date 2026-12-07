@@ -1,7 +1,8 @@
 name: CodeQL
 # Static analysis of the GitHub Actions workflows themselves (script injection, over-broad
-# permissions, untrusted checkouts, unpinned actions). Stack-neutral: add the app's language
-# to the matrix in the first implementation PR.
+# permissions, untrusted checkouts, unpinned actions). Stack-neutral: add the app's language to
+# `languages:` in the first implementation PR. Free on public repos; a private repo needs GitHub
+# Advanced Security, otherwise drop `codeql` from the required checks (scripts/protect-main.sh).
 on:
   pull_request:
   push:

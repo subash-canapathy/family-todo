@@ -5,10 +5,11 @@ set -euo pipefail
 repo="${1:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}"
 echo "Configuring $repo"
 
-# Squash-merge only, delete branches after merge.
+# Squash-merge only, the PR title becomes the commit title (checked by pr-title), delete branches after merge.
 gh api -X PATCH "repos/$repo" \
   -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
-  -F delete_branch_on_merge=true -F allow_auto_merge=false >/dev/null
+  -F delete_branch_on_merge=true -F allow_auto_merge=false \
+  -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY >/dev/null
 
 # enforce_admins=false lets the owner merge their own PRs (GitHub forbids self-approval).
 gh api -X PUT "repos/$repo/branches/main/protection" --input - <<'JSON'

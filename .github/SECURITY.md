@@ -8,7 +8,8 @@ Please do not open a public issue. Use GitHub's private vulnerability reporting
 ## Secrets
 - Never commit secrets, tokens, OAuth client secrets or `.env` files. Claude Code is denied read
   access to `.env*` (`.claude/settings.json`), and `.gitignore` excludes them.
-- GitHub **secret scanning** and **push protection** are on for this repository: a push that
+- GitHub **secret scanning** and **push protection** are turned on by `scripts/protect-main.sh`
+  (free on public repos; private repos need GitHub Advanced Security). With them on, a push that
   contains a recognised credential is blocked before it lands. If push protection blocks you,
   remove the secret from the commit (amend or rebase your own branch) and rotate it; do not use
   the bypass to push a real secret.
@@ -25,4 +26,4 @@ Please do not open a public issue. Use GitHub's private vulnerability reporting
 | `codeql` (`.github/workflows/codeql.yml`) | Workflow injection, over-broad permissions, untrusted checkouts. App languages are added once the stack is chosen. |
 | `harness` (`scripts/validate-harness.sh`) | Third-party actions not pinned to a full commit SHA |
 | `pr-title` (`.github/workflows/pr-title.yml`) | PR titles that are not Conventional Commits (the squash commit on `main`) |
-| Dependabot (`.github/dependabot.yml`) | Outdated or vulnerable actions; app ecosystems are added with the stack |
+| Dependabot (`.github/dependabot.yml`) | Outdated actions (version updates); app ecosystems are added with the stack. Vulnerability alerts and security updates are repo settings enabled by `scripts/protect-main.sh`. |

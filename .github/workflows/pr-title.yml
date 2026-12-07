@@ -19,6 +19,6 @@ jobs:
           if [[ "$TITLE" =~ $re ]]; then
             echo "PR title OK: $TITLE"
           else
-            echo "::error::PR title must be a Conventional Commit, e.g. 'feat: add list sharing' or 'fix(sync): retry on 412'. Got: $TITLE"
+            echo "::error::PR title must be a Conventional Commit, e.g. 'feat: add list sharing' or 'fix(sync): retry on 412'. Got: $TITLE (for a revert, use 'revert: <original title>')"
             exit 1
           fi

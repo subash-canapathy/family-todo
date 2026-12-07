@@ -72,7 +72,7 @@ gate order; only the owner can flip a gate to `approved`; and which paths may ch
 - No stack, framework or package manifest until an accepted ADR chooses one (implementation gate).
 - No server or hosted service without an accepted ADR, and never a second authoritative task store.
 - Unresolved product details (Part B section 9) become ADRs, never silent code decisions.
-- No secrets in the repo; Claude cannot read `.env` files; GitHub secret scanning with push protection blocks known credential formats.
+- No secrets in the repo; Claude cannot read `.env` files; GitHub secret scanning with push protection (enabled by `scripts/protect-main.sh`) blocks known credential formats.
 - Every action in a workflow is pinned to a full commit SHA (`harness` check); Dependabot bumps the pins.
 - PR titles are Conventional Commits (`pr-title` check), since the squash-merge commit on `main` takes the PR title.
 - Stack-neutral CI until the stack is chosen; the first implementation PR wires real lint/test/build into `scripts/check.sh`.
