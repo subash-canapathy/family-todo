@@ -37,5 +37,11 @@ grep -q "COLLABORATOR" .github/workflows/claude.yml && { echo ".github/workflows
 # Dependabot PRs get no Actions secrets; the review job must skip them instead of failing
 grep -q "dependabot\[bot\]" .github/workflows/claude-review.yml \
   || { echo ".github/workflows/claude-review.yml must skip Dependabot PRs (they get no Actions secrets)"; fail=1; }
+# Personas: architect and eval-expert must exist and be wired into the skills that need them
+for a in architect eval-expert; do [[ -f .claude/agents/$a.md ]] || { echo "missing agent: .claude/agents/$a.md"; fail=1; }; done
+for pair in "gate-work:architect" "gate-work:eval-expert" "feature:eval-expert" "feature:architect" "fix:eval-expert" "review-local:architect"; do
+  sk="${pair%%:*}"; ag="${pair##*:}"
+  grep -q "\`$ag\`" ".claude/skills/$sk/SKILL.md" || { echo "/$sk does not use the $ag agent"; fail=1; }
+done
 (( fail == 0 )) && echo "factory lint OK"
 exit $fail

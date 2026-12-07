@@ -52,7 +52,8 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Gates | `docs/gates.md`, `scripts/check-gates.sh` | Owner-approved stages; CI blocks out-of-stage changes and non-owner approvals |
 | Decisions | `docs/decisions/` | ADRs for architecture/design choices and Part B section 9 details |
 | Skills | `.claude/skills/` | `/chore`, `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
-| Subagents | `.claude/agents/` | planner, test-writer, reviewer |
+| Subagents | `.claude/agents/` | planner, test-writer, reviewer, architect (M365/OneDrive, Google Drive and cross-platform expert for architecture decisions), eval-expert (success-criteria evals, customer-hat acceptance) |
+| Evals | `docs/evals/` | Eval specs per feature area, traced to Part B; allowed at every gate |
 | Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
