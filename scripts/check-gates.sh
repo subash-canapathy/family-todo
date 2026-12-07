@@ -49,7 +49,7 @@ if newly and author and owner and author != owner:
 
 # 4. Path rules for the current stage (first gate not yet approved).
 stage = next((g for g in ORDER if cur[g] != "approved"), None)
-always = ("PLAN.md", "docs/gates.md", "docs/decisions/", ".claude/", ".github/",
+always = ("PLAN.md", "docs/gates.md", "docs/decisions/", "docs/evals/", ".claude/", ".github/",
           "scripts/", "CLAUDE.md", "README.md", ".gitignore", ".gitattributes", ".nvmrc", "CONTRIBUTING.md", "LICENSE", "spikes/README.md")
 extra = {"functionality": (), "architecture": ("docs/architecture/", "spikes/"),
          "design": ("docs/architecture/", "spikes/", "docs/design/")}

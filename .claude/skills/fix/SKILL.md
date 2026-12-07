@@ -10,5 +10,5 @@ argument-hint: <issue-number>
 2. **Branch.** If you are on a pinned `claude/*` branch (cloud sessions), stay on it. If you are on any other non-main branch, ask the user whether it belongs to this issue before reusing it. Otherwise, from an up-to-date `main`: `git switch main && git pull --ff-only && git switch -c fix/$ARGUMENTS-<short-slug>`.
 3. **Reproduce first:** write a test that fails because of the bug. Run it and confirm it fails for the right reason.
 4. Find the root cause (not just the symptom) and fix it with the smallest sensible change.
-5. Run `scripts/check.sh` until green, then `/review-local`.
+5. Run `scripts/check.sh` until green. For app bugs, ask the `eval-expert` subagent to add an eval for the scenario to `docs/evals/` if none covered it, and to confirm the fix from the customer's side. Then `/review-local`.
 6. Tell the user it is ready for `/ship`.
