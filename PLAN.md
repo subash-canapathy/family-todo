@@ -19,7 +19,7 @@ checked by CI and reviewed by a Claude review bot, and merges only with the owne
 
 ## A2. Dogfooding rule (the harness is tested by building the app with it)
 **Every change after the bootstrap PR, infrastructure or app, goes through the harness flow:**
-GitHub issue → Claude Code skill (`/gate-work`, `/feature` or `/fix`) → `/review-local` → `/ship`
+GitHub issue → Claude Code skill (`/chore`, `/gate-work`, `/feature` or `/fix`) → `/review-local` → `/ship`
 → CI + Claude review bot → owner approval → squash merge.
 
 - No direct pushes, no hand-made PRs that skip the skills, no exceptions for "small" infra changes.
@@ -34,14 +34,14 @@ GitHub issue → Claude Code skill (`/gate-work`, `/feature` or `/fix`) → `/re
 issue (Planning / Feature / Bug template)
    │  committer: scripts/init.sh once, then `claude`
    ▼
-/gate-work #n  (planning stages)   or   /feature #n · /fix #n  (implementation stage)
+/chore #n (harness, any stage) · /gate-work #n (planning stages) · /feature #n · /fix #n (implementation)
    │  planner → write/implement → test-writer → /review-local (reviewer)
    ▼
 /ship → branch pushed, PR opened from the template
    ▼
 CI: check · harness · gates      Claude review bot comments      @claude for follow-ups
    ▼
-owner approves (CODEOWNERS) → squash merge → branch deleted
+owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green) → squash merge
 ```
 
 ## A4. Components
@@ -51,7 +51,7 @@ owner approves (CODEOWNERS) → squash merge → branch deleted
 | Plan | `PLAN.md` | Factory spec, product spec, roadmap |
 | Gates | `docs/gates.md`, `scripts/check-gates.sh` | Owner-approved stages; CI blocks out-of-stage changes and non-owner approvals |
 | Decisions | `docs/decisions/` | ADRs for architecture/design choices and Part B section 9 details |
-| Skills | `.claude/skills/` | `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
+| Skills | `.claude/skills/` | `/chore`, `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
 | Subagents | `.claude/agents/` | planner, test-writer, reviewer |
 | Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Lints the factory's Claude Code config for patterns known to break the flow, and smoke-tests the guard hook.
+# - gh porcelain (gh issue / gh pr / ...) fails in cloud sessions; skills and agents must use `gh api`.
+# - skills that create branches must handle the pinned claude/* branch of cloud sessions.
+# - the guard hook must block merges and owner-only settings, including via `gh api`.
+set -uo pipefail
+shopt -s nullglob
+cd "$(dirname "$0")/.."
+fail=0
+files=(.claude/skills/*/SKILL.md .claude/agents/*.md)
+(( ${#files[@]} )) || { echo "no skills or agents found"; exit 1; }
+porcelain='\bgh (issue|pr|repo|run|workflow)\b'
+hits=$(grep -nE "$porcelain" "${files[@]}"); rc=$?
+(( rc == 2 )) && { echo "grep failed"; exit 1; }
+[[ -n "$hits" ]] && { echo "Use \`gh api\` instead of gh porcelain (fails in cloud sessions):"; echo "$hits"; fail=1; }
+# self-test: the pattern must catch porcelain
+echo 'run gh pr create now' | grep -qE "$porcelain" || { echo "porcelain pattern self-test failed"; fail=1; }
+for f in .claude/skills/*/SKILL.md; do
+  if grep -q 'git switch -c' "$f" && ! grep -q 'claude/\*' "$f"; then
+    echo "$f creates a branch but does not handle the pinned claude/* branch of cloud sessions"; fail=1
+  fi
+done
+[[ -f .claude/skills/chore/SKILL.md ]] || { echo "missing /chore skill for harness issues"; fail=1; }
+hook=.claude/hooks/guard-bash.sh
+blocked() { printf '{"tool_input":{"command":%s}}' "$(python3 -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$1")" | "$hook" >/dev/null 2>&1; [[ $? -eq 2 ]]; }
+for c in "gh pr merge 3" "gh api -X PUT repos/{owner}/{repo}/pulls/3/merge" "gh api -X PUT repos/o/r/branches/main/protection --input -" \
+         "gh api -X DELETE repos/o/r/branches/main/protection" "gh api -X PATCH repos/o/r -f visibility=public"; do
+  blocked "$c" || { echo "guard hook did not block: $c"; fail=1; }
+done
+for c in "gh api repos/{owner}/{repo}/issues/3 --jq .title" "gh api -X PATCH repos/o/r/issues/3 -f state=closed" "git status"; do
+  blocked "$c" && { echo "guard hook blocked a safe command: $c"; fail=1; }
+done
+(( fail == 0 )) && echo "factory lint OK"
+exit $fail
