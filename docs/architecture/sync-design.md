@@ -1,8 +1,9 @@
 # Sync design (issue #10)
 
 - Gate: architecture (in progress). Proposed decision: [ADR 0002](../decisions/0002-sync-mechanism.md).
-- Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-4.
+- Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-5.
 - **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else.
+- Owner answers folded in as Amendment 5 (see end).
 - Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (proposed): pure-Dart sync engine, SQLite local store.
 - Evidence checked 2026-12-07. **V** = an official doc says so. **U** = unverified, spike named. **C** = community source only.
 
@@ -22,7 +23,7 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 | | (a) One JSON snapshot per list, If-Match + client merge | (b) Per-device append-only logs, owner compacts | (c) CRDT library document stored as files | **(D) Owner-created files: CRDT `list.json` + per-member inboxes (recommended)** |
 |---|---|---|---|---|
 | 1-2 concurrent adds, different fields | + on Graph; **- on Drive** (lost updates) | + | + | + field-level join; retained ops heal lost overwrites |
-| 3 same-field conflict | ~ needs merge base kept locally | ~ LWW-HLC plus alternatives | ~ library keeps conflicts; domain policy custom | + LWW-HLC winner, others kept as alternatives |
+| 3 same-field conflict | ~ needs merge base kept locally | ~ LWW-HLC | ~ library keeps conflicts; domain policy custom | + LWW by UTC-based HLC timestamp, latest wins (Amendment 5c) |
 | 4 delete vs edit | ~ custom | ~ tombstones | ~ custom | + delete wins, edits kept under tombstone |
 | 5 offline, "committed" only when accepted | ~ | + | + | + "saved" only when read back from `list.json` |
 | 6 idempotent retries | ~ op IDs needed anyway | + (device, seq) | + | + per-device version vector |
@@ -50,28 +51,27 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
   - Google: shared **writer** with every member.
   - OneDrive: list folder shared **read** for discovery through one invitation link [7][8]; `list.json` gets **write** for each member (U, SY4).
 - `inbox-<memberKey>.json`: one per member, including the owner. Owner-created. **Writer = that member only.** Holds the member's ops, kept at least 30 days after acceptance.
-- `upload-<memberKey>.bin`: attachment upload slot per non-owner member, writer = that member only.
-- `attachments/<attachmentId>`: binaries, owner-owned, readable by members.
-- `archive/`: removed members' inboxes, quarantined corrupt copies, overflowed conflict alternatives.
+- (Attachments are deferred past the first release, Amendment 5e: no upload slots or `attachments/` folder in v1.)
+- `archive/`: removed members' inboxes and quarantined corrupt copies.
 
 `Family ToDo/personal/state.json` + `inbox.json` in each user's own drive use the same mechanism for personal data: My Day picks, groups, list order, per-user flags, references to joined lists. My Day stays personal (section 3).
 
 - `memberKey` is the provider's stable user ID: Drive `permissionId`; Graph user ID (U, SY4).
 - **Member list = the provider permissions** on `list.json` (Google) or the list folder (OneDrive). Inboxes grant nothing and are never used to decide access.
-- Google: the member picks `list.json`, their inbox and their slot in one Picker session [17] (U, SY3). OneDrive: the member opens the folder's share link once.
+- Google: the member picks `list.json`, and their inbox in one Picker session [17] (U, SY3). OneDrive: the member opens the folder's share link once.
 
 ### Data model
 - **Op:** `opId` (random 128-bit) · `deviceId` + `seq` · `actor` (memberKey) · `hlc` (hybrid logical clock) · `kind` · `entityId` · `fields{name: value, base}`; `base` is the opId of the value the device saw before editing.
 - **list.json:** header (`format`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11).
-- **Field register:** all writes not superseded by a known write. Winner = highest `(hlc, opId)`; the rest are alternatives shown in the conflict UI until someone picks one. Up to 5 kept in-file; older ones go to `archive/`. The join is commutative, associative and idempotent.
+- **Field register (Amendment 5c):** last writer wins. Winner = highest `(hlc, opId)`, where `hlc` is a UTC millisecond timestamp (see Time); the losing value is discarded, not kept. The join is commutative, associative and idempotent.
 
 ### Per-field conflict policy (requirements 2, 3)
 | Field | Policy |
 |---|---|
-| title, note (whole value), due date, reminder, recurrence rule, importance, assignee, list name, theme | LWW register with HLC; concurrent values kept as alternatives. No character-level text merge. |
-| completed / reopened | LWW register with alternatives; recurring tasks use occurrence records. |
+| title, note (whole value), due date, reminder, recurrence rule, importance, assignee, list name, theme | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. |
+| completed / reopened | LWW register; recurring tasks use occurrence records. |
 | steps | Add-wins set of step IDs; each step has title, done and position registers; step state unchanged when parent completes or reopens. |
-| attachments | Add-wins set of refs; removal = tombstone; blobs garbage-collected after 7 days unreferenced. |
+| attachments | Deferred past the first release (Amendment 5e). |
 | position | Fractional-index string register; ties broken on entityId; no rebalancing writes. |
 | My Day, groups, list order | Personal doc only. |
 
@@ -86,7 +86,7 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 
 **Cold start (Amendment 4):** before showing lists as current, the app runs a full sync cycle for the personal doc and every list (push outbox, publish, pull). The UI shows cached data marked "syncing" meanwhile. Afterwards it shows a summary of other members' changes since the last session (from `recentOps`) and a list of reminders that fell due while the app was closed. Nothing runs after the app closes; unsent ops wait in the outbox for the next launch.
 
-**Owner audit** (runs on any owner device while the app is running, including at cold start; normal operation doesn't depend on it): create inboxes and slots for new permission holders (including people added in the provider's web UI); heal `list.json` from inboxes; flag ops whose actor's inbox lacks them after 1 hour as "unverified" (display only); copy attachment slots into `attachments/`; compact (`recentOps` > 30 days dropped, tombstones > 90 days purged, version-vector exceptions pruned); archive removed members' inboxes.
+**Owner audit** (runs on any owner device while the app is running, including at cold start; normal operation doesn't depend on it): create inboxes for new permission holders (including people added in the provider's web UI); heal `list.json` from inboxes; flag ops whose actor's inbox lacks them after 1 hour as "unverified" (display only); compact (`recentOps` > 30 days dropped, tombstones > 90 days purged, version-vector exceptions pruned); archive removed members' inboxes.
 
 **Why a single mutable file is acceptable here (hard rule):** correctness rests on the CRDT join, retained sources (outbox until confirmed, inboxes 30+ days, owner audit), op IDs plus version vector, and only optionally on `If-Match`. A lost overwrite on Drive is temporary and repaired by the next writer or audit.
 
@@ -94,11 +94,11 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 
 **Deletion (requirement 4):** tombstone; delete wins over concurrent or stale edits, which are kept under the tombstone. Restore is an explicit op (section 7 recovery, 30 days). Edits to purged or unknown entities never recreate them; they go to `archive/` and the user is told.
 
-**Referential integrity (requirement 8):** children of a tombstoned task stay attached to the tombstone. Cross-list move = copy (with `movedFrom`, wait until saved) then tombstone source (`movedTo`) under a `moveId`; both steps retry safely; failure leaves a visible linked duplicate, never a loss. Assignment cleared on move (as in To Do); attachments copied. Assignees without permission show as "former member".
+**Referential integrity (requirement 8):** children of a tombstoned task stay attached to the tombstone. Cross-list move = copy (with `movedFrom`, wait until saved) then tombstone source (`movedTo`) under a `moveId`; both steps retry safely; failure leaves a visible linked duplicate, never a loss. Assignment cleared on move (as in To Do). Assignees without permission show as "former member".
 
-**Attachments:** owner devices upload to `attachments/` with resumable sessions [1]. Members upload into their slot, then write `attachmentAdded{attId, sha256}`; owner audit copies, checks the hash and writes `attachmentStored`. Until then others see "attachment waiting for owner sync". The referencing op is written only after bytes are uploaded.
+**Attachments:** deferred past the first release (Amendment 5e). A later design must handle Google members without the restricted Drive scope.
 
-**Time (requirement 11):** HLC = max(local clock, highest seen) + counter, so causal edits win regardless of clocks; clock skew only decides between concurrent writes, and the loser is kept. Devices > 1 day ahead get a warning. Due dates are civil dates. Recurrence uses the series' IANA zone (spring-forward gaps move to first valid instant; fall-back overlaps use the first). Reminders store instant + zone; travel behaviour is an owner question. My Day entries are `(taskRef, civilDate)` in the personal doc, so the daily reset needs no write.
+**Time (requirement 11):** each op's `hlc` is the device's clock in UTC milliseconds, raised to just above the highest timestamp the device has already seen, plus a counter. In normal use this is simply "latest UTC timestamp wins" (Amendment 5c); the raise only matters when a device's clock is behind, so an edit made after seeing a value is never beaten by it. Devices > 1 day ahead get a warning. Due dates are civil dates. Recurrence uses the series' IANA zone (spring-forward gaps move to first valid instant; fall-back overlaps use the first). **Reminders are floating local times (Amendment 5b):** a 9:00 reminder fires at 9:00 in the device's current time zone wherever it is. My Day entries are `(taskRef, civilDate)` in the personal doc, so the daily reset needs no write.
 
 ### Polling
 | Who | Graph | Drive |
@@ -112,7 +112,7 @@ Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 
 ### Failure handling (requirement 10)
 | Failure | Behaviour |
 |---|---|
-| Interrupted upload | JSON content replaced by one request, old or new (U, SY7). Attachments: resumable session [1]. Ops stay pending until saved. |
+| Interrupted upload | JSON content replaced by one request, old or new (U, SY7). Ops stay pending until saved. |
 | Token expiry | Refresh, else re-auth prompt [16]. Queue kept; never written under another account. |
 | Quota | Graph 507 [6]; Drive 403 `storageQuotaExceeded` [16]. Pending kept; member sees "<owner>'s drive is full". |
 | Throttling | Graph 429/503 with `Retry-After` [5][6]; Drive rate-limit errors with truncated exponential backoff [15][16]. |
@@ -121,7 +121,7 @@ Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 
 | Concurrent overwrite (Drive) | Healed by re-sending and owner audit. |
 
 ### Revocation (requirement 9)
-- Removing a member (in the app or provider web UI) removes their permissions on `list.json`/folder, inbox and slot. All are owner-owned, so **the provider rejects later writes** (Graph 403/404, Drive 404/403 [16]). Propagation delay measured in SY5.
+- Removing a member (in the app or provider web UI) removes their permissions on `list.json`/folder and their inbox. Removal is only a stop-sharing action (Amendment 5d): nothing in the list is changed. All are owner-owned, so **the provider rejects later writes** (Graph 403/404, Drive 404/403 [16]). Propagation delay measured in SY5.
 - The removed member's queued ops stay local, marked "not saved: access removed", exportable as text, never shown as saved. Cached list deleted once acknowledged.
 - Ops accepted before removal stay accepted; owner audit folds the rest of the inbox and archives it.
 - **Boundary:** already downloaded data can't be erased remotely.
@@ -135,24 +135,24 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** with **GraphLik
 | Req | Engine tests (simulated drive, both modes) | Provider / cross-device acceptance |
 |---|---|---|
 | 1 | Two devices add different tasks offline, any sync order: both present; property over 10k seeds | 2 accounts x 2 devices per provider add at once |
-| 2 | Title vs due date edited concurrently: both kept, no alternatives | Same on real providers |
-| 3 | Same-field edits: winner by (hlc, opId), loser as alternative everywhere; picking resolves; shuffled delivery; overflow restorable | Conflict identical on Windows, macOS, Android |
+| 2 | Title vs due date edited concurrently: both kept | Same on real providers |
+| 3 | Same-field edits: latest (hlc, opId) wins on every replica regardless of delivery order; loser discarded; a device with a slow clock that edits after seeing a value still wins | Conflict identical on Windows, macOS, Android |
 | 4 | Delete vs edit: stays deleted, edit kept, restore works, purged IDs never recreated | Delete on one device while another edits offline |
 | 5 | Ops pending until read back; kill process at every step: nothing reported saved early; reconnect or next cold start sends each once | Airplane mode 24 h, edit, reconnect; edit, quit app, relaunch next day |
 | 6 | Duplicate every request/response: no duplicate tasks, steps, completions, occurrences | Network drop during publish, retry |
 | 7 | N devices complete same occurrence concurrently incl. retries: one completion, one next instance; rule edit vs completion deterministic | Two phones complete a daily task at once |
-| 8 | Concurrent reorder, step edit, move, attachment changes: no orphans; retried move gives no loss, at most linked duplicate; equal keys tie-break identically | Move between two owners' lists while source is edited |
+| 8 | Concurrent reorder, step edit, move: no orphans; retried move gives no loss, at most linked duplicate; equal keys tie-break identically | Move between two owners' lists while source is edited |
 | 9 | Revoke during queued ops: 403/404, marked "access removed", never saved; prior accepted ops kept; inbox archived | Remove member in app and in web UI; measure propagation |
 | 10 | Each failure above: no op lost, correct status; corrupt file quarantined and rebuilt; lost overwrite healed by re-send and by audit with originator gone | Kill network mid-upload; fill drive to quota; hand-edit `list.json` |
 | 11 | ±1 day clock skew: causal edits win; DST in 3 zones; due dates stable across zones; My Day reset with no write | Change device timezone and clock on Android and desktop |
 | 12 | After every simulation: replicas == `list.json` == reduce(accepted ops); compaction preserves state | Nightly: 3 OSes x 2 providers converge |
 
-## Open questions for the owner
-0. **Amendment 4 consequence:** a member's change reaches others only when both the member's app (to publish) and the other person's app (to pull) have been running since. Attachments from members wait until an owner device runs. OK for the first release?
-1. **Reminders when travelling:** should a 9:00 reminder fire at 9:00 local time wherever you are, or at the same moment as when it was set?
-2. **Same field changed on two devices at once:** OK that one version wins and the other is kept as a "conflicting version" you can restore, with no word-by-word merge of notes?
-3. **Removing someone:** OK that changes they made before removal stay in the list?
-4. **Google members and attachments:** without full Drive access (Google verification, possibly a paid security assessment), members may open attachments in the browser rather than offline in the app. Acceptable? (Settled with #9.)
+## Owner answers (Subash, 2026-12-07; PLAN.md Amendment 5)
+1. A member's change reaching others only after both apps have run since: **acceptable for the first release.**
+2. Reminders: **always the device's current local time.**
+3. Same field changed on two devices: **latest change by UTC timestamp wins**; no conflicting versions kept.
+4. Removing someone: **only stops sharing**; earlier changes stay.
+5. Attachments opened only in the browser for Google members: **not acceptable; attachments deferred** past the first release (backlog).
 
 ## Spikes (fold into #8 OneDrive and #9 Drive)
 | # | Question | Method | Pass / fail |
