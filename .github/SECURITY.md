@@ -1,0 +1,28 @@
+# Security policy
+
+## Reporting a vulnerability
+Please do not open a public issue. Use GitHub's private vulnerability reporting
+(**Security → Report a vulnerability** on this repository), or contact the owner
+(@subash-canapathy) directly.
+
+## Secrets
+- Never commit secrets, tokens, OAuth client secrets or `.env` files. Claude Code is denied read
+  access to `.env*` (`.claude/settings.json`), and `.gitignore` excludes them.
+- GitHub **secret scanning** and **push protection** are on for this repository: a push that
+  contains a recognised credential is blocked before it lands. If push protection blocks you,
+  remove the secret from the commit (amend or rebase your own branch) and rotate it; do not use
+  the bypass to push a real secret.
+- If a secret does reach GitHub, treat it as leaked: revoke and rotate it first, then remove it.
+  Deleting the commit does not un-leak it.
+- CI secrets (e.g. `CLAUDE_CODE_OAUTH_TOKEN`) live only in repository secrets. Workflows never
+  echo them and fork PRs do not receive them.
+- How the apps hold Microsoft/Google OAuth client credentials is an architecture decision (ADR).
+  Whatever it decides, no client secret is committed.
+
+## Automated checks on every PR
+| Check | What it catches |
+|---|---|
+| `codeql` (`.github/workflows/codeql.yml`) | Workflow injection, over-broad permissions, untrusted checkouts. App languages are added once the stack is chosen. |
+| `harness` (`scripts/validate-harness.sh`) | Third-party actions not pinned to a full commit SHA |
+| `pr-title` (`.github/workflows/pr-title.yml`) | PR titles that are not Conventional Commits (the squash commit on `main`) |
+| Dependabot (`.github/dependabot.yml`) | Outdated or vulnerable actions; app ecosystems are added with the stack |

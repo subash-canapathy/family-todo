@@ -1,0 +1,24 @@
+name: PR title
+# PRs are squash-merged, so the PR title becomes the commit on main: it must be a Conventional Commit.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions: {}
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check Conventional Commit format
+        env:
+          # Passed through env, never interpolated into the script, so a crafted title cannot inject shell.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|docs|chore|test|refactor|perf|build|ci|style|revert)(\([a-z0-9._/-]+\))?!?: [^ ].*$'
+          if [[ "$TITLE" =~ $re ]]; then
+            echo "PR title OK: $TITLE"
+          else
+            echo "::error::PR title must be a Conventional Commit, e.g. 'feat: add list sharing' or 'fix(sync): retry on 412'. Got: $TITLE"
+            exit 1
+          fi

@@ -13,7 +13,7 @@ gh api -X PATCH "repos/$repo" \
 # enforce_admins=false lets the owner merge their own PRs (GitHub forbids self-approval).
 gh api -X PUT "repos/$repo/branches/main/protection" --input - <<'JSON'
 {
-  "required_status_checks": { "strict": true, "contexts": ["check", "harness", "gates"] },
+  "required_status_checks": { "strict": true, "contexts": ["check", "harness", "gates", "codeql", "pr-title"] },
   "enforce_admins": false,
   "required_pull_request_reviews": {
     "required_approving_review_count": 1,
@@ -28,4 +28,14 @@ gh api -X PUT "repos/$repo/branches/main/protection" --input - <<'JSON'
   "required_conversation_resolution": true
 }
 JSON
-echo "main is protected: PR + CI (check, harness, gates) + code-owner approval required."
+# Security features. Secret scanning and push protection are free on public repos; private repos need
+# GitHub Advanced Security, so failures here are reported, not fatal.
+gh api -X PATCH "repos/$repo" --input - >/dev/null <<'JSON' || echo "warning: could not enable secret scanning / push protection (needs a public repo or GitHub Advanced Security)"
+{ "security_and_analysis": { "secret_scanning": { "status": "enabled" }, "secret_scanning_push_protection": { "status": "enabled" } } }
+JSON
+gh api -X PUT "repos/$repo/vulnerability-alerts" >/dev/null || echo "warning: could not enable Dependabot alerts"
+gh api -X PUT "repos/$repo/automated-security-fixes" >/dev/null || echo "warning: could not enable Dependabot security updates"
+gh api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null || echo "warning: could not enable private vulnerability reporting"
+
+echo "main is protected: PR + CI (check, harness, gates, codeql, pr-title) + code-owner approval required."
+echo "Secret scanning, push protection and Dependabot alerts/security updates requested (see warnings above, if any)."
