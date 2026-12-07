@@ -7,8 +7,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   review:
-    # Secrets are not available to fork PRs; committers work on branches in this repo.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Secrets are not available to fork PRs or Dependabot PRs; committers work on branches in this repo.
+    # For a Dependabot PR the owner can still ask for a review with @claude.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
