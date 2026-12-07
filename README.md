@@ -37,7 +37,7 @@ the push-to-main guard hook blocks every command rather than letting them throug
 ### Gates: Four Stages, One Approver
 Work moves through functionality -> architecture -> design -> implementation, and the owner
 signs off on each one. The current stage is the first row in [`docs/gates.md`](docs/gates.md)
-that is not `approved`. `scripts/check-gates.sh` fails a PR that approves a gate out of order,
+that is not `approved`. `scripts/check-gates.sh` fails a PR that moves a gate ahead of one not yet approved,
 flips a gate without the owner, or touches files a later stage owns (no app code until
 implementation is approved). The skills read the same table, so Claude turns down out-of-stage
 work long before CI has to.
