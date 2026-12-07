@@ -25,7 +25,7 @@
 
 | Option | Within Amendment 4? | Notes |
 |---|---|---|
-| **A. Accept the gap** (recommended for v1) | Yes | Honest and simple. Missed list on every resume, not only cold start. Microsoft's own Android troubleshooting page blames missed reminders on battery optimization [T7] V. |
+| **A. Accept the gap** (recommended for v1) | Yes | Honest and simple: a reminder never fires unless the app is on screen. Missed list on every resume, not only cold start. Microsoft's own Android troubleshooting page blames missed reminders on battery optimization [T7] V. |
 | B. Kotlin `setExact` with an in-process `OnAlarmListener` | Yes: no `SCHEDULE_EXACT_ALARM` needed and it dies with the process [A4] V | Probably does not fire while the process is frozen [A2], and Doze defers it [A3]. U, RM1. Adopt only if RM1 shows it helps. |
 | C. Foreground service while the app is "open", with an ongoing notification | **Needs an owner exception** | Keeps the process out of the cached state. `dataSync` is capped at 6 h per 24 h on Android 15+ [A5] V; `specialUse` needs Play review [A6] V. Doze still defers timers with the screen off (U). Spike RM2. |
 | D. OS exact alarms set while the process lives, cancelled on exit | **Needs an owner exception** | A kill skips cleanup [A1], so alarms fire after "close". Needs the user-granted `SCHEDULE_EXACT_ALARM`; a to-do app does not qualify for `USE_EXACT_ALARM` [A7] V. In practice this is the later-release feature. |
@@ -41,7 +41,7 @@
 - **Gap rule:** if now − last tick > 2 minutes, reminders that fell due inside the gap go to the missed list. A visible app shows them in place; a still-running desktop app raises one summary notification. Applies to Android resume as well as cold start.
 - **Floating time (Amendment 5b):** stored as a civil date and time with no zone; due when local now ≥ that time.
   - Spring-forward gap: fire at the first valid instant (same rule as recurrence in sync-design).
-  - Fall-back overlap: fire on the first occurrence only.
+  - Fall-back overlap: fire on the first occurrence only; the fired key (below) is kept across the repeated hour, which is what stops a second firing.
   - Clock set back or travel west: no second firing, because fired state is keyed by reminder revision.
 
 ### 4. Microsoft To Do parity
@@ -50,7 +50,7 @@
 - Snooze presets exist on Android (C) [T5]; official docs don't describe snooze [T6]. Whether To Do fires on all of a user's devices is not documented (U).
 
 ### 5. Deduplication
-- **Reminder key:** `(listId, taskId, reminderRev)`, where `reminderRev` is the winning `(hlc, opId)` of the reminder register.
+- **Reminder key:** `(taskId, reminderRev, snoozeRev, occurrence)`. `reminderRev` is the winning `(hlc, opId)` of the reminder register; `snoozeRev` is the winning rev of snooze-until (empty if never snoozed); `occurrence` is the civil date of a recurring task's occurrence (empty otherwise). Snoozing or moving to the next occurrence therefore makes a new key that fires again; nothing else does.
 - **Same user, several devices:** every running device fires (none can know whether another is in front). Dismiss, snooze or complete writes `ackRev` to the personal doc. On its next poll, each other device withdraws its notification (cancel by tag, `removeDeliveredNotifications`, remove the toast) and leaves it out of its missed list. Completing the task also suppresses it.
 - **Many reminders due during one sleep:** one summary notification plus the missed list.
 - **Activity notifications**, from `recentOps` after a pull:
@@ -84,6 +84,10 @@ Components inside the Flutter app:
 - The local SQLite store keeps only per-device data: fired reminder keys and notified `opId`s.
 - This changes the "reminder" entry in sync-design.md's per-field table (which puts it in `list.json`). If the owner accepts personal reminders, that table is amended in the same PR that accepts ADR 0003.
 - Due date and recurrence stay shared in `list.json`. How a reminder moves to the next occurrence of a recurring task belongs to the recurrence ADR (section 9).
+- **Following the task:** reminder entries are keyed by `taskId` with the list as a hint. A cross-list move (copy with `movedFrom`, then tombstone with `movedTo`, sync-design) re-keys the entry to the new task when the copy is saved. A tombstoned task's reminder is suppressed but kept, so a restore brings it back; when the task is purged (90 days) or the user loses access to the list, the owner of the personal doc drops the entry at the next compaction.
+- **Import (section 7):** an imported To Do task's `isReminderOn`/`reminderDateTime` maps to the importer's personal doc. Flagged for the migration ADR.
+
+**Cold start when sync fails (Amendment 4):** the full sync runs first, but the missed list must not wait on it forever. If the sync fails or the device is offline, or it hasn't finished within 15 seconds, the missed list is built from the local cache and marked "may be out of date", then refreshed when the sync completes. Missed reminders persist in SQLite until acknowledged, so a kill before acknowledgement doesn't lose them.
 
 **Exit check (Amendment 4):** after exit, the app leaves no OS alarms, scheduled toasts or pending `UNNotificationRequest`s.
 
@@ -92,7 +96,11 @@ Components inside the Flutter app:
 |---|---|
 | Amendment 4 | After exit and after a kill: zero pending alarms, scheduled toasts and UN requests (instrumented, all three OSes). Cold start: missed list built after the full sync; no burst of OS notifications. |
 | Amendment 5b, req 11 | Fake-clock property tests: travel east and west, DST gap and overlap in three zones, clock set back, 8-hour sleep gap. Never a double fire, never a lost reminder (fired or listed as missed). |
-| Req 3, 12 | Reminder edited on two of one user's devices: latest wins, all devices converge on one schedule; `ackRev` converges. |
+| Req 3, 12 | Reminder edited on two of one user's devices (same field, personal doc): latest UTC timestamp wins, all devices converge on one schedule; `ackRev` and snooze converge. |
+| Snooze, recurrence | A snoozed reminder fires again at snooze-until; the next occurrence of a recurring task fires once. |
+| Missed list | Survives a kill before acknowledgement; built from cache on an offline or failed cold-start sync, then refreshed; Android resume after a background gap fills it (fake lifecycle in unit tests, real device in RM1). |
+| Task moves and deletes | Reminder follows a cross-list move; is suppressed under a tombstone and returns on restore; is dropped after purge or loss of access. |
+| Windows toasts | Stale toasts from a previous run are removed at startup. |
 | Req 6 | Replayed or duplicated `recentOps` and personal-doc pulls raise no repeated notifications. |
 | Section 5 | One case per activity kind; own ops excluded; coalescing above 3 ops; baseline on join. |
 | Sections 4, 6 | Per-type notification toggles; permission denied shows an in-app banner and the missed list still works. |
@@ -110,8 +118,7 @@ Components inside the Flutter app:
 2. **Shared tasks:** should a reminder be personal to whoever set it (recommended, matches To Do) or shared with every member?
 3. **Desktop close:** does closing the window keep the app running in the tray / menu bar (recommended, needed for reminders) or quit it?
 4. **Several devices:** fire on every running device and withdraw on acknowledgement (recommended)?
-5. **Android swipe-away:** does swiping the app out of Recents count as "closed"? (Under option A it makes no difference.)
-6. Snooze presets and reminder carry-over for recurring tasks: settle at the design gate or in the recurrence ADR?
+5. Snooze presets and reminder carry-over for recurring tasks: settle at the design gate or in the recurrence ADR?
 
 ## Sources
 - [A1] https://developer.android.com/guide/components/activities/process-lifecycle

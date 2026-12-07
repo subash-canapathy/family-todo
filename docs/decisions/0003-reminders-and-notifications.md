@@ -5,7 +5,7 @@
 - Spec references: PLAN.md Part B sections 1, 3, 4, 5, 6, 9; synchronization acceptance requirements 3, 6, 11, 12; Amendments 4 and 5
 
 ## Context
-There is no server (CLAUDE.md). Amendment 4 limits reminders, activity notifications and sync to while the app process runs, with a full sync and a missed-reminders list on every cold start. Reminders are floating local times (Amendment 5b). The stack is Flutter with a thin Kotlin layer (ADR 0001, proposed); activity comes from `recentOps` in `list.json` and personal state lives in each user's personal doc (ADR 0002, proposed).
+There is no server (CLAUDE.md). Amendment 4 limits reminders, activity notifications and sync to while the app process runs, with a full sync and a missed-reminders list on every cold start (built from cache if that sync fails or stalls). Reminders are floating local times (Amendment 5b). The stack is Flutter with a thin Kotlin layer (ADR 0001, proposed); activity comes from `recentOps` in `list.json` and personal state lives in each user's personal doc (ADR 0002, proposed).
 
 Platform facts that shape the decision (details and URLs in [reminders-design.md](../architecture/reminders-design.md)):
 - Android caches a process once it leaves the screen and, on Android 14+, freezes it 10 seconds later. Timers stop. Exact OS alarms need a user-granted permission, and a to-do app can't use `USE_EXACT_ALARM`.
@@ -24,10 +24,10 @@ Platform facts that shape the decision (details and URLs in [reminders-design.md
 Proposed: **Option 1.**
 - A pure-Dart **ReminderScheduler** ticks at most every 60 s against the wall clock and current zone, and re-evaluates on resume, wake, clock change and zone change. A gap of more than 2 minutes sends anything that fell due into the **missed list** (cold start, Android resume, desktop wake).
 - One **NotificationAdapter** per OS behind one interface shows and withdraws immediate notifications only. `flutter_local_notifications` first; native fallbacks behind the same interface.
-- Desktop keeps the process alive after the window closes: macOS stays in the Dock/menu bar, Windows closes to the tray; both quit explicitly. macOS takes a scoped activity assertion just before a reminder.
+- Desktop keeps the process alive after the window closes (pending owner answer Q3 in reminders-design.md): macOS stays in the Dock/menu bar, Windows closes to the tray; both quit explicitly. macOS takes a scoped activity assertion just before a reminder.
 - Android: reminders fire only while the app is on screen; others appear in the missed list on return. No foreground service, no OS alarms.
-- **Reminders are personal:** reminder time, snooze-until and acknowledgement live in each user's personal doc, keyed by list and task, also for shared lists. On acceptance, sync-design.md's per-field table moves "reminder" from `list.json` to the personal doc.
-- Every running device of a user fires; an acknowledgement written to the personal doc withdraws the notification on the others after their next poll.
+- **Reminders are personal** (pending owner answer Q2): reminder time, snooze-until and acknowledgement live in each user's personal doc, keyed by task, also for shared lists; entries follow cross-list moves and are dropped after purge. On acceptance, sync-design.md's per-field table moves "reminder" from `list.json` to the personal doc.
+- Every running device of a user fires (pending owner answer Q4); an acknowledgement written to the personal doc withdraws the notification on the others after their next poll.
 - **Activity notifications** come from other members' `recentOps` after each pull: own ops excluded, dedupe by `opId`, baseline on first join, more than 3 ops coalesced, an in-app summary (not OS notifications) after cold start. Two settings: reminders and shared-list activity.
 - On exit the app leaves nothing scheduled with the OS.
 
@@ -35,7 +35,8 @@ Acceptance waits on spikes RM1, RM3, RM4, RM5 and RM6 and on the owner's answers
 
 ## Consequences and tests that prove it
 - No hosting or operating cost.
-- Android reminders are often late or only on the missed list while the phone is in a pocket. This is the visible cost of Amendment 4, and the first thing to revisit for the later "delivery while closed" release, where OS-scheduled local notifications (option 3) are the cheapest path.
+- Android reminders never fire unless the app is on screen; otherwise they appear on the missed list. This is the visible cost of Amendment 4, and the first thing to revisit for the later "delivery while closed" release, where OS-scheduled local notifications (option 3) are the cheapest path.
 - Desktop users must quit the app explicitly to stop reminders; the tray/menu-bar presence is part of the design gate.
+- Until this ADR is accepted, sync-design.md's per-field table still lists "reminder" as a shared `list.json` field; the two documents disagree on purpose until the owner answers Q2.
 - Windows needs MSIX (already in ADR 0001) for toast management.
 - Tests: fake-clock property tests for travel, DST, clock changes and long sleeps (never a double fire, never a lost reminder); after exit or kill, nothing scheduled with the OS on all three OSes; two-device convergence of reminder and acknowledgement; replayed pulls raise no duplicate notifications; one case per activity kind. Full table in reminders-design.md.
