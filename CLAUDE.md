@@ -24,15 +24,20 @@ implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before an
 ## Software factory workflow
 **Dogfooding rule:** every change after the bootstrap PR, infrastructure or app, goes through this flow. No direct pushes and no hand-made PRs that skip the skills. If the harness gets in the way, file a `harness` issue and fix it through the same flow (PLAN.md A2).
 
-1. Work starts from a GitHub issue (Feature, Bug or Planning template). The issue is the brief.
-2. Planning stages: `/gate-work <issue#>` produces spec amendments, architecture comparisons, ADRs, spikes or design docs for the current stage.
+1. Work starts from a GitHub issue (Feature, Bug or Planning template; harness work uses Bug or Planning with the `harness` label). The issue is the brief.
+2. Harness, CI and repo chores (label `harness`), at any gate: `/chore <issue#>`.
+   Planning stages: `/gate-work <issue#>` produces spec amendments, architecture comparisons, ADRs, spikes or design docs for the current stage.
 3. Implementation stage only: `/feature <issue#>` or `/fix <issue#>`.
 4. `/review-local` to self-review, then `/ship` to open the PR.
-5. CI (check, harness, gates) and the Claude review bot run on the PR; mention `@claude` on the PR for follow-ups.
+5. CI (check, harness, gates) and the Claude review bot run on the PR; the owner can mention `@claude` on a PR or issue for follow-ups (it ignores everyone else).
 6. The owner approves and squash-merges.
+   - PRs from committers need the owner's approving review (CODEOWNERS).
+   - PRs authored by the owner's own account (including Claude sessions using the owner's credentials) can't be approved by the owner; GitHub forbids self-approval. The owner merges them with admin rights only when CI is green and the bot review has no unresolved blocking findings.
 
 ## Branches and commits
-- Branches: `plan/<issue#>-<slug>`, `adr/<issue#>-<slug>`, `spike/<issue#>-<slug>`, `feat/<issue#>-<slug>`, `fix/<issue#>-<slug>`, `chore/<slug>`.
+- Branches: `plan/<issue#>-<slug>`, `adr/<issue#>-<slug>`, `spike/<issue#>-<slug>`, `feat/<issue#>-<slug>`, `fix/<issue#>-<slug>`, `chore/<issue#>-<slug>`.
+- If a Claude Code cloud session pins a `claude/*` branch, keep it; don't try to rename it. Don't reuse a leftover branch from another issue.
+- Use `gh api` (REST) for GitHub calls in skills and agents; `gh issue` / `gh pr` porcelain fails in cloud sessions. `scripts/lint-factory.sh` enforces this.
 - Commits: Conventional Commits (`docs: …`, `feat: …`, `fix: …`, `chore: …`, `test: …`).
 
 ## Commands

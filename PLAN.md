@@ -19,7 +19,7 @@ checked by CI and reviewed by a Claude review bot, and merges only with the owne
 
 ## A2. Dogfooding rule (the harness is tested by building the app with it)
 **Every change after the bootstrap PR, infrastructure or app, goes through the harness flow:**
-GitHub issue → Claude Code skill (`/gate-work`, `/feature` or `/fix`) → `/review-local` → `/ship`
+GitHub issue → Claude Code skill (`/chore`, `/gate-work`, `/feature` or `/fix`) → `/review-local` → `/ship`
 → CI + Claude review bot → owner approval → squash merge.
 
 - No direct pushes, no hand-made PRs that skip the skills, no exceptions for "small" infra changes.
@@ -34,14 +34,14 @@ GitHub issue → Claude Code skill (`/gate-work`, `/feature` or `/fix`) → `/re
 issue (Planning / Feature / Bug template)
    │  committer: scripts/init.sh once, then `claude`
    ▼
-/gate-work #n  (planning stages)   or   /feature #n · /fix #n  (implementation stage)
+/chore #n (harness, any stage) · /gate-work #n (planning stages) · /feature #n · /fix #n (implementation)
    │  planner → write/implement → test-writer → /review-local (reviewer)
    ▼
 /ship → branch pushed, PR opened from the template
    ▼
 CI: check · harness · gates      Claude review bot comments      @claude for follow-ups
    ▼
-owner approves (CODEOWNERS) → squash merge → branch deleted
+owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green) → squash merge
 ```
 
 ## A4. Components
@@ -51,13 +51,14 @@ owner approves (CODEOWNERS) → squash merge → branch deleted
 | Plan | `PLAN.md` | Factory spec, product spec, roadmap |
 | Gates | `docs/gates.md`, `scripts/check-gates.sh` | Owner-approved stages; CI blocks out-of-stage changes and non-owner approvals |
 | Decisions | `docs/decisions/` | ADRs for architecture/design choices and Part B section 9 details |
-| Skills | `.claude/skills/` | `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
+| Skills | `.claude/skills/` | `/chore`, `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
 | Subagents | `.claude/agents/` | planner, test-writer, reviewer |
 | Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
+| Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
-| @claude | `.github/workflows/claude.yml` | Committers mention `@claude` on issues/PRs for fixes |
+| @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
 | Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | Owner approval + green CI required to merge |
 | Onboarding | `scripts/init.sh`, `scripts/init.ps1` | Checks tools, signs in to GitHub, configures git, installs deps |
 
@@ -71,13 +72,15 @@ gate order; only the owner can flip a gate to `approved`; and which paths may ch
 - No stack, framework or package manifest until an accepted ADR chooses one (implementation gate).
 - No server or hosted service without an accepted ADR, and never a second authoritative task store.
 - Unresolved product details (Part B section 9) become ADRs, never silent code decisions.
-- No secrets in the repo; Claude cannot read `.env` files.
+- No secrets in the repo; Claude cannot read `.env` files; GitHub secret scanning with push protection (enabled by `scripts/protect-main.sh`) blocks known credential formats.
+- Every action in a workflow is pinned to a full commit SHA (`harness` check); Dependabot bumps the pins.
+- PR titles are Conventional Commits (`pr-title` check), since the squash-merge commit on `main` takes the PR title.
 - Stack-neutral CI until the stack is chosen; the first implementation PR wires real lint/test/build into `scripts/check.sh`.
 
 ## A7. One-time owner setup
 1. Add repo secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), or switch workflows to `ANTHROPIC_API_KEY`.
 2. Install the Claude GitHub App on the repo: https://github.com/apps/claude
-3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro).
+3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro). It requires the `check`, `harness`, `gates`, `codeql` and `pr-title` checks and turns on secret scanning, push protection, Dependabot alerts and security updates, and private vulnerability reporting. CodeQL and secret scanning are free on public repos; a private repo needs GitHub Advanced Security, or drop `codeql` from the required checks.
 4. Add committers as collaborators with Write access.
 
 ## A8. For committers

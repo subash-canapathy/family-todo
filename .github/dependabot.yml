@@ -1,6 +1,15 @@
 version: 2
 updates:
+  # Workflows pin actions to commit SHAs (checked by scripts/validate-harness.sh);
+  # Dependabot bumps the SHA and its version comment together.
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      # Gives titles like "chore(deps): bump ..." so they pass the PR-title check.
+      prefix: chore
+      include: scope
   # Add the npm (or other) ecosystem here in the first app PR.

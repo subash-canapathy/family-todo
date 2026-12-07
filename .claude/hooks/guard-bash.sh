@@ -28,14 +28,17 @@ if [[ "$n" =~ git($ws+-[^[:space:]]+($ws+[^-[:space:]][^[:space:]]*)?)*$ws+push(
   [[ " $push " =~ [[:space:]:+](refs/heads/)?main([[:space:]]|$) ]] && block "push to main is not allowed; open a PR with /ship."
   [[ " $push " =~ $ws(--force[^[:space:]]*|-[a-zA-Z]*f[a-zA-Z]*|\+[^[:space:]]+)$ws ]] && block "force push is not allowed."
   branch="$(git -C "${CLAUDE_PROJECT_DIR:-.}" branch --show-current 2>/dev/null)"
-  [[ "$branch" == "main" ]] && block "you are on main; create a branch first (see CLAUDE.md, Branches and commits)."
+  [[ "$branch" == "main" ]] && block "you are on main; create a branch first (<type>/<issue>-<slug>, e.g. chore/17-x), or use the pinned claude/* branch in cloud sessions."
 fi
 case "$n" in
-  *"gh pr merge"*) block "only the repo owner merges PRs." ;;
+  *"gh pr merge"*|*"pulls/"*"/merge"*|*"/merges"*) block "only the repo owner merges PRs." ;;
+  *"gh api"*"/protection"*|*"gh api"*"/rulesets"*) block "branch protection and rulesets are owner-only settings." ;;
+  *"gh api"*"-X PATCH repos/"*/*" "*|*"gh api"*"--method PATCH repos/"*/*" "*)
+    [[ "$n" == *"/issues/"* || "$n" == *"/pulls/"* ]] || block "repository settings are owner-only." ;;
   *"--no-verify"*) block "do not skip git hooks." ;;
 esac
 branch="$(git -C "${CLAUDE_PROJECT_DIR:-.}" branch --show-current 2>/dev/null)"
 if [[ "$branch" == "main" && "$n" == *"git commit"* ]]; then
-  block "you are on main; create a branch first (see CLAUDE.md, Branches and commits)."
+  block "you are on main; create a branch first (<type>/<issue>-<slug>, e.g. chore/17-x), or use the pinned claude/* branch in cloud sessions."
 fi
 exit 0
