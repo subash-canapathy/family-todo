@@ -1,0 +1,24 @@
+name: Feature
+description: A feature to build with /feature (needs the implementation gate approved)
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: Problem / user story, description: "As a <family member>, I want … so that …" }
+    validations: { required: true }
+  - type: textarea
+    id: criteria
+    attributes: { label: Acceptance criteria, description: "Checklist of observable behaviours. Each becomes at least one test." , value: "- [ ] " }
+    validations: { required: true }
+  - type: dropdown
+    id: platforms
+    attributes: { label: Platforms, multiple: true, options: [macOS, Windows, Android] }
+  - type: dropdown
+    id: provider
+    attributes: { label: Storage provider, multiple: true, options: [OneDrive (Microsoft), Google Drive] }
+  - type: input
+    id: spec
+    attributes: { label: Spec sections, description: "e.g. 1, 3 (PLAN.md Part B)" }
+  - type: textarea
+    id: notes
+    attributes: { label: Notes, description: "Designs, links to Microsoft To Do behaviour, out of scope items." }
