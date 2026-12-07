@@ -30,5 +30,9 @@ done
 for c in "gh api repos/{owner}/{repo}/issues/3 --jq .title" "gh api -X PATCH repos/o/r/issues/3 -f state=closed" "git status"; do
   blocked "$c" && { echo "guard hook blocked a safe command: $c"; fail=1; }
 done
+# @claude must only run for the repo owner (protects the owner's Claude usage on a public repo)
+grep -q "github.actor == github.repository_owner" .github/workflows/claude.yml \
+  || { echo ".github/workflows/claude.yml must restrict @claude to the repo owner (github.actor == github.repository_owner)"; fail=1; }
+grep -q "COLLABORATOR" .github/workflows/claude.yml && { echo ".github/workflows/claude.yml still lets collaborators trigger @claude"; fail=1; }
 (( fail == 0 )) && echo "factory lint OK"
 exit $fail

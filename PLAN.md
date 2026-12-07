@@ -57,7 +57,7 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
-| @claude | `.github/workflows/claude.yml` | Committers mention `@claude` on issues/PRs for fixes |
+| @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
 | Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | Owner approval + green CI required to merge |
 | Onboarding | `scripts/init.sh`, `scripts/init.ps1` | Checks tools, signs in to GitHub, configures git, installs deps |
 
