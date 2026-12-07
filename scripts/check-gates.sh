@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 base="${1:-origin/main}"
-python3 - "$base" <<'PY'
+source scripts/lib/python.sh
+"${PY[@]}" - "$base" <<'PY'
 import os, re, subprocess, sys
 base = sys.argv[1]
 ORDER = ["functionality", "architecture", "design", "implementation"]
