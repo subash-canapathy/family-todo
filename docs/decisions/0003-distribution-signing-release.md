@@ -1,6 +1,6 @@
 # 0003. Distribution, signing and release pipeline
 
-- Status: proposed (waits on owner questions R1-R4 and spikes RS1-RS4)
+- Status: proposed (Phase 1 waits on spike RS4; Phase 2 on owner questions R1-R3 and spikes RS1-RS3)
 - Gate: architecture
 - Spec references: PLAN.md Part B sections 1, 6, 9; Amendments 1, 3b, 4; ADR 0001 (Flutter), ADR 0002 (sync)
 
@@ -21,33 +21,47 @@ The details and sources are in [release-pipeline.md](../architecture/release-pip
 | **A. Stores everywhere**: Microsoft Store, Play internal testing, Mac App Store (unlisted) | $99 (+$25 once) | Store install, automatic updates, no warnings | App review on Mac and Windows; sandbox on Mac |
 | **B. Stores for Windows and Android, direct download for Mac**: Developer ID + notarized DMG + Sparkle | $99 (+$25 once) | Clean install; Sparkle updates | Sparkle signing key, appcast on GitHub Pages, aging package |
 | **C. Direct downloads everywhere**: signed MSIX, notarized DMG, APK | $220-400 (+ certificate token) | SmartScreen warnings at first; sideloaded APK has no updates and hits the 2027 verification rule | Most: three update mechanisms, certificate renewals |
-| **D. Unsigned everywhere** | $0 | Security overrides on every install and update; no keychain access group on Mac | Low, but fails "non-technical family" |
+| **D. Unsigned or self-signed builds on GitHub Releases** | $0 | One security prompt per install; manual updates; no keychain access group on Mac | Lowest; fine for early family use, not for the long run |
 
 ## Decision
-Proposed: **Option A, stores everywhere**, with Option B's Mac path as the fallback.
+Proposed, in two phases. **Owner decision (2026-12-08): build the apps as GitHub artifacts first and leave store publishing for later.**
 
-1. **Windows:** an MSIX built with the Flutter `msix` package and submitted to the Microsoft Store on a free individual account. The listing is hidden (installable from a direct link, not searchable). A private audience is not proposed, because it only admits invited Microsoft accounts, and Google-account family members on Windows would need one (U, RS3). No direct-download MSIX.
-2. **Android:** an AAB with Play App Signing and an upload key. Family members join the **internal testing** track by email. Production on Play (after the 12-tester, 14-day closed test) happens only if the owner wants a public listing (R3). No sideloaded APKs.
-3. **macOS:** a Mac App Store build, unlisted if Apple approves it, tested through TestFlight. If spike RS2 shows review or the sandbox blocks sign-in or keychain use, fall back to **Developer ID + notarized DMG + Sparkle**, with the appcast as a static file on GitHub Pages.
-4. **Mixed versions in one family:** stores roll updates out at different times, so family members will run different app versions against the same shared list. This ADR does not settle how that works, because it is a sync and stored-data decision. It requires ADR 0002 / sync-design.md to define forward compatibility before acceptance: how an older app treats a newer `format`, unknown fields and unknown op kinds (preserve, never drop), what happens to its pending outbox (sync requirement 5), and what happens when the owner's app is the older one. That design needs a sync-simulation test with an old and a new app writing the same list. Tracked in issue #38.
-5. **Release pipeline** (outline in release-pipeline.md): pushing a `v*` tag runs one workflow that builds, tests, signs and uploads all three platforms. Signing secrets sit in a GitHub `release` environment that only the owner can approve. Pull-request workflows never see them. Every artifact gets a build-provenance attestation. The pipeline is written at the implementation gate. Spike ST4 (ADR 0001) and RS4 prove it first.
-6. **Third-party services:** the Microsoft Store, Google Play, the App Store and, for the fallback only, GitHub Pages are distribution channels run by others, not services this project hosts. They hold no task data. This ADR approves them for distribution only, so the "no hosted service" rule stays on record.
+### Phase 1: GitHub Release builds (now through first family use)
+No store accounts, no Apple membership, no certificates to buy. Cost: $0.
+
+1. **Where builds go:** pushing a `v*` tag runs one release workflow on GitHub Actions. It builds all three platforms and attaches them to a GitHub Release on this public repository. Release assets don't expire and anyone in the family can download them without a GitHub account. (Workflow run artifacts are not used for this: they expire and need a GitHub sign-in.)
+2. **Android:** a release APK, signed with our own app signing key kept in the `release` environment. Android installs only signed APKs. Keeping one key from the start means a later move to Play can hand this key to Play App Signing, so existing installs keep updating (U, check at Phase 2). Family members allow "install unknown apps" once. Android's developer verification for sideloaded apps (enforcement global in 2027 [A3]) applies from then on; the free limited-distribution account (up to 20 devices) covers a family, so registering is a Phase 1 task before that date (U: date and steps).
+3. **Windows:** a zip of the Flutter Windows build (portable app folder). Windows shows a SmartScreen warning on first run ("More info" > "Run anyway"). An MSIX is not used in Phase 1: it won't install unless signed by a trusted certificate.
+4. **macOS:** an ad-hoc signed `.app` in a zip or DMG. On macOS 15 and later, each new download needs System Settings > Privacy & Security > "Open Anyway" once [M3]. Whether keychain token storage works in an ad-hoc build is part of spike RS4 (U); if it doesn't, Phase 2's Apple membership moves earlier.
+5. **Updates:** no auto-update. The app checks the GitHub Releases API at startup (it runs only in the foreground, Amendment 4) and shows "a new version is available" with a link to the release. No server is involved. Family members download and install updates by hand.
+6. **Security:** every artifact gets a build-provenance attestation [C1] and a SHA-256 checksum in the release notes. Only the owner can create `v*` tags, and the release job runs in a `release` environment that needs the owner's approval.
+
+### Phase 2: store publishing (later, owner decides when)
+The recommended target when the family is ready for store installs and automatic updates: **stores everywhere**, as in Option A.
+- **Windows:** MSIX in the Microsoft Store (free individual account), hidden listing.
+- **Android:** AAB on Google Play internal testing ($25 once), reusing the Phase 1 key.
+- **macOS:** Mac App Store, unlisted ($99 a year), with Developer ID + notarized DMG + Sparkle as the fallback.
+
+Questions R1-R3 below decide the details at that point. Nothing in Phase 1 blocks Phase 2.
+
+### Both phases
+- **Mixed versions in one family:** members will run different app versions against the same shared list, more so with manual updates. This ADR does not settle how that works, because it is a sync and stored-data decision. It requires ADR 0002 / sync-design.md to define forward compatibility before acceptance: how an older app treats a newer `format`, unknown fields and unknown op kinds (preserve, never drop), what happens to its pending outbox (sync requirement 5), and what happens when the owner's app is the older one. Tracked in issue #38.
+- **Privacy policy (owner decision, 2026-12-08):** a Markdown file in this repository, `PRIVACY.md`, linked by its GitHub URL. It is written at the implementation gate, before the first family release, when the app's data handling is final. No GitHub Pages site is needed now.
+- **Third-party services:** GitHub Releases (Phase 1) and the Microsoft Store, Google Play, the App Store and GitHub Pages for the Mac fallback's update feed (Phase 2) are distribution channels run by others, not services this project hosts. They hold no task data. This ADR approves them for distribution only, so the "no hosted service" rule stays on record.
 
 ## Consequences and tests that prove it
-- **Cost:** $99 a year for Apple plus $25 once for Google; $0 for Microsoft and CI. No certificates to renew apart from Apple's, which the Apple account manages.
-- **Release time:** Store and App Store reviews add hours to days for each Mac and Windows release. Play internal testing is near-instant. Urgent fixes still wait for review.
-- **Sandbox:** the Mac build is sandboxed, so loopback OAuth (ADR 0001) needs `com.apple.security.network.server` in release entitlements alongside `network.client` and `keychain-access-groups`, and file access is limited to the app container (no change, since all data goes through drive APIs).
-- **Store paperwork:** each store needs a privacy policy URL and a data-safety or privacy answer. Google OAuth verification (Drive scopes, issue on OAuth scopes) needs a homepage and privacy policy too. A static page on GitHub Pages covers both (R4).
-- **Release changes:** this ADR's spike RS4 replaces ADR 0001's ST4 for packaging and CI.
-- **Keys:** a lost upload keystore can be reset through Play support; a lost Sparkle key (fallback only) strands existing Mac users. Keep offline backups of every key outside GitHub.
-- **Tests:** RS1-RS4 in release-pipeline.md must pass before acceptance. At the implementation gate, the release workflow runs on a test tag and must produce three signed, installable, attested artifacts, and a second tag must update a family test device on each OS without manual steps.
+- **Cost:** Phase 1 is $0. Phase 2 is $99 a year for Apple plus $25 once for Google.
+- **Family experience in Phase 1:** a one-time security prompt per install on each OS, and manual updates. Acceptable for early family use; Phase 2 removes both.
+- **Google sign-in in Phase 1:** while the Google OAuth consent screen stays in "Testing" status, refresh tokens for Drive scopes expire after 7 days, so Google users would sign in weekly [G1] (V). Moving the consent screen to production, which may need the privacy policy URL, belongs to the OAuth scopes ADR, not this one (U).
+- **Keys:** keep an offline backup of the Android key outside GitHub. Losing it means family members uninstall and reinstall to update.
+- **Release changes:** spike RS4 replaces ADR 0001's ST4 for packaging and CI.
+- **Tests:** RS4 must pass before acceptance. At the implementation gate, the release workflow runs on a test tag and must produce three installable, attested artifacts on a GitHub Release, and an older build must show the "new version available" notice. RS1-RS3 run only when Phase 2 starts.
 
-## Owner questions
-- **R1.** Accept $99 a year for the Apple Developer Program? Without it, the Mac app needs a security override on every install and update.
+## Owner questions (Phase 2, not needed now)
+- **R1.** Accept $99 a year for the Apple Developer Program? Without it, the Mac app keeps needing a security override on every install and update.
 - **R2.** For macOS: Mac App Store (store review each release, no update code to maintain), or Developer ID download with Sparkle (no review, we keep a signing key and an update feed)? Recommendation: Mac App Store if RS2 passes.
-- **R3.** Keep all three apps family-only (hidden or unlisted listings, Play internal testing), or list them publicly? Public Play listing needs the 12-tester, 14-day closed test. Either way, individual Apple and Play accounts show your legal name as the seller, even on unlisted or test listings, and both stores ask for an EU trader-status declaration.
-- **R4.** May GitHub Pages host the privacy policy page (and the Sparkle feed in the fallback)? It is a static page with no task data.
-- **Accounts:** you would open, in your name, an Apple Developer Program membership, a Microsoft Store individual developer account (ID and selfie check), and a Google Play developer account. Signing secrets are added by you to the `release` environment.
+- **R3.** Keep all three apps family-only (hidden or unlisted listings, Play internal testing), or list them publicly? Public Play listing needs the 12-tester, 14-day closed test. Either way, individual Apple and Play accounts show your legal name as the seller, and both stores ask for an EU trader-status declaration.
+- **Accounts:** you would open, in your name, an Apple Developer Program membership, a Microsoft Store individual developer account (ID and selfie check), and a Google Play developer account.
 
 ## Sources
 See [release-pipeline.md](../architecture/release-pipeline.md#sources).

@@ -73,7 +73,7 @@ Key: + good, ~ workable with extra work, - weak or high risk.
 
 ## Owner questions
 1. Flutter draws its own controls, so on desktop it looks consistent across platforms but not identical to native Windows/macOS apps. Acceptable?
-2. For the first release, do you want the Microsoft Store and Mac App Store, or are direct downloads (signed MSIX, notarized DMG) plus Google Play enough? Stores add review time and account fees but handle updates. Moved to [ADR 0003](../decisions/0003-distribution-signing-release.md) (questions R1-R3).
+2. For the first release, do you want the Microsoft Store and Mac App Store, or are direct downloads (signed MSIX, notarized DMG) plus Google Play enough? Stores add review time and account fees but handle updates. Moved to [ADR 0003](../decisions/0003-distribution-signing-release.md): GitHub Release builds first, stores later (questions R1-R3).
 3. Is it OK if the widget's "add task" button opens the app's quick-add screen rather than saving from the widget itself while the app is closed?
 4. If spike ST1 fails, do you accept switching to Electron + Capacitor, with its larger desktop download?
 
