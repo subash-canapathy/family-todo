@@ -5,7 +5,7 @@
 - Spec references: PLAN.md Part B sections 4, 5, 6, 7, 9; synchronization acceptance requirements 1-12; Amendments 1-4
 
 ## Context
-Family ToDo ships on macOS, Windows and Android (Amendment 1), with no server, and each user's drive is the source of truth. Amendment 4 limits reminders, activity notifications and sync to while the app is running, with a full sync on every cold start, so the stack needs no background runtime or OS-scheduled notifications.
+Family ToDo ships on macOS, Windows and Android (Amendment 1), with no server, and each user's drive is the source of truth. Amendment 4 limits reminders, activity notifications and sync to while the app is running, with a full sync on every cold start, so the stack needs no background runtime or OS-scheduled notifications. *Amendment 6 (2026-12-08) changes this: see [ADR 0004](0004-reminders-and-notifications.md).*
 
 The sync engine is pure logic (sync-design.md, ADR 0002) and should be written once. One person plus Claude sessions maintain it, aiming to ship before 2027-06-30. The owner shortlisted Kotlin/Dart, Go and JS/TS stacks and excluded Rust (Tauri), .NET MAUI and Compose Multiplatform. A single codebase is not required.
 
