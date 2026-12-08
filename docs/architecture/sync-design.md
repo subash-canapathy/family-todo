@@ -1,7 +1,7 @@
 # Sync design (issue #10)
 
 - Gate: architecture (in progress). Proposed decision: [ADR 0002](../decisions/0002-sync-mechanism.md).
-- Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-5.
+- Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-6.
 - **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else. *Amendment 6 (2026-12-08) widens this: desktop keeps running in the tray / menu bar, Android schedules reminders with the OS and syncs best effort in the background. See [reminders-design.md](reminders-design.md).*
 - Owner answers folded in as Amendment 5 (see end).
 - Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (proposed): pure-Dart sync engine, SQLite local store.
@@ -14,7 +14,7 @@
    - Graph documents `if-match` with `412 Precondition Failed` on upload sessions [1] and on PATCH driveItem [3]. The simple `PUT /content` page documents no `if-match` [2] (U, SY1).
    - Drive v3 `files.update` documents **no precondition parameter**, and the File resource has **no `etag` field** [9][10]. A Nov 2026 forum question asking whether `If-Match` works is unanswered [11]. **Design assumption: on Google, concurrent whole-file writes can silently overwrite each other.**
 4. **Google `drive.file` is per file.** The app sees only files it created or the user picked [12]. Community reports say picking a folder does not expose its children or files added later [13] (C; SY3).
-5. **No push without a server.** Graph webhooks and Drive watch channels need a public HTTPS endpoint [18]. Clients poll, and only while the app is running (Amendment 4).
+5. **No push without a server.** Graph webhooks and Drive watch channels need a public HTTPS endpoint [18]. Clients poll while the app is running, including hidden in the tray or menu bar on desktop, and best effort in the background on Android (Amendments 4, 6).
 6. **File ownership on Google.** A file a member creates in the owner's folder is likely owned by the member (U, SY3), and ownership can't be moved without the new owner's consent [19]. A removed member could keep editing files they own.
 
 ## Options compared
@@ -84,7 +84,7 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 3. **Confirm:** an op is **saved** (requirement 5) once a later read of `list.json` contains it. It stays in the re-send set until still present 10 minutes after the device's own write, then is **confirmed**; its inbox copy stays at least 30 days.
 4. **Pull:** local replica = `list.json` joined with own unconfirmed ops; raise activity notifications from others' `recentOps` while the app is running.
 
-**Cold start (Amendment 4):** before showing lists as current, the app runs a full sync cycle for the personal doc and every list (push outbox, publish, pull). The UI shows cached data marked "syncing" meanwhile. Afterwards it shows a summary of other members' changes since the last session (from `recentOps`) and a list of reminders that fell due while the app was closed. Nothing runs after the app closes; unsent ops wait in the outbox for the next launch.
+**Cold start (Amendment 4):** before showing lists as current, the app runs a full sync cycle for the personal doc and every list (push outbox, publish, pull). The UI shows cached data marked "syncing" meanwhile. Afterwards it shows a summary of other members' changes since the last session (from `recentOps`) and a list of reminders that fell due while the app was closed. After the app is quit (desktop) or between Android background syncs, nothing runs; unsent ops wait in the outbox for the next sync (Amendment 6).
 
 **Owner audit** (runs on any owner device while the app is running, including at cold start; normal operation doesn't depend on it): create inboxes for new permission holders (including people added in the provider's web UI); heal `list.json` from inboxes; flag ops whose actor's inbox lacks them after 1 hour as "unverified" (display only); compact (`recentOps` > 30 days dropped, tombstones > 90 days purged, version-vector exceptions pruned); archive removed members' inboxes.
 
@@ -105,7 +105,7 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 |---|---|---|
 | Member, per shared list | `GET /drives/{d}/items/{id}?select=eTag,cTag`, one request per list per poll; delta on another user's folder U (SY6) | `files.get(version,md5Checksum)`, 5 quota units; or one `changes.list` (100 units) for all picked files [14][15] (coverage U, SY6) |
 | Owner devices | `delta` on own drive [4]; 410 means full resync | `changes.list` on own files |
-| Interval (tunable at design gate) | Full sync at cold start; 30 s while a list is open; 2-5 min while the app is running otherwise; none after the app closes (Amendment 4) | same |
+| Interval (tunable at design gate) | Full sync at cold start; 30 s while a list is open; 2-5 min while the app is running otherwise; desktop: same while hidden in the tray / menu bar, none after Quit; Android: WorkManager periodic, best effort, 15 min minimum (Amendment 6) | same |
 
 Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 units/min per device, about 20,000 devices with the app open at once. Closed apps cost nothing.
 

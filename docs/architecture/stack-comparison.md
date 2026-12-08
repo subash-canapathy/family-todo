@@ -8,6 +8,7 @@
 ## What Amendment 4 changes
 - Reminders and activity notifications are raised by the running app (an in-app timer plus an immediate local notification). No OS-scheduled alarms, so no exact-alarm permission on Android [C1] and no background workers. Every option can do this.
 - Sync is polling only while the app runs, with a full sync at every cold start (sync-design.md). Nothing needs a background runtime, so the choice comes down to UI, OS integration, packaging and how many times we write the sync engine.
+- *Amendment 6 (2026-12-08) later added background running: Android OS alarms with a Kotlin receiver and best-effort WorkManager sync, desktop tray / menu-bar presence. Flutter still fits; see [ADR 0004](../decisions/0004-reminders-and-notifications.md).*
 
 ## Constraints that hold for every option
 1. **Android home-screen widget UI is native.** Flutter's own codelab draws the widget in Kotlin with Android widget XML and passes data from Dart through shared storage [F1] (V). Every option needs a small Kotlin widget that shows the My Day snapshot the app saved last time it ran. Quick-add from the widget opens the app (owner question 3).
