@@ -33,7 +33,7 @@ Proposed: **(D)**.
   - My Day and other personal state live in each user's own personal document.
 - **Sync.** Any authorized device writes its ops to its inbox, then reads, joins and writes `list.json`, with `if-match` on Graph and read-back verification on Drive. An op is reported "saved" only when a read of `list.json` contains it. Devices re-send ops until confirmed. Inboxes keep ops at least 30 days; owner devices audit, heal lost overwrites, attribute and compact.
 - **Revocation.** Removing a member only stops sharing (Amendment 5d); members write only owner-owned files, so the provider enforces it. Queued ops of a removed member are never reported saved.
-- **Change detection.** Polling (Graph item eTag or delta; Drive `files.get`/`changes.list`) only while the app is running (Amendment 4). Every cold start runs a full sync first, then shows other members' changes and missed reminders. No background sync after the app closes. Intervals are tuned at the design gate.
+- **Change detection.** Polling (Graph item eTag or delta; Drive `files.get`/`changes.list`) only while the app is running (Amendment 4). Every cold start runs a full sync first, then shows other members' changes and missed reminders. No background sync after the app closes. Intervals are tuned at the design gate. *Amendment 6 (2026-12-08): desktop keeps polling while it runs in the tray / menu bar; Android adds best-effort background sync ([ADR 0004](0004-reminders-and-notifications.md)).*
 
 This ADR becomes acceptable only after spikes SY1-SY8 (folded into #8 and #9) pass, in particular SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement).
 

@@ -27,7 +27,7 @@ Proposed: **Option 1, Flutter**, for macOS, Windows and Android.
 - Kotlin only for the Android widget (reads a My Day snapshot the app writes), Google `AuthorizationClient` sign-in and Picker, and Microsoft sign-in on Android if spike ST2 prefers MSAL Android. Each sits behind a narrow message-channel interface.
 - Desktop sign-in: system browser + loopback PKCE for Microsoft (`consumers` or `common`) and Google; desktop Picker via the browser URL flow.
 - Tokens in the OS store: Keychain, Windows Credential Manager, Android Keystore.
-- Reminders and activity notifications: in-app timers raising immediate local notifications while the app runs; no exact-alarm permission and no background workers (Amendment 4).
+- Reminders and activity notifications: in-app timers raising immediate local notifications while the app runs; no exact-alarm permission and no background workers (Amendment 4). *Superseded for background running by Amendment 6 and [ADR 0004](0004-reminders-and-notifications.md): Android OS alarms with a Kotlin receiver and best-effort WorkManager sync; desktop tray / menu-bar presence.*
 - Distribution: MSIX (Store or signed download), notarized macOS app (Mac App Store per owner answer), Google Play. Builds and tests run on GitHub Actions.
 - **Fallback:** Option 3 (Electron + Capacitor, TS core) if spike ST1 fails. ADR 0002 and its test plan carry over with TS in place of Dart.
 
