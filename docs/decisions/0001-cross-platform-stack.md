@@ -5,7 +5,7 @@
 - Spec references: PLAN.md Part B sections 4, 5, 6, 7, 9; synchronization acceptance requirements 1-12; Amendments 1-4
 
 ## Context
-Family ToDo ships on macOS, Windows and Android (Amendment 1), with no server, and each user's drive is the source of truth. Amendment 4 limits reminders, activity notifications and sync to while the app is running, with a full sync on every cold start, so the stack needs no background runtime or OS-scheduled notifications.
+Family ToDo ships on macOS, Windows and Android (Amendment 1), with no server, and each user's drive is the source of truth. Amendment 4 limits reminders, activity notifications and sync to while the app is running, with a full sync on every cold start, so the stack needs no background runtime or OS-scheduled notifications. *Amendment 6 (2026-12-08) changes this: see [ADR 0004](0004-reminders-and-notifications.md).*
 
 The sync engine is pure logic (sync-design.md, ADR 0002) and should be written once. One person plus Claude sessions maintain it, aiming to ship before 2027-06-30. The owner shortlisted Kotlin/Dart, Go and JS/TS stacks and excluded Rust (Tauri), .NET MAUI and Compose Multiplatform. A single codebase is not required.
 
@@ -27,7 +27,7 @@ Proposed: **Option 1, Flutter**, for macOS, Windows and Android.
 - Kotlin only for the Android widget (reads a My Day snapshot the app writes), Google `AuthorizationClient` sign-in and Picker, and Microsoft sign-in on Android if spike ST2 prefers MSAL Android. Each sits behind a narrow message-channel interface.
 - Desktop sign-in: system browser + loopback PKCE for Microsoft (`consumers` or `common`) and Google; desktop Picker via the browser URL flow.
 - Tokens in the OS store: Keychain, Windows Credential Manager, Android Keystore.
-- Reminders and activity notifications: in-app timers raising immediate local notifications while the app runs; no exact-alarm permission and no background workers (Amendment 4).
+- Reminders and activity notifications: in-app timers raising immediate local notifications while the app runs; no exact-alarm permission and no background workers (Amendment 4). *Superseded for background running by Amendment 6 and [ADR 0004](0004-reminders-and-notifications.md): Android OS alarms with a Kotlin receiver and best-effort WorkManager sync; desktop tray / menu-bar presence.*
 - Distribution: MSIX (Store or signed download), notarized macOS app (Mac App Store per owner answer), Google Play. Builds and tests run on GitHub Actions.
 - **Fallback:** Option 3 (Electron + Capacitor, TS core) if spike ST1 fails. ADR 0002 and its test plan carry over with TS in place of Dart.
 
