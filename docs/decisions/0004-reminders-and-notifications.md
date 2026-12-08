@@ -2,41 +2,42 @@
 
 - Status: proposed
 - Gate: architecture
-- Spec references: PLAN.md Part B sections 1, 3, 4, 5, 6, 9; synchronization acceptance requirements 3, 6, 11, 12; Amendments 4 and 5
+- Spec references: PLAN.md Part B sections 1, 3, 4, 5, 6, 9; synchronization acceptance requirements 3, 6, 11, 12; Amendments 4, 5 and 6
 
 ## Context
-There is no server (CLAUDE.md). Amendment 4 limits reminders, activity notifications and sync to while the app process runs, with a full sync and a missed-reminders list on every cold start (built from cache if that sync fails or stalls). Reminders are floating local times (Amendment 5b). The stack is Flutter with a thin Kotlin layer (ADR 0001, proposed); activity comes from `recentOps` in `list.json` and personal state lives in each user's personal doc (ADR 0002, proposed).
+There is no server (CLAUDE.md). Amendment 6 (owner, 2026-12-08) replaces Amendment 4's "only while running": reminders must keep firing after the window closes or the app leaves the screen, desktop apps live in the Windows tray and the macOS menu bar, a first-time setup screen nudges users to allow background running, and reminders are per user. Cold-start full sync and the missed-reminders list stay. Reminders are floating local times (Amendment 5b). The stack is Flutter with a thin Kotlin layer (ADR 0001); activity comes from `recentOps`, personal state from each user's personal doc (ADR 0002). Phase 1 ships an unsigned Windows zip, a sideloaded Android APK and an ad-hoc signed macOS app (proposed ADR 0003).
 
 Platform facts that shape the decision (details and URLs in [reminders-design.md](../architecture/reminders-design.md)):
-- Android caches a process once it leaves the screen and, on Android 14+, freezes it 10 seconds later. Timers stop. Exact OS alarms need a user-granted permission, and a to-do app can't use `USE_EXACT_ALARM`.
-- macOS App Nap throttles background timers unless the app holds an activity assertion; Flutter's macOS template quits when its last window closes.
-- Windows needs package identity (MSIX) to manage delivered toasts; Flutter's default runner exits when the window closes.
-- Neither drive provider pushes changes without a public endpoint; any delivery while the app is closed needs either OS-scheduled notifications or a hosted relay.
-- To Do's shared-list reminders appear to be personal to whoever set them (community reports only).
+- Android freezes a backgrounded app about 10 seconds after it leaves the screen (Android 14+). Only OS alarms reliably wake it; exact alarms need the user-granted `SCHEDULE_EXACT_ALARM`.
+- A persistent foreground service is capped (`dataSync`) or needs Play review (`specialUse`) and shows a permanent notification.
+- A Windows Service cannot show UI or toasts; Microsoft recommends a hidden app in the user's session.
+- Flutter's macOS template quits on last window close; App Nap throttles hidden apps.
+- Unpackaged Windows apps can show toasts but cannot withdraw them.
 
 ## Options considered
-1. **In-app scheduler only, no OS scheduling** (fires while the process runs; missed list otherwise).
-2. Option 1 plus an Android foreground service while the app is open (needs an owner exception to Amendment 4).
-3. OS-scheduled local notifications on each OS (contradicts Amendment 4; the cheapest later-release path, no server).
-4. A hosted push relay (FCM/WNS/APNs) or drive webhooks (needs a server and an ADR; contradicts the no-hosting rule for v1).
+1. In-app scheduler only (the earlier proposal): Android reminders fire only on screen. Rejected by Amendment 6.
+2. **Desktop: same process kept alive in tray / menu bar, start at sign-in. Android: OS exact alarms fired by a Kotlin receiver, plus best-effort WorkManager sync.**
+3. Android persistent foreground service: time caps or Play review, permanent notification.
+4. Separate helper process or Windows Service on desktop: second sync engine and store writer; a service can't show toasts.
+5. Hosted push relay or drive webhooks: needs a server; not allowed for v1.
 
 ## Decision
-Proposed: **Option 1.**
-- A pure-Dart **ReminderScheduler** ticks at most every 60 s against the wall clock and current zone, and re-evaluates on resume, wake, clock change and zone change. A gap of more than 2 minutes sends anything that fell due into the **missed list** (cold start, Android resume, desktop wake).
-- One **NotificationAdapter** per OS behind one interface shows and withdraws immediate notifications only. `flutter_local_notifications` first; native fallbacks behind the same interface.
-- Desktop keeps the process alive after the window closes (pending owner answer Q3 in reminders-design.md): macOS stays in the Dock/menu bar, Windows closes to the tray; both quit explicitly. macOS takes a scoped activity assertion just before a reminder.
-- Android: reminders fire only while the app is on screen; others appear in the missed list on return. No foreground service, no OS alarms.
-- **Reminders are personal** (pending owner answer Q2): reminder time, snooze-until and acknowledgement live in each user's personal doc, keyed by task, also for shared lists; entries follow cross-list moves and are dropped after purge. On acceptance, sync-design.md's per-field table moves "reminder" from `list.json` to the personal doc.
-- Every running device of a user fires (pending owner answer Q4); an acknowledgement written to the personal doc withdraws the notification on the others after their next poll.
-- **Activity notifications** come from other members' `recentOps` after each pull: own ops excluded, dedupe by `opId`, baseline on first join, more than 3 ops coalesced, an in-app summary (not OS notifications) after cold start. Two settings: reminders and shared-list activity.
-- On exit the app leaves nothing scheduled with the OS.
+Proposed: **Option 2.**
+- **Desktop:** closing the window hides it; the process keeps running with a menu bar icon (macOS, Dock icon hidden) or tray icon (Windows) offering Open, Sync now and Quit. Start at sign-in through `SMAppService.mainApp` (macOS 13+) and the `HKCU` Run key (Windows Phase 1; MSIX `StartupTask` in Phase 2). A pure-Dart **ReminderScheduler** ticks against the wall clock and current zone; macOS takes a scoped activity assertion before a reminder. Polling continues while hidden.
+- **Android:** Dart writes a reminder schedule; a Kotlin receiver on one `setExactAndAllowWhileIdle` alarm posts due reminders and re-arms; boot, time, zone and update receivers re-arm. Without exact-alarm permission, a windowed alarm (up to ~10 min late). No foreground service. WorkManager periodic sync (15 min minimum, Doze-deferred) runs a headless Dart callback for activity notifications, best effort.
+- **First-time setup screen** with a live per-OS checklist: notifications; Android exact alarms, battery Unrestricted and maker help; desktop start at sign-in and tray-icon pinning help. Reachable later from Settings.
+- **Reminders are per user:** time, snooze and acknowledgement live in each user's personal doc, keyed by task; they follow moves and are dropped after purge or loss of access. sync-design.md's field table is updated to match.
+- **Dedupe:** reminder key `(taskId, reminderRev, snoozeRev, occurrence)`; every device of the user fires; acknowledgement withdraws it elsewhere at the next sync (Windows only from Phase 2 MSIX).
+- **Activity notifications** from other members' `recentOps`: own ops excluded, dedupe by `opId`, baseline on first join, more than 3 coalesced, in-app summary after cold start.
+- **Missed list** for reminders that couldn't fire (device off, app quit, permission missing): built from cache at cold start, refreshed after sync, kept until acknowledged.
 
-Acceptance waits on spikes RM1, RM3, RM4, RM5 and RM6 and on the owner's answers to the open questions in reminders-design.md. RM2 runs only if the owner allows option 2.
+Acceptance waits on spikes RM1, RM3, RM5–RM11 and the owner's answers to the open questions in reminders-design.md.
 
 ## Consequences and tests that prove it
 - No hosting or operating cost.
-- Android reminders never fire unless the app is on screen; otherwise they appear on the missed list. This is the visible cost of Amendment 4, and the first thing to revisit for the later "delivery while closed" release, where OS-scheduled local notifications (option 3) are the cheapest path.
-- Desktop users must quit the app explicitly to stop reminders; the tray/menu-bar presence is part of the design gate.
-- Until this ADR is accepted, sync-design.md's per-field table still lists "reminder" as a shared `list.json` field; the two documents disagree on purpose until the owner answers Q2.
-- Windows needs MSIX (already in ADR 0001) for toast management.
-- Tests: fake-clock property tests for travel, DST, clock changes and long sleeps (never a double fire, never a lost reminder); after exit or kill, nothing scheduled with the OS on all three OSes; two-device convergence of reminder and acknowledgement; replayed pulls raise no duplicate notifications; one case per activity kind. Full table in reminders-design.md.
+- Android reminders depend on the user granting exact alarms and, for idle users, battery Unrestricted; the setup screen makes the gaps visible. Background sync on Android is best effort, so shared-list activity may arrive hours late.
+- New Android surface: Kotlin alarm and boot receivers and a schedule format shared by Dart and Kotlin. Both are covered by the same fake-clock tests.
+- Desktop users stop reminders only by Quit or by turning off start at sign-in.
+- Windows Phase 1 can't withdraw a toast acknowledged elsewhere; Phase 2 MSIX fixes it.
+- Supersedes ADR 0001's "no exact-alarm permission and no background workers" and ADR 0002's "no background sync" (both annotated).
+- Tests: Android reminders fire within 1 min when swiped away, in Doze, after reboot and update; desktop reminders fire with the window closed and after sign-in start; fake-clock property tests for travel, DST, clock changes and long sleeps; per-user reminders never fire for other members; convergence of reminder and acknowledgement across one user's devices; no duplicate notifications from replays or from Dart and Kotlin both firing. Full table in reminders-design.md.

@@ -2,7 +2,7 @@
 
 - Gate: architecture (in progress). Proposed decision: [ADR 0002](../decisions/0002-sync-mechanism.md).
 - Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-5.
-- **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else.
+- **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else. *Amendment 6 (2026-12-08) widens this: desktop keeps running in the tray / menu bar, Android schedules reminders with the OS and syncs best effort in the background. See [reminders-design.md](reminders-design.md).*
 - Owner answers folded in as Amendment 5 (see end).
 - Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (proposed): pure-Dart sync engine, SQLite local store.
 - Evidence checked 2026-12-07. **V** = an official doc says so. **U** = unverified, spike named. **C** = community source only.
@@ -68,12 +68,12 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 ### Per-field conflict policy (requirements 2, 3)
 | Field | Policy |
 |---|---|
-| title, note (whole value), due date, reminder, recurrence rule, importance, assignee, list name, theme | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. |
+| title, note (whole value), due date, recurrence rule, importance, assignee, list name, theme | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. |
 | completed / reopened | LWW register; recurring tasks use occurrence records. |
 | steps | Add-wins set of step IDs; each step has title, done and position registers; step state unchanged when parent completes or reopens. |
 | attachments | Deferred past the first release (Amendment 5e). |
 | position | Fractional-index string register; ties broken on entityId; no rebalancing writes. |
-| My Day, groups, list order | Personal doc only. |
+| My Day, groups, list order, **reminders** (per user, Amendment 6c) | Personal doc only. Reminder time, snooze and acknowledgement are LWW registers keyed by task ([ADR 0004](../decisions/0004-reminders-and-notifications.md)). |
 
 ### Algorithms
 **Local edit:** one SQLite transaction applies the op locally and appends it to the outbox; UI shows "not yet saved to <owner>'s drive".
