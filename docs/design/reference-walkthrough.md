@@ -30,7 +30,7 @@ first release).
 | List options: Rename list, Change theme (5 colour swatches), Print list, Delete list | d13, d17, m07 | 2 | parity; add duplicate list and icon (spec) |
 | Delete list asks to confirm: "permanently deleted", cannot be undone | d30 | 2, 7 | differs: spec proposes deleted-item recovery |
 | Sort by Importance, Due date, Added to My Day, Alphabetically, Creation date; a chip shows the active sort and clears it | d14, d24, m08 | 2 | parity |
-| Group by Categories | d15 | 2 | parity if categories stay (see Tasks) |
+| Group by Categories | d15 | 2 | owner question: depends on keeping categories |
 | Create group adds an "Untitled group" row to name | d29 | 2 | parity |
 | Share opens "Share list": create an invitation link that anyone with a Microsoft account can use | d18, m14 | 5 | **differs**: invite named people by email through OneDrive or Drive sharing (Amendment 2) |
 
@@ -39,15 +39,15 @@ first release).
 | Observed | Captures | Part B | Ours |
 |----------|----------|--------|------|
 | Add-task bar at the top of a list; when focused it shows due, remind and repeat buttons and an Add button | d01, m06 | 1 | parity; natural-language entry per spec |
-| Row: completion circle, title, metadata line, star. Metadata order: My Day, steps "0 of 3", due date with repeat icon, reminder, note icon, category | d10, m09 | 1 | parity |
+| Row: completion circle, title, metadata line, star. Metadata order: My Day, steps "0 of 3", due date with repeat icon, reminder, note icon, category | d10, m09 | 1 | parity (category only if kept) |
 | In smart views the metadata line starts with the task's home list | d19 | 3 | parity |
 | Starring moves the task to the top (setting "Move starred tasks to top") | d10 | 1, 4 | parity |
 | Completing moves the task into a collapsible "Completed N" section; titles struck through | d11, d16 | 1, 2 | parity |
-| Detail pane: title with completion and star; steps with Next step; Add to My Day; Remind me; Add due date; Repeat; Pick a category; Add file; Add note; footer with hide pane, "Created Today", delete | d03, d10, m03 | 1 | parity, except Add file (later, Amendment 5e) |
+| Detail pane: title with completion and star; steps with Next step; Add to My Day; Remind me; Add due date; Repeat; Pick a category; Add file; Add note; footer with hide pane, "Created Today", delete | d03, d10, m03 | 1 | parity, except Add file (later, Amendment 5e) and Pick a category (owner question) |
 | Reminder menu: Later today, Tomorrow, Next week, Pick a date & time (calendar plus time picker, Save) | d04, d08 | 1 | parity; reminders are per user on shared lists (Amendment 6c) |
 | Due menu: Today, Tomorrow, Next week, Pick a date | d05, m15 | 1 | parity |
 | Repeat menu: Daily, Weekdays, Weekly, Monthly, Yearly, Custom (interval, unit, weekdays) | d06, d09, m05 | 1 | parity; semantics are an open item (section 9) |
-| Categories: six colours (Blue, Green, Orange, Purple, Red, Yellow) as chips | d07, d10 | 1, 8 | decide: To Do's categories come from Outlook (section 8 lists Outlook categories as out) |
+| Categories: six colours (Blue, Green, Orange, Purple, Red, Yellow) as chips | d07, d10 | 8 | owner question: To Do's categories come from Outlook (section 8 lists Outlook categories as out) |
 | Note: plain text with "Updated a few seconds ago" | d10 | 1 | parity, rich text per spec |
 | Right-click menu: Add to My Day, Mark as important, Mark as completed, Due today, Due tomorrow, Create new list from this task, Move task to, Copy task to, Delete task | d12 | 1 | parity (setting "Show right-click menus") |
 
@@ -70,10 +70,10 @@ first release).
 | Observed | Captures | Part B | Ours |
 |----------|----------|--------|------|
 | Typing in the search box replaces the list pane with "Searching for ..."; results grouped under Tasks; Options link | d25, m12 | 4 | parity, plus notes, steps and hashtags |
-| Settings General: Confirm before deleting, Add new tasks on top, Move starred tasks to top, Play completion sound, Show right-click menus, Turn on reminder notifications, Turn on dark mode | d26 | 4 | parity |
+| Settings General: Confirm before deleting, Add new tasks on top, Move starred tasks to top, Play completion sound, Show right-click menus, Turn on reminder notifications, Turn on dark mode | d26 | 4 | parity for those section 4 lists (deletion confirmation, context menus, reminders, appearance); the others are design decisions |
 | Settings Smart lists: Important, Planned, All, Completed, Assigned to me, Auto-hide empty smart lists, Show 'Due Today' tasks in My Day | d26b | 3, 4 | parity |
 | Settings Connected apps: Planner, Flagged email | d26b | 8 | out |
-| Settings Notifications: email when a list is shared with you | d26b | 5 | differs: the drive provider sends the share email |
+| Settings Notifications: email when a list is shared with you | d26b | 5 | differs: sharing goes through the provider's own invitation (see `docs/architecture/sync-design.md`) |
 | Settings About: privacy, export your info, version, support IDs | d26c | 7 | parity (export is a spec requirement) |
 
 ## Gaps in this walkthrough
