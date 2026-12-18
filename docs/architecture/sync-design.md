@@ -130,7 +130,7 @@ Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 
 Canonical state = join of every op the owner's drive accepted. Every op stays recoverable (outbox until confirmed, inbox 30+ days) until it is in `list.json`. All clients run the same deterministic reducer, so after activity stops every view equals `list.json` = reduce(all accepted ops).
 
 ## Test plan
-Pure-Dart engine tests on Linux CI against a **simulated drive** with **GraphLike** (eTag, `if-match` → 412) and **DriveLike** (no precondition, injected lost overwrites) modes. Fault injection: 401, 403/404 revocation, 412, 429/503, 507/quota, truncated or corrupted bodies, external edits and deletes, per-device clock skew and timezone. Seeded simulation/property tests: random devices and offline periods, then quiescence, then invariant check. Provider tests on real OneDrive and Drive test accounts run nightly.
+Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStore`, ADR 0002) with **GraphLike** (eTag, `if-match` → 412) and **DriveLike** (no precondition, injected lost overwrites) modes. Fault injection: 401, 403/404 revocation, 412, 429/503, 507/quota, truncated or corrupted bodies, external edits and deletes, per-device clock skew and timezone. Seeded simulation/property tests: random devices and offline periods, then quiescence, then invariant check. Provider tests on real OneDrive and Drive test accounts run nightly.
 
 | Req | Engine tests (simulated drive, both modes) | Provider / cross-device acceptance |
 |---|---|---|
@@ -155,6 +155,8 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** with **GraphLik
 5. Attachments opened only in the browser for Google members: **not acceptable; attachments deferred** past the first release (backlog).
 
 ## Spikes (fold into #8 OneDrive and #9 Drive)
+**Deferred to a release gate (PLAN.md Amendment 7, 2026-12-18).** The owner chose to build against a mock drive first. These spikes run before the first release and before a real backend is used for shared lists, not before the architecture gate. The run plan, account setup and cleanup are in [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md). Until then the engine and the app use `MockDriveStore` (ADR 0002), whose GraphLike and DriveLike modes encode the assumptions below; a failing spike changes the mock and the affected backend, not the app above the interface.
+
 | # | Question | Method | Pass / fail |
 |---|---|---|---|
 | SY1 (#8) | Does Graph honour `if-match` on simple `PUT /content` and upload sessions? | 100 writes with stale eTag per route | 412 every time on the route we use |

@@ -1,8 +1,8 @@
 # 0002. Serverless sync mechanism
 
-- Status: proposed
+- Status: proposed (owner may accept before the real-provider spikes run; they become a release gate, PLAN.md Amendment 7)
 - Gate: architecture
-- Spec references: PLAN.md Part B synchronization acceptance requirements 1-12; sections 3, 5, 7, 9; Amendments 1-5
+- Spec references: PLAN.md Part B synchronization acceptance requirements 1-12; sections 3, 5, 7, 9; Amendments 1-5, 7
 
 ## Context
 Family ToDo has no server, and a shared list's only source of truth is its owner's drive (CLAUDE.md, Part B section 5). Provider permissions are the only access control (Amendment 2). Both OneDrive and Google Drive ship in the first release. The sync engine is pure Dart over SQLite (ADR 0001, proposed).
@@ -35,7 +35,19 @@ Proposed: **(D)**.
 - **Revocation.** Removing a member only stops sharing (Amendment 5d); members write only owner-owned files, so the provider enforces it. Queued ops of a removed member are never reported saved.
 - **Change detection.** Polling (Graph item eTag or delta; Drive `files.get`/`changes.list`) while the app is running, including hidden in the tray / menu bar on desktop, plus best-effort WorkManager sync on Android (Amendments 4, 6; [ADR 0004](0004-reminders-and-notifications.md)). Every cold start runs a full sync first, then shows other members' changes and missed reminders. Nothing syncs after Quit on desktop. Intervals are tuned at the design gate.
 
-This ADR becomes acceptable only after spikes SY1-SY8 (folded into #8 and #9) pass, in particular SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement).
+- **Storage interface.** The sync engine talks to the drive only through a small `DriveStore` interface, so the backend can be swapped without touching the engine or the UI. It covers what the design needs and no more:
+  - read a file's content with a version token (Graph eTag; Drive `version` plus `headRevisionId`);
+  - write a file, conditional on that token where the backend supports it, and report whether it does;
+  - create files and folders the app owns;
+  - grant and remove a member's read or write permission on a file or folder, and list who has access;
+  - poll for changes (cheap metadata read per file, or a change feed);
+  - map provider failures to one error set: not found, access removed, precondition failed, quota full, throttled with retry delay, auth expired.
+- **Backends.**
+  - `MockDriveStore`: an in-memory store, optionally persisted to a local folder, with several simulated users and their permissions. It has a GraphLike mode (version tokens, 412 on a stale write) and a DriveLike mode (no precondition, forced lost overwrites), plus fault injection (the error set above, truncated writes, latency, clock skew). The engine's simulation suite uses it, and app development runs against it with seeded sample data until the real backends exist. It needs no account, network or credentials.
+  - `OneDriveStore` and `GoogleDriveStore`: written once the provider spikes pass. They must pass the same contract tests as the mock, so anything the mock allows and a real provider refuses shows up as a failing contract test.
+- **Mock data is never a source of truth for a real list.** The mock backend is a development and test tool; a release build only offers the real backends.
+
+Spikes SY1-SY8 (issues #8 and #9) must pass before the first release and before a real backend is used for shared lists (PLAN.md Amendment 7), in particular SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement). The owner may accept this ADR before they run. The plan for running them is in [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).
 
 If SY4 fails, OneDrive members get write access to the list folder, and attribution falls back to the owner audit using `lastModifiedBy`. Reminders fire at the device's current local time (Amendment 5b). Recurrence semantics, other date/time rules and retention periods are separate section 9 ADRs. This ADR fixes only the sync guarantees they rely on.
 
@@ -47,4 +59,6 @@ If SY4 fails, OneDrive members get write access to the list folder, and attribut
 - Trust model: people with write access are trusted to write list content. The owner audit's "unverified" attribution flag is a display check, not a security boundary.
 - Each sync cycle costs about two writes per active device (inbox + `list.json`) and one metadata read per list per poll. No hosting cost.
 - Already downloaded data can't be erased remotely after revocation; the app deletes its cache when the removed user acknowledges.
+- Contract tests: one suite runs against `MockDriveStore` in both modes on every CI run, and against the real backends in the nightly provider suite once they exist.
+- Risk: building the app on the mock first means a provider surprise surfaces late. The interface keeps the cost of that inside the backend and the engine's write path; the SY fallbacks above say what changes.
 - Risk: correctness on Drive relies on re-sending and 30-day inbox retention rather than preconditions. The simulation suite has to show a forced lost overwrite always heals, including when the device that made the change is gone.
