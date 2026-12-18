@@ -1,6 +1,6 @@
 # 0003. Distribution, signing and release pipeline
 
-- Status: proposed (Phase 1 waits on spike RS4; Phase 2 on owner questions R1-R3 and spikes RS1-RS3)
+- Status: proposed (RS4 becomes an automated release-workflow test during implementation, its sign-in part a pre-release check, PLAN.md Amendment 8; Phase 2 on owner questions R1-R3 and spikes RS1-RS3)
 - Gate: architecture
 - Spec references: PLAN.md Part B sections 1, 6, 9; Amendments 1, 3b, 4; ADR 0001 (Flutter), ADR 0002 (sync)
 

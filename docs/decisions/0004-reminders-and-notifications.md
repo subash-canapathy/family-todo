@@ -31,7 +31,7 @@ Proposed: **Option 2.**
 - **Activity notifications** from other members' `recentOps`: own ops excluded, dedupe by `opId`, baseline on first join, more than 3 coalesced, in-app summary after cold start.
 - **Missed list** for reminders that couldn't fire (device off, app quit, permission missing): built from cache at cold start, refreshed after sync, kept until acknowledged or 30 days old.
 
-Acceptance waits on spikes RM1, RM3, RM5–RM11 and the owner's answers to the open questions in reminders-design.md.
+Acceptance waits on the owner's answers to the open questions in reminders-design.md. Spikes RM1, RM3, RM5–RM11 become automated functional tests on mock data during implementation, with device-specific parts (Doze, phone makers, first-open prompts) as manual checks before the first release; RM8 needs real accounts and moves with the drive tests (PLAN.md Amendments 7 and 8).
 
 ## Consequences and tests that prove it
 - No hosting or operating cost.

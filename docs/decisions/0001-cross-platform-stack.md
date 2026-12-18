@@ -1,6 +1,6 @@
 # 0001. Cross-platform stack
 
-- Status: proposed (owner chose Flutter as the lead stack, 2026-12-07; acceptance still waits on spikes ST1-ST4)
+- Status: proposed (owner chose Flutter as the lead stack, 2026-12-07; ST1 and ST3 become automated functional tests during implementation, ST1 first, and ST4 is replaced by RS4: PLAN.md Amendment 8)
 - Gate: architecture
 - Spec references: PLAN.md Part B sections 4, 5, 6, 7, 9; synchronization acceptance requirements 1-12; Amendments 1-4
 
