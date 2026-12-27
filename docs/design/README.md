@@ -38,7 +38,7 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 
 | Doc | Covers | Part B |
 |-----|--------|--------|
-| `navigation.md` | App shell: sidebar (smart views, lists, groups), list pane, detail pane, desktop vs phone layout, tray/menu-bar presence | 2, 3, 6 |
+| [`navigation.md`](navigation.md) (proposed) | App shell: sidebar (smart views, lists, groups), list pane, detail pane, desktop vs phone layout, tray/menu-bar presence | 2, 3, 6 |
 | `tasks.md` | Add task, task row, detail pane (steps, My Day, reminder, due, repeat, notes; categories only if the owner keeps them, question 4), complete/reopen, context menu, multi-select, move, delete | 1 |
 | `lists.md` | Create, rename, theme, icon, reorder, group, duplicate, print, delete; sort and group by | 2 |
 | `smart-views.md` | My Day and suggestions, Important, Planned buckets, All, Completed, Assigned to me, Tasks inbox; smart-list settings | 3 |
@@ -47,13 +47,17 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 | `sync-and-recovery.md` | Sync indicator, offline edits, conflicts under last-writer-wins, revoked access, quota, missing files, missed reminders | 7, Synchronization acceptance requirements, Amendments 5c, 6d |
 | `onboarding.md` | Sign-in, account setup, first-run permissions screen, Microsoft To Do import | 4, 6, 7, Amendments 3b, 6b |
 | `accessibility.md` | Accessibility target (proposed: WCAG 2.2 AA equivalent on each OS), keyboard map, screen-reader labels, test matrix | 4 |
-| `design-system.md` | Our own tokens and components: colour (light and dark), type, spacing, icons, states | all |
+| [`design-system.md`](design-system.md) (proposed) | Our own tokens and components: colour (light and dark), type, spacing, icons, states | all |
 
 The `eval-expert` subagent walks each doc through the evals as a customer; the `architect` subagent reviews
 anything that depends on provider or OS behaviour. After the owner approves this gate, the design views and
 design system are exported as PNGs to `/design` (issue #45).
 
 ## Open questions for the owner
+
+None of these is answered yet. So that work can go on, the docs written so far assume: 1, yes; 2, not for now; 3, the
+order below, except that a first design system comes with navigation so screens can be shown; 4, keep categories as our
+own labels, with no Outlook link. These are assumptions, not owner decisions, and the owner's answer replaces them.
 
 1. Is "same structure, our own look" the right line for visual design? (Proposed above.)
 2. Should we also walk the native To Do apps (Windows, Mac, Android) before designing those platforms? The
