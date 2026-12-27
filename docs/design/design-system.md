@@ -2,6 +2,7 @@
 
 - Gate: design (in progress), issue #47. Status: **proposed**, for the owner to review.
 - Spec: PLAN.md Part B sections 1, 2, 4. Assumption, not an owner decision: our own look on To Do's structure.
+- Compared with captures d10, d17, d27 and m09 in the [reference walkthrough](reference-walkthrough.md).
 - Values here are the source of truth. The mock-up canvas shows them in use.
 
 ## Principles
@@ -46,7 +47,7 @@ name and square on dark surfaces.
 | Slate | `#45525E` | `#B5C3CF` |
 | Rose | `#A3245A` | `#FF9FC4` |
 
-In the dark theme a header may use a darker shade of its field colour (Plum `#5A2149`, Spruce `#0A4A48`). The spec
+The spec
 also asks for background images on lists (section 2); those are designed in `lists.md`, with a dark layer behind the text so it
 stays readable. Categories, if the owner keeps them, use the same eight colours as a small square plus the category's name.
 
@@ -83,15 +84,21 @@ fall back to the system font.
 | Smallest | 13 / 400 | Sync status, shortcut hints |
 
 Sizes follow the system text-size setting up to 200%. Rows grow taller and the detail line wraps; task titles wrap and are never
-cut off in the task list.
+cut off in the task list. Sidebar names, headers and
+buttons wrap too, and the layout steps down to fewer panes when text needs the room. Settings also has its own text-size
+control, because Flutter does not report the macOS text size.
 
 ## Space, shape and touch
 
 - Spacing steps: 4, 8, 12, 16, 20, 28. Corners: 7 on checkboxes, 10 on buttons, 12 on cards and fields, full on people.
 - Task row: at least 56 px high, 1 px divider, rows of a group in one card.
 - Touch targets: 48 x 48 on Android, 44 x 44 for icon buttons on desktop, 40 px high sidebar rows.
-- Focus: a 3 px `primary` ring inside the element's edge; white on coloured headers. Always visible when using the keyboard.
-- Motion: 150 ms for panes and completing a task. With the system's reduce-motion setting on, changes are immediate.
+- Focus: a 3 px `primary` ring inside the element's edge; white on coloured headers, `onPrimary` on filled buttons and
+  checked boxes. Always visible when using the keyboard.
+- Motion: 150 ms for panes and completing a task. With the system's reduce-motion setting on, changes are immediate. Whether
+  Flutter reports that setting on Windows and macOS is unconfirmed; if not, a small native check or a setting in the app covers it.
+- People: initials on a list colour, with the full name as tooltip and screen-reader name. Two people with the same initial
+  get two letters. Each person's colour stays the same everywhere in the app.
 
 ## Icons
 
@@ -106,19 +113,23 @@ other icon stays outlined. Icon-only buttons always have a tooltip and a screen-
 | Hover (desktop) | `ground` tint; no hidden actions appear, so nothing depends on hover |
 | Selected | `selected` background |
 | Keyboard focus | Focus ring |
-| Overdue | The date in `overdue`, with words such as "Yesterday" |
+| Overdue | "Overdue, Dec 3" or "Overdue, yesterday", in `overdue` |
 | Not synced yet | Upload icon and "Waiting to sync" |
 | Completed | Checked box, title struck through in `textQuiet`, moved to Completed |
+| Disabled (read-only list) | Controls in `textQuiet` with no fill; a notice says why |
 
-Detail line order: list name (smart views only), My Day, date with repeat, reminder, steps, note, category, then
-"Waiting to sync". Items that are not set take no space.
+Detail line order: list name (smart views only), My Day, date with repeat, reminder, steps, note, category (if kept), then
+"Waiting to sync". The assignee's initials sit beside the star. Items that are not set take no space.
+
+With Windows contrast themes on, the app uses the system's colours instead of these tokens, and list colours show only
+as outlined squares.
 
 ## Buttons and wording
 
 - One filled `primary` button per dialog, named after what it does ("Share list", "Delete list"), never "OK".
 - Destructive buttons are outlined in `overdue` colour and are never the default on Enter.
 - Notices say what happened, whether work is safe, and what to do: "You're offline. Your changes are safe on this
-  computer and will sync when you're back."
+  device and will sync when you're back."
 
 ## Open questions for the owner
 
