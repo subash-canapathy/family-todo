@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/package.yml
       - scripts/release/**
+      - scripts/*check-app.sh
       - pubspec.*
       - lib/**
       - packages/**
@@ -48,6 +49,7 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/test-release.sh
+      - run: scripts/test-check-app.sh
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -132,7 +134,7 @@ jobs:
       - name: Check it, start it and zip it
         run: |
           app="build/macos/Build/Products/Release/Family ToDo.app"
-          [[ "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" == 26.0 ]]
+          [[ "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" == 26.0 ]] || { echo "::error::the oldest macOS version is not 26.0"; exit 1; }
           codesign --verify --deep --strict "$app"
           "$app/Contents/MacOS/Family ToDo" & pid=$!
           sleep 10

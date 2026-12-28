@@ -30,6 +30,6 @@ ST1 screens and the screen-reader pass (1.2). To Do parity, offline, sharing, ti
 ## Open questions
 
 1. Settled: `scripts/check.sh` builds for the computer it runs on: macOS, Windows, or on Linux an Android APK. Linux without the Android SDK only compiles the app and says so.
-2. Settled: the macOS bundle ID is the same as the Android package name.
+2. Chosen in the PR for #78: the macOS bundle ID is the same as the Android package name. The owner confirms both by merging it.
 3. Does "Family ToDo everywhere" include file names? The release zip is `family-todo-…`. PS-15 judges only names the system shows, not file names.
 4. The Windows zip can't refuse Windows 10 at install (ADR 0001), so no eval claims that it does.

@@ -29,5 +29,6 @@ done
 VERSION=3.49.0 check fail "another Flutter version" "Flutter 3.50.4 is needed, found 3.49.0"
 printf '#!/bin/sh\nexit 127\n' > "$tmp/bin/flutter"
 check fail "no Flutter" "Flutter 3.50.4 is needed, found none"
+SKIP_APP=1 check pass "app checks skipped on request" "NOT checked"
 [[ $fail -eq 0 ]] && echo "app checks OK"
 exit $fail

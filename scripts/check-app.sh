@@ -3,6 +3,7 @@
 # Run by scripts/check.sh. CI builds all three systems in .github/workflows/package.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ -n "${SKIP_APP:-}" ]]; then echo "SKIP_APP is set: the app was NOT checked."; exit 0; fi
 want="$(scripts/release/install-flutter.sh --print-version)"
 have="$(flutter --version --machine 2>/dev/null | sed -nE 's/.*"frameworkVersion": *"([^"]+)".*/\1/p')" || true
 if [[ "$have" != "$want" ]]; then
@@ -15,7 +16,7 @@ step flutter pub get --enforce-lockfile
 step dart format --output=none --set-exit-if-changed lib test packages
 step flutter analyze
 step flutter test
-for package in packages/*/; do (cd "$package" && step dart test); done
+for package in packages/*/; do (cd "$package" && step dart test) || exit 1; done # macOS has bash 3.2, where set -e misses a failed ( )
 case "$(uname -s)" in
   Darwin) step flutter build macos --debug ;;
   MINGW*|MSYS*|CYGWIN*) step flutter build windows --debug ;;

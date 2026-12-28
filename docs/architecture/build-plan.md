@@ -192,7 +192,7 @@ Pure Dart, no screens, built against the mock drive. Every task runs on GraphLik
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 2.3a | SQLite store per account, waiting changes saved in the same step as the edit, one lock across processes, database upgrades tested from the first version on; two accounts and two processes tested side by side | 2.1b | L |
+| 2.3a | SQLite store per account, waiting changes saved in the same step as the edit, one lock across processes, database upgrades tested from the first version on; two accounts and two processes tested side by side. Android backup is turned off, so a restore can't bring back old waiting changes | 2.1b | L |
 
 #### 2.4 As a user, my devices agree, and "saved" means saved
 *Phase 2 · Req 5, Req 6, Req 10, Req 11, Req 12*

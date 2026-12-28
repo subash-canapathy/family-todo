@@ -56,5 +56,6 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 Flutter app plus a separate pure-Dart sync engine (ADRs 0001, 0002).
 - `lib/`, `test/`: the app. `packages/engine/`: the engine, which never imports Flutter. One pub workspace, so one `pubspec.lock`.
 - `android/`, `macos/`, `windows/`: the system projects. No `web/` (Amendment 1).
-- The app ID is `io.github.subashcanapathy.familytodo` on Android and macOS. It is permanent once released.
- See PLAN.md Part A for how the harness works.
+- The app ID is `io.github.subashcanapathy.familytodo` on Android and macOS. It is permanent once released, and so are `CompanyName` and `ProductName` in `windows/runner/Runner.rc`.
+
+See PLAN.md Part A for how the harness works.

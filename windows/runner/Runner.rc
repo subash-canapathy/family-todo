@@ -89,6 +89,7 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
+            // CompanyName and ProductName are permanent: Windows data folders are named after them.
             VALUE "CompanyName", "Subash Canapathy" "\0"
             VALUE "FileDescription", "Family ToDo" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
