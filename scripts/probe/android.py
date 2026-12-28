@@ -50,7 +50,7 @@ def find(pattern, seconds=20):
             if re.search(pattern, words):
                 return words, middle
         if time.time() > end:
-            print(f'  not on screen: {pattern}; there is:', [words for words, _, _ in seen if words])
+            print(f'  not on screen: {pattern}; there is:', [words for words, _, _ in seen if words][-15:])
             return None, None
 
 
@@ -63,8 +63,11 @@ def tap(pattern, seconds=20):
 
 
 def open_checks():
-    adb('am', 'start', '-W', '-n', f'{APP}/.MainActivity', '--es', 'route', '/checks')
-    find('Save a made-up secret', 40)
+    adb('am', 'start', '-W', '-n', f'{APP}/.MainActivity')
+    words, _ = find('^(System checks|Save a made-up secret)$', 40)
+    if words == 'System checks':
+        tap('^System checks$')
+        find('^Save a made-up secret$')
 
 
 def running():
