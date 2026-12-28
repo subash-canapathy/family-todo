@@ -42,11 +42,11 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 | [`tasks.md`](tasks.md) (proposed) | Add task, task row, detail pane (steps, My Day, reminder, due, repeat, notes; categories only if the owner keeps them, question 4), complete/reopen, context menu, multi-select, move, delete | 1 |
 | [`lists.md`](lists.md) (proposed) | Create, rename, theme, icon, reorder, group, duplicate, print, delete; sort and group by | 2 |
 | [`smart-views.md`](smart-views.md) (proposed) | My Day and suggestions, Important, Planned buckets, All, Completed, Assigned to me, Tasks inbox; smart-list settings | 3 |
-| `search-settings.md` | Search and results, settings (including natural-language recognition), accounts and switching, appearance | 4 |
+| [`search-settings.md`](search-settings.md) (proposed) | Search and results, settings (including natural-language recognition), accounts and switching, appearance | 4 |
 | [`sharing.md`](sharing.md) (proposed) | Invite by email, accept, members from the drive's permission list, assign, leave, remove, stop sharing, activity notifications | 5 |
 | [`sync-and-recovery.md`](sync-and-recovery.md) (proposed) | Sync indicator, offline edits, conflicts under last-writer-wins, revoked access, quota, missing files, missed reminders | 7, Synchronization acceptance requirements, Amendments 5c, 6d |
-| `onboarding.md` | Sign-in, account setup, first-run permissions screen, Microsoft To Do import | 4, 6, 7, Amendments 3b, 6b |
-| `accessibility.md` | Accessibility target (proposed: WCAG 2.2 AA equivalent on each OS), keyboard map, screen-reader labels, test matrix | 4 |
+| [`onboarding.md`](onboarding.md) (proposed) | Sign-in, account setup, first-run permissions screen, Microsoft To Do import | 4, 6, 7, Amendments 3b, 6b |
+| [`accessibility.md`](accessibility.md) (proposed) | Accessibility target (proposed: WCAG 2.2 AA equivalent on each OS), keyboard map, screen-reader labels, test matrix | 4 |
 | [`design-system.md`](design-system.md) (proposed) | Our own tokens and components: colour (light and dark), type, spacing, icons, states | all |
 
 The `eval-expert` subagent walks each doc through the evals as a customer; the `architect` subagent reviews
