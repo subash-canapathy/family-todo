@@ -16,15 +16,15 @@ The in-app notice compares the running version with the latest release from `GET
 
 ### Phase 1 release workflow (issue #71)
 
-[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. Windows and Android are built today; macOS is still to be added.
+[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. Windows and Android are built today. PRs also get a macOS test build; macOS joins the release in story 1.4.
 
-1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks, `flutter analyze`, `flutter test` and the mock-data suite (issue #69) run; a missing suite fails the release. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
+1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks, which include the app's analysis and tests, and the mock-data suite (issue #69) run; a missing suite fails the release. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
 2. **package / windows:** `flutter build windows --release`, zipped with the Visual C++ runtime. The job unpacks the zip, checks the runtime files and starts the app. A clean PC is still a manual check (RS4).
 3. **package / android:** `flutter build apk --release`. This job has no key; the result carries only Flutter's debug signature.
 4. **sign-android:** the only job with the key. It uses the `release` environment, waits for the owner's approval, builds nothing, and signs with `apksigner`. It fails if the certificate is not the expected one or the APK is debuggable. Signing outside Gradle keeps the key away from app and plugin code, and the app scaffold needs no signing setup.
 5. **draft-release:** attests both files [C1] and creates a draft GitHub Release with checksums. The owner publishes it.
 
-**Until the app exists,** PR runs package a throwaway `flutter create` app made on the runner, and sign it with a throwaway key. A `v*` tag is refused. The scaffold must put `pubspec.yaml` at the repo root and pin an exact Flutter version under `environment: flutter:`.
+**On PRs** the APK is signed with a throwaway key. `pubspec.yaml` stays at the repo root and pins an exact Flutter version under `environment: flutter:`.
 
 **One-time setup, by the owner:** run `scripts/release/setup-release.sh` on your own computer. It creates the `release` environment, the rule that only admins can create `v*` tags, and the Android key, then stores the key as environment secrets. Back up the folder it prints: GitHub can't give the key back, and without it nobody can update the Android app without uninstalling it.
 

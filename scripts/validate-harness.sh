@@ -40,5 +40,6 @@ scripts/test-gates.sh >/dev/null || { scripts/test-gates.sh; fail=1; }
 scripts/test-mock-gate.sh >/dev/null || { scripts/test-mock-gate.sh; fail=1; }
 scripts/test-hooks.sh >/dev/null || { scripts/test-hooks.sh; fail=1; }
 scripts/test-release.sh >/dev/null || { scripts/test-release.sh; fail=1; }
+scripts/test-check-app.sh >/dev/null || { scripts/test-check-app.sh; fail=1; }
 [[ $fail -eq 0 ]] && echo "harness OK"
 exit $fail
