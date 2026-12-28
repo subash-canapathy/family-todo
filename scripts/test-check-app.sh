@@ -11,7 +11,7 @@ printf 'environment:\n  flutter: 3.50.4\n' > pubspec.yaml
 cat > "$tmp/bin/flutter" <<'SH'
 #!/usr/bin/env bash
 call="$(basename "$0") $*"
-[[ "$1" == --version ]] && { echo "{ \"frameworkVersion\": \"${VERSION:-3.50.4}\" }"; exit 0; }
+[[ "$1" == --version ]] && { echo "{ \"frameworkVersion\": \"${FAKE_VERSION:-3.50.4}\" }"; exit 0; }
 [[ -z "${BREAK:-}" || "$call" != "$BREAK"* ]]
 SH
 chmod +x "$tmp/bin/flutter"; cp "$tmp/bin/flutter" "$tmp/bin/dart"
@@ -26,7 +26,7 @@ check pass "everything passes" "app OK"
 for step in "flutter pub get" "dart format" "flutter analyze" "flutter test" "dart test" "flutter build"; do
   BREAK="$step" check fail "$step fails" "==> $step"
 done
-VERSION=3.49.0 check fail "another Flutter version" "Flutter 3.50.4 is needed, found 3.49.0"
+FAKE_VERSION=3.49.0 check fail "another Flutter version" "Flutter 3.50.4 is needed, found 3.49.0"
 printf '#!/bin/sh\nexit 127\n' > "$tmp/bin/flutter"
 check fail "no Flutter" "Flutter 3.50.4 is needed, found none"
 SKIP_APP=1 check pass "app checks skipped on request" "NOT checked"
