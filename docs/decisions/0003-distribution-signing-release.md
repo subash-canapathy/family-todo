@@ -1,8 +1,8 @@
 # 0003. Distribution, signing and release pipeline
 
-- Status: proposed (RS4 becomes an automated release-workflow test during implementation, its sign-in part a pre-release check, PLAN.md Amendment 8; Phase 2 on owner questions R1-R3 and spikes RS1-RS3)
+- Status: accepted for Phase 1 (owner, 2026-12-28; RS4 is tested during the build and before the first release, PLAN.md Amendment 8). Phase 2 stays a proposal until the owner answers R1-R3 and spikes RS1-RS3 have run
 - Gate: architecture
-- Spec references: PLAN.md Part B sections 1, 6, 9; Amendments 1, 3b, 4; ADR 0001 (Flutter), ADR 0002 (sync)
+- Spec references: PLAN.md Part B sections 1, 6, 9; Amendments 1, 3b, 4, 6, 8, 11; ADR 0001 (Flutter), ADR 0002 (sync)
 
 ## Context
 Family ToDo ships a Flutter app on macOS, Windows and Android (ADR 0001), runs no server, and serves one family with one maintainer. The goal is a first release before 2027-06-30. Family members are not technical, so installing and updating must not involve security overrides. Cost and upkeep should be as low as possible.
@@ -24,7 +24,7 @@ The details and sources are in [release-pipeline.md](../architecture/release-pip
 | **D. Unsigned or self-signed builds on GitHub Releases** | $0 | One security prompt per install; manual updates; no keychain access group on Mac | Lowest; fine for early family use, not for the long run |
 
 ## Decision
-Proposed, in two phases. **Owner decision (2026-12-08): build the apps as GitHub artifacts first and leave store publishing for later.**
+In two phases. **Owner decision (2026-12-08): build the apps as GitHub artifacts first and leave store publishing for later.**
 
 ### Phase 1: GitHub Release builds (now through first family use)
 No store accounts, no Apple membership, no certificates to buy. Cost: $0.
@@ -33,7 +33,7 @@ No store accounts, no Apple membership, no certificates to buy. Cost: $0.
 2. **Android:** a release APK, signed with our own app signing key kept in the `release` environment. Android installs only signed APKs. Keeping one key from the start means a later move to Play can hand this key to Play App Signing, so existing installs keep updating (U, check at Phase 2). Family members allow "install unknown apps" once. Android's developer verification for sideloaded apps (enforcement global in 2027 [A3]) applies from then on; the free limited-distribution account (up to 20 devices) covers a family, so registering is a Phase 1 task before that date (U: date and steps).
 3. **Windows:** a zip of the Flutter Windows build (portable app folder). Windows shows a SmartScreen warning on first run ("More info" > "Run anyway"). An MSIX is not used in Phase 1: it won't install unless signed by a trusted certificate.
 4. **macOS:** an ad-hoc signed `.app` in a zip or DMG. On macOS 15 and later, each new download needs System Settings > Privacy & Security > "Open Anyway" once [M3]. Whether keychain token storage works in an ad-hoc build is part of spike RS4 (U); if it doesn't, Phase 2's Apple membership moves earlier.
-5. **Updates:** no auto-update. The app checks the GitHub Releases API at startup (it runs only in the foreground, Amendment 4) and shows "a new version is available" with a link to the release. No server is involved. Family members download and install updates by hand.
+5. **Updates:** no auto-update. The app checks the GitHub Releases API at startup and shows "a new version is available" with a link to the release. No server is involved. Family members download and install updates by hand.
 6. **Security:** every artifact gets a build-provenance attestation [C1] and a SHA-256 checksum in the release notes. Only the owner can create `v*` tags, and the release job runs in a `release` environment that needs the owner's approval.
 
 ### Phase 2: store publishing (later, owner decides when)
@@ -45,7 +45,7 @@ The recommended target when the family is ready for store installs and automatic
 Questions R1-R3 below decide the details at that point. Nothing in Phase 1 blocks Phase 2.
 
 ### Both phases
-- **Mixed versions in one family:** members will run different app versions against the same shared list, more so with manual updates. This ADR does not settle how that works, because it is a sync and stored-data decision. It requires ADR 0002 / sync-design.md to define forward compatibility before acceptance: how an older app treats a newer `format`, unknown fields and unknown op kinds (preserve, never drop), what happens to its pending outbox (sync requirement 5), and what happens when the owner's app is the older one. Tracked in issue #38.
+- **Mixed versions in one family:** members will run different app versions against the same shared list, more so with manual updates. This ADR does not settle how that works, because it is a sync and stored-data decision. Issue #38 settles it, before the list file format is built (build plan task 2.1b) and so before any release: how an older app treats a newer `format`, unknown fields and unknown op kinds (preserve, never drop), what happens to its pending outbox (sync requirement 5), and what happens when the owner's app is the older one. Tracked in issue #38.
 - **Privacy policy (owner decision, 2026-12-08):** a Markdown file in this repository, `PRIVACY.md`, linked by its GitHub URL. It is written at the implementation gate, before the first family release, when the app's data handling is final. No GitHub Pages site is needed now.
 - **Third-party services:** GitHub Releases (Phase 1) and the Microsoft Store, Google Play, the App Store and GitHub Pages for the Mac fallback's update feed (Phase 2) are distribution channels run by others, not services this project hosts. They hold no task data. This ADR approves them for distribution only, so the "no hosted service" rule stays on record.
 
@@ -55,7 +55,7 @@ Questions R1-R3 below decide the details at that point. Nothing in Phase 1 block
 - **Google sign-in in Phase 1:** while the Google OAuth consent screen stays in "Testing" status, refresh tokens for Drive scopes expire after 7 days, so Google users would sign in weekly [G1] (V). Moving the consent screen to production, which may need the privacy policy URL, belongs to the OAuth scopes ADR, not this one (U).
 - **Keys:** keep an offline backup of the Android key outside GitHub. Losing it means family members uninstall and reinstall to update.
 - **Release changes:** spike RS4 replaces ADR 0001's ST4 for packaging and CI.
-- **Tests:** RS4 must pass before acceptance. At the implementation gate, the release workflow runs on a test tag and must produce three installable, attested artifacts on a GitHub Release, and an older build must show the "new version available" notice. RS1-RS3 run only when Phase 2 starts.
+- **Tests:** RS4 is split (Amendment 8). During the build, an automated test runs the release workflow on a test tag; it must produce three installable, attested artifacts on a GitHub Release, and an older build must show the "new version available" notice. Whether an ad-hoc signed Mac build keeps a stored secret over a restart is tried early (build plan task 1.2d). Before the first release, by hand: each build installs and opens on a clean machine with only the one-time prompt, and Microsoft and Google sign-in work in it. RS1-RS3 run only when Phase 2 starts.
 
 ## Owner questions (Phase 2, not needed now)
 - **R1.** Accept $99 a year for the Apple Developer Program? Without it, the Mac app keeps needing a security override on every install and update.

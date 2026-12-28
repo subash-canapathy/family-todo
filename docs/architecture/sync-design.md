@@ -1,10 +1,10 @@
 # Sync design (issue #10)
 
-- Gate: architecture (in progress). Proposed decision: [ADR 0002](../decisions/0002-sync-mechanism.md).
+- Gate: architecture (approved 2026-12-18). Decision, accepted 2026-12-28: [ADR 0002](../decisions/0002-sync-mechanism.md).
 - Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-6.
 - **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else. *Amendment 6 (2026-12-08) widens this: desktop keeps running in the tray / menu bar, Android schedules reminders with the OS and syncs best effort in the background. See [reminders-design.md](reminders-design.md).*
 - Owner answers folded in as Amendment 5 (see end).
-- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (proposed): pure-Dart sync engine, SQLite local store.
+- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md): pure-Dart sync engine, SQLite local store.
 - Evidence checked 2026-12-07. **V** = an official doc says so. **U** = unverified, spike named. **C** = community source only.
 
 ## Constraints that decide the design
