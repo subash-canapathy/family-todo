@@ -1,0 +1,35 @@
+name: ST1 screen reader
+# Runs the ST1 test app with the NVDA screen reader on Windows and keeps what it said (issue #79).
+# Evidence for stop point 1 in docs/architecture/build-plan.md. Remove it together with lib/st1.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/st1-screen-reader.yml
+      - scripts/st1/**
+      - lib/st1/**
+      - pubspec.*
+concurrency:
+  group: st1-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  nvda:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+        shell: bash
+      - run: flutter build windows --release
+      - run: scripts/st1/windows-screen-reader.ps1 -App (Get-Item build/windows/x64/runner/Release/*.exe).FullName -Out out
+        shell: pwsh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: st1-nvda
+          path: out/
+          if-no-files-found: warn
+          retention-days: 30
