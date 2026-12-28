@@ -58,6 +58,7 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
 | Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip and signed Android APK; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
+| macOS checks | `.github/workflows/macos.yml` | Hook and release scripts on a Mac, only when they change; not a required check, since GitHub is often short of Mac runners |
 | Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |

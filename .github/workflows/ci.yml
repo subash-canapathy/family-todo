@@ -47,19 +47,14 @@ jobs:
       - name: Validate harness files
         run: scripts/validate-harness.sh
   hooks:
-    name: hooks (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: hooks (windows-latest) # macOS is in macos.yml, Linux in the harness job
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Test Claude Code hooks (Git Bash on Windows)
+      - name: Test Claude Code hooks (Git Bash)
         shell: bash
         run: scripts/test-hooks.sh
       - name: Parse scripts/init.ps1
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $errors = $null
