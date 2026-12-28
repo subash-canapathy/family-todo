@@ -35,7 +35,10 @@ They need about six merged pull requests a week with three stories at a time. Th
 | 1, after 1.2c | Is Flutter good enough (ST1)? | All note formatting works by keyboard and is announced; rows, headings and regions are exposed to each screen reader; printing and PDF are right on Windows and macOS | Editor or printing: try one other package, two weeks at most. Rows, headings or regions: no fix inside Flutter. Then ADR 0001's fallback: all app code from 1.3 on is built in TypeScript. Weak Android printing is not a reason to switch, as lists.md already allows it to be left out |
 | 2, after 12.2c, and 12.4 for Android | Do the real drives behave as ADR 0002 assumes? | Every row of 0.3a passes | The row's fallback goes in, its engine and drive parts before 12.5 and its screens before 12.6a is done. Rows marked "owner decides" need a new ADR first. If only one provider fails, work goes on with the other, but version 1.0 needs both (Amendment 2) unless the owner decides otherwise |
 
-Only 1.1a, the ST1 test app and the probe are lost in a stack switch.
+**Stop point 1 is settled (owner, 2026-12-28): Flutter stays**, with two limits for screen readers accepted (PLAN.md Amendment 12, [results](../evals/st1-test-app.md#results-2026-12-28)). The rest of the hand pass in 1.2c no longer holds up tasks that
+wait for 1.2c. If it finds printing wrong, the row above still applies: one other package, two weeks at most.
+
+Only 1.1a, the ST1 test app and the probe would have been lost in a stack switch.
 
 **Checks at the start of each phase:** Microsoft's retirement notice, for an earlier end of the To Do service or a published export file, either of which reopens ADR 0009;
 and progress. **On February 28 and March 31** the owner looks at the target dates and chooses what to cut, if anything.
@@ -144,7 +147,7 @@ Done when: a new clone passes `scripts/check.sh`, and CI offers a test build for
 | 1.2c | ST1 pass by hand with NVDA, Narrator, VoiceOver and TalkBack, by the owner or a helper with written steps; results written into ADR 0001; the owner decides to go on or to switch | 1.1a, 1.2a, 1.2b, 0.4a | M |
 | 1.2d | Throwaway probe of what the free builds allow: keep a dummy secret over a restart, also in the ad-hoc Mac build (RS4); one notification with the window closed (RM9, RM10); one Android alarm with the app closed (RM7); one fixed widget (ST3). Runs beside 1.2c and doesn't hold it up | 1.1a | M |
 
-Done when: stop point 1's rule is met, or the fallback is chosen.
+Done when: 1.2d and the hand pass are done. Stop point 1 is settled (Amendment 12).
 
 #### 1.3 As a user, the app looks as designed, light or dark, at any text size
 *Phase 2 · design-system.md, accessibility.md*

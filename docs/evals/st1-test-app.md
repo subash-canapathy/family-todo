@@ -62,6 +62,8 @@ accessibility interface (MSAA), which has no text cursor; the newer one (UI Auto
 ([flutter_window.cc](https://github.com/flutter/flutter/blob/3.50.4/engine/src/flutter/shell/platform/windows/flutter_window.cc)). Windows and macOS both turn a heading into a plain group
 ([accessibility_bridge.cc](https://github.com/flutter/flutter/blob/3.50.4/engine/src/flutter/shell/platform/common/accessibility_bridge.cc), unchanged on the main branch on this day). Android does get headings.
 
+**Decision (owner, 2026-12-28):** keep Flutter and accept both limits (PLAN.md Amendment 12). A failure of ST1-10 for headings, or of ST1-13 for moving through text, no longer means another editor or stack.
+
 **Not run:** Narrator, VoiceOver, TalkBack, paper, a saved PDF in another app, and Android's print service.
 
 **For the hand pass:** the note's text leaves out list numbers, so "1. Candles" is heard as "Candles". The field "Plain text" under the note is Flutter's own, to compare with.
