@@ -62,13 +62,13 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 
 ### Data model
 - **Op:** `opId` (random 128-bit) · `deviceId` + `seq` · `actor` (memberKey) · `hlc` (hybrid logical clock) · `kind` · `entityId` · `fields{name: value, base}`; `base` is the opId of the value the device saw before editing.
-- **list.json:** header (`format`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11).
+- **list.json:** header (`format`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11; for a note it holds only that it changed, not the text, [ADR 0012](../decisions/0012-limits-note-format-and-speed.md)).
 - **Field register (Amendment 5c):** last writer wins. Winner = highest `(hlc, opId)`, where `hlc` is a UTC millisecond timestamp (see Time); the losing value is discarded, not kept. The join is commutative, associative and idempotent.
 
 ### Per-field conflict policy (requirements 2, 3)
 | Field | Policy |
 |---|---|
-| title, note (whole value), due date, recurrence rule, importance, assignee, list name, theme (colour, icon, background) | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. |
+| title, note (whole value), due date, recurrence rule, importance, assignee, list name, theme (colour, icon, background) | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. A note is its text and formatting together (ADR 0012). |
 | categories (Amendment 10a) | Add-wins set of category IDs on the task. The list holds each category's name and colour as LWW registers. |
 | deleted list | LWW register on the list, written by the owner's devices only: deleted or not, by whom, when (ADR 0008). |
 | names-only copy of the people (Amendment 9) | Written by the owner's devices from the provider's permissions: name, joined or not, "as of" date. For display and assigning only; never read to decide access. |

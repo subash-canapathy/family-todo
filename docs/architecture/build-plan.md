@@ -100,7 +100,7 @@ Documents only, so this can start before the implementation gate. PLAN.md sectio
 | 0.1a | ADR: how older and newer apps share one `list.json`: unknown fields and changes are kept, when an old app goes read-only, what happens to its waiting changes, and an owner with the older app | - | M |
 
 #### 0.2 As a user, I know the limits before I hit them
-*Phase 0 · section 9*
+*Phase 0 · section 9 · issue #75 · [ADR 0012](../decisions/0012-limits-note-format-and-speed.md)*
 
 | Task | What | After | Size |
 |---|---|---|---|

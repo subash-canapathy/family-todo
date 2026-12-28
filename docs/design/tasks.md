@@ -52,7 +52,7 @@ In this order; anything not set shows as a quiet row that adds it.
 | Due date | Today, Tomorrow, Next week, Pick a date, each with its real date beside it |
 | Repeat | Daily, Weekdays, Weekly, Monthly, Yearly, Custom. Custom shows the rule in a sentence with the next date before saving, and weekday buttons are read by full name |
 | Category | Any number of coloured labels (Amendment 10a): pick from those in use, or type a new name and choose one of the eight colours. On a shared list everyone sees them |
-| Note | Bold, italic, underline, numbered list, links. Toolbar appears while editing; Ctrl+B, I, U |
+| Note | Bold, italic, underline, numbered list, links. Toolbar appears while editing; Ctrl+B, I, U. Stored as described in [ADR 0012](../decisions/0012-limits-note-format-and-speed.md) |
 | Footer | Who added it and when; Delete |
 
 - There is no Save button. Changes are kept as they are made; Undo (Ctrl+Z) works while the details are open.
@@ -94,6 +94,8 @@ proposed in sync-design.md; settled with `sync-and-recovery.md`). On a shared li
 | List is read-only (file damaged, or view-only access given in the provider's website) | Tasks open; controls are disabled; a notice says why |
 | Move stopped half way | Task in both lists, marked "Move not finished", with Finish and Undo |
 | Reminders not allowed by the system | The reminder is saved; a line under it says it can't sound yet, with a button to fix it |
+| A title, step or note reaches its limit, or the list is full | Typing or adding stops and a message gives the number; nothing is cut (ADR 0012) |
+| The note has formatting from a newer app | The note is read-only, with "Update the app to edit this note"; the rest of the task works |
 | Assignee has left the list | Shows "Former member"; the task stays assigned until changed |
 
 ## Screen readers
