@@ -51,10 +51,10 @@ echo 'Notification with the window closed:'
 open -n --stdout "$work/notify" --stderr "$work/notify-errors" "$app" --args --probe=notify
 for _ in {1..60}; do grep -q 'close the window now' "$work/notify" 2>/dev/null && break; sleep 0.5; done
 sleep 3
-echo "permission prompt: $(osascript -e 'tell application "System Events" to tell process "NotificationCenter" to get entire contents of windows' 2>&1 || true)"
 osascript -e 'tell application "System Events" to tell process "Family ToDo" to click button 1 of window 1' || echo 'could not press the close button'
 sleep 4
 if pgrep -f "$binary" >/dev/null; then
+  echo "permission prompt: $(osascript -e 'tell application "System Events" to tell process "NotificationCenter" to get entire contents of windows' 2>&1 || true)"
   echo "windows of the app: $(osascript -e 'tell application "System Events" to count windows of process "Family ToDo"' 2>&1 || true)"
 fi
 for _ in {1..80}; do pgrep -f "$binary" >/dev/null || break; sleep 0.5; done
@@ -67,6 +67,8 @@ else
 fi
 if grep -q 'allowed: true, in Notification Center: 1' "$work/notify"; then
   result PASS PR-5 'macOS lists the notification as delivered'
+elif grep -q 'allowed: true, in' "$work/notify"; then
+  result FAIL PR-5 'macOS allowed the notification but does not list it'
 elif grep -Eq 'permission failed|permission asked, allowed: false|notification failed' "$work/notify"; then
   echo 'REFUSED PR-5 delivery: see the answer of macOS above' # an answer for RM10, not a fault of the script
 else

@@ -66,22 +66,28 @@ class Probe extends ChangeNotifier {
   /// Windows and macOS: the app stays alive, without a window, until the notification is out.
   Future<void> notifyWithWindowClosed() async {
     final plugin = FlutterLocalNotificationsPlugin();
-    final ready = await plugin.initialize(
-      settings: const InitializationSettings(
-        macOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestSoundPermission: false,
-          requestBadgePermission: false,
+    final bool? ready;
+    try {
+      ready = await plugin.initialize(
+        settings: const InitializationSettings(
+          macOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestSoundPermission: false,
+            requestBadgePermission: false,
+          ),
+          // Not the IDs of the real app: Windows remembers these on the computer.
+          windows: WindowsInitializationSettings(
+            appName: 'Family ToDo',
+            appUserModelId: 'SubashCanapathy.FamilyToDo.Probe',
+            guid: '6f0c2f0e-5b0e-4a55-9d0c-3d2b7f6a1c79',
+          ),
         ),
-        // Not the IDs of the real app: Windows remembers these on the computer.
-        windows: WindowsInitializationSettings(
-          appName: 'Family ToDo',
-          appUserModelId: 'SubashCanapathy.FamilyToDo.Probe',
-          guid: '6f0c2f0e-5b0e-4a55-9d0c-3d2b7f6a1c79',
-        ),
-      ),
-    );
+      );
+    } on Object catch (error) {
+      return _log('notifications could not start: $error');
+    }
     _log('notifications ready: $ready');
+    if (ready != true) return;
 
     var closed = false;
     final listener = AppLifecycleListener(
@@ -132,7 +138,7 @@ class Probe extends ChangeNotifier {
           'allowed: ${options?.isEnabled}, in Notification Center: ${shown.length}',
         );
       }
-    } on Exception catch (error) {
+    } on Object catch (error) {
       _log('notification failed: $error');
     }
     listener.dispose();

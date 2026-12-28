@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/probe.yml
       - scripts/probe/**
+      - scripts/release/install-flutter.sh
+      - lib/main.dart
       - lib/probe/**
       - android/**
       - macos/**

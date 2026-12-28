@@ -37,6 +37,15 @@ void main() {
     expect(find.textContaining('made-up-'), findsNWidgets(2));
   });
 
+  testWidgets('without notifications it stops before the window is closed', (
+    tester,
+  ) async {
+    await open(tester); // the app has no settings for notifications on Linux
+    await press(tester, 'Notify in 20 seconds');
+    expect(find.textContaining('could not start'), findsOneWidget);
+    expect(find.textContaining('close the window now'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('a Mac tries both keychains', (tester) async {
     await open(tester);
     await press(tester, 'Save a made-up secret');
