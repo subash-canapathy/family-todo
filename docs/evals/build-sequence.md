@@ -2,7 +2,7 @@
 
 - Issue #70. Done on 2026-12-28, before any app code, on [build-plan.md](../architecture/build-plan.md).
 - Verdict: **the first draft was not ready; the version in the repository is, with the risks listed at the end.** The two reviews were of the first draft.
-  Their fixes were checked with the script, not by a second review.
+  Their fixes were checked with the script and by one more review for contradictions, not by repeating both.
 
 ## How it was checked
 
@@ -37,9 +37,9 @@
 | Tasks (stories) | 102 (49) | 121 (54) |
 | Total size, S = 1, M = 2, L = 3 | 215 | 244 |
 | Longest chain | 39 | 43 |
-| Time needed with 1, 2, 3, 4 stories at once, in the same units | 215, 112, 80, 68 | 244, 126, 90, 77 |
+| Time needed with 1, 2, 3, 4 stories at once, in the same units | 215, 112, 80, 68 | 244, 126, 90, 76 |
 
-- **Three at a time is the right number.** A second story at once nearly halves the time and a third takes off another 29%. A fourth takes off 14% more, and more
+- **Three at a time is the right number.** A second story at once nearly halves the time and a third takes off another 29%. A fourth takes off 16% more, and more
   changes would meet in the same files.
 - **The longest chain** runs through ST1, the change format, the sync cycle, moves, reminders on Android, the trial and the last checks. A delay there moves the release;
   most other tasks have room.

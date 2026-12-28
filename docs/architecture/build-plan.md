@@ -21,7 +21,7 @@
 | 1 Prove the stack | Rich text, printing and screen readers work in Flutter, or we switch stack | Test app | end of January |
 | 2 First usable app | One list, tasks, notes and dates, syncing between two windows on one computer | Mock data only | end of February |
 | 3 Daily use | Lists, My Day, search and settings on mock data, without reminders yet; real OneDrive and Google Drive tested | Mock data only | April 6 |
-| 4 Family and real drives | Reminders and sharing; lists kept in real drives | Real accounts, test lists | May 11 |
+| 4 Family and real drives | Reminders and sharing; lists kept in real drives | Mock data; real accounts in tests only | May 11 |
 | 5 Import and trial | Import from To Do, widget, family trial on real lists | Real lists | June 1 |
 | 6 Release | Manual checks passed, version 1.0 published | Everyone | June 8, 2027 |
 
@@ -32,7 +32,7 @@ They need about six merged pull requests a week with three stories at a time. Th
 
 | | Question | Goes on when | Otherwise |
 |---|---|---|---|
-| 1, after 1.2c | Is Flutter good enough (ST1)? | All note formatting works by keyboard and is announced; rows, headings and regions are exposed to each screen reader; printing and PDF are right on Windows and macOS | Try one other package for the part that failed, two weeks at most. Then ADR 0001's fallback: epics 2 to 11 in TypeScript. Weak Android printing is not a reason to switch, as lists.md already allows it to be left out |
+| 1, after 1.2c | Is Flutter good enough (ST1)? | All note formatting works by keyboard and is announced; rows, headings and regions are exposed to each screen reader; printing and PDF are right on Windows and macOS | Editor or printing: try one other package, two weeks at most. Rows, headings or regions: no fix inside Flutter. Then ADR 0001's fallback: all app code from 1.3 on is built in TypeScript. Weak Android printing is not a reason to switch, as lists.md already allows it to be left out |
 | 2, after 12.2c, and 12.4 for Android | Do the real drives behave as ADR 0002 assumes? | Every row of 0.3a passes | The row's fallback goes in before 12.5. If only one provider fails, work goes on with the other, but version 1.0 needs both (Amendment 2) unless the owner decides otherwise |
 
 Only 1.1a, the ST1 test app and the probe are lost in a stack switch.
@@ -45,31 +45,32 @@ and progress. **On February 28 and March 31** the owner looks at the target date
 ```mermaid
 flowchart TD
   E0[E0 Settle open decisions] --> G{{Owner approves implementation}}
-  G --> E1[E1 Foundation, ST1]
-  H1[H1 Release packages] --> E1
+  G --> E1[E1 Foundation: project and ST1, 1.1 and 1.2]
+  H1[H1 Release packages] --> E1b
   E1 --> S1{{Stop 1: Flutter passes ST1}}
+  S1 --> E1b[E1 Look and test builds, 1.3 and 1.4]
   S1 --> E2[E2 Data and sync engine]
   H2[H2 Mock-data tests] --> E2
-  E2 --> E3[E3 Shell and tasks]
+  E1b & E2 --> E3[E3 Shell and tasks]
   E3 --> E4[E4 Lists] & E5[E5 Smart views] & E6[E6 Search, settings] & E9[E9 Status, recovery]
   E3 --> E7[E7 Reminders] & E8[E8 Sharing]
-  S1 --> A[Owner sets up accounts, 12.1] --> D[Drive tests, 12.2] --> S2{{Stop 2: real drives pass}}
+  E1 --> A[Owner sets up accounts, 12.1] --> D[Drive tests, 12.2] --> S2{{Stop 2: real drives pass}}
   E2 & S2 --> E12[E12 Real drives in the app]
-  E3 --> E10[E10 First run, accounts, import]
-  A --> E10
-  E7 --> E11[E11 Android widget]
-  E7 & E8 & E9 & E10 & E11 & E12 --> E13[E13 Trial and release]
+  A & E7 & E8 & E9 --> E10[E10 First run, accounts, import]
+  E12 --> E10
+  E7 & E10 --> E11[E11 Android widget]
+  E4 & E5 & E6 & E11 & E12 --> E13[E13 Trial and release]
 ```
 
 **At most three stories at a time**, in different parts of the code, because the owner merges every pull request and stacked ones have been lost before.
-The usual three: engine and drives (E2, E12), screens (E3 to E6, E8, E9), and system features (E7, E11, packaging).
+The usual three: engine and drives (E2, E12), screens (E3 to E6, E8 to E10), and system features (E7, E11, packaging).
 
 ---
 
 ## Harness work the app depends on
 
 #### H1 Release packages for Windows and Android
-*Phase 0 · ADR 0003 Phase 1 · RS4 · thread "Build Windows and Android release packages"*
+*Phase 0 · ADR 0003 Phase 1 · RS4 · issue #71*
 
 | Task | What | After | Size |
 |---|---|---|---|
@@ -116,7 +117,7 @@ Documents only, so this can start before the implementation gate. PLAN.md sectio
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 0.4a | Set ADRs 0001-0004 from "proposed" to accepted, with the changes from Amendments 6-8, and write the stop point 1 rule below into ADR 0001. Record answers to questions 1, 2 and 4-7 in reminders-design.md, the oldest system versions, and who can test with a screen reader | - | S |
+| 0.4a | Set ADRs 0001-0004 from "proposed" to accepted, with the changes from Amendments 6-8, and replace "accept only after the spikes" in 0001 and 0003 with stop point 1 above and the checks before release. Record answers to questions 1, 2 and 4-7 in reminders-design.md, the oldest system versions, and whether a screen-reader user can test (yes or no, no names) | - | S |
 
 ---
 
@@ -277,7 +278,7 @@ Done when: a task added in one window appears in the other on the same computer,
 | Task | What | After | Size |
 |---|---|---|---|
 | 3.5a | All shortcuts, moving between parts, arrow keys, macOS menu bar | 3.3, 4.1a, 5.1a, 6.1b, 6.2a, 9.1a | M |
-| 3.5b | First pass by hand of accessibility.md's tasks 2 to 7, 9 and 10, without the reminder and sharing parts, with each screen reader and by keyboard alone | 3.5a, 3.4b | M |
+| 3.5b | First pass by hand of accessibility.md's tasks 2 to 4, 6, 7, 9 and 10, with each screen reader and by keyboard alone | 3.5a, 3.4b | M |
 
 ---
 
@@ -484,7 +485,7 @@ All on the mock drive with several users first.
 |---|---|---|---|
 | 10.4a | The import itself: run, pause, continue, cancel, no doubles | 10.3b, 2.6b, 2.4c, 7.1a | M |
 | 10.4b | Choosing lists, progress, report with Invite people, and its place in the first run and Settings | 10.4a, 10.1a, 4.1a, 8.1a | M |
-| 10.4c | Run on a real To Do account into a real drive | 10.4b, 12.5a | S |
+| 10.4c | Run on a real To Do account into a real drive | 10.4b, 12.6a | S |
 
 ---
 
@@ -572,7 +573,7 @@ The release gate of Amendments 7 and 8. 12.1 and 12.2 need no screens, so they r
 | Task | What | After | Size |
 |---|---|---|---|
 | 13.2a | Short guide to installing and updating on each system | 1.4b, 6.2b | S |
-| 13.2b | First trial week: import, own lists and reminders | 13.2a, 13.1, 12.5c, 12.5d, 10.4, 10.1b, 7.1, 7.5, E3, E4, E5, E6, 9.1, 9.2, 9.3 | M |
+| 13.2b | First trial week: import, own lists and reminders | 13.2a, 12.6a, 13.1, 12.5c, 12.5d, 10.4, 10.1b, 7.1, 7.5, E3, E4, E5, E6, 9.1, 9.2, 9.3 | M |
 | 13.2c | Second trial week: shared lists, widget, two accounts; problems fixed as they are found | 13.2b, 12.6, 8.4, 11.1a, 10.2 | M |
 
 #### 13.3 As a user, version 1.0 is ready for everyone
