@@ -15,7 +15,8 @@ Please do not open a public issue. Use GitHub's private vulnerability reporting
   the bypass to push a real secret.
 - If a secret does reach GitHub, treat it as leaked: revoke and rotate it first, then remove it.
   Deleting the commit does not un-leak it.
-- CI secrets (e.g. `CLAUDE_CODE_OAUTH_TOKEN`) live only in repository secrets. Workflows never
+- CI secrets (e.g. `CLAUDE_CODE_OAUTH_TOKEN`) live only in repository secrets. The Android signing key lives only
+  in the `release` environment, which `v*` tags can use after the owner approves. Workflows never
   echo them and fork PRs do not receive them.
 - How the apps hold Microsoft/Google OAuth client credentials is an architecture decision (ADR).
   Whatever it decides, no client secret is committed.

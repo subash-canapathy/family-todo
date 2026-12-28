@@ -57,6 +57,7 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
+| Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip and signed Android APK; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
 | Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
@@ -82,7 +83,8 @@ gate order; only the owner can flip a gate to `approved`; and which paths may ch
 1. Add repo secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), or switch workflows to `ANTHROPIC_API_KEY`.
 2. Install the Claude GitHub App on the repo: https://github.com/apps/claude
 3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro). It requires the `check`, `harness`, `gates`, `codeql` and `pr-title` checks and turns on secret scanning, push protection, Dependabot alerts and security updates, and private vulnerability reporting. CodeQL and secret scanning are free on public repos; a private repo needs GitHub Advanced Security, or drop `codeql` from the required checks.
-4. Add committers as collaborators with Write access.
+4. Before the first release, run `scripts/release/setup-release.sh` on your own computer and back up the Android signing key it creates.
+5. Add committers as collaborators with Write access.
 
 ## A8. For committers
 ```

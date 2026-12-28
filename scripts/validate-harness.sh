@@ -38,5 +38,6 @@ unpinned_actions "$tmp" >/dev/null && { echo "pin check accepted an unpinned act
 rm -f "$tmp"
 scripts/test-gates.sh >/dev/null || { scripts/test-gates.sh; fail=1; }
 scripts/test-hooks.sh >/dev/null || { scripts/test-hooks.sh; fail=1; }
+scripts/test-release.sh >/dev/null || { scripts/test-release.sh; fail=1; }
 [[ $fail -eq 0 ]] && echo "harness OK"
 exit $fail

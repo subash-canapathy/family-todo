@@ -48,6 +48,7 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 ## Commands
 - `scripts/init.sh` / `scripts/init.ps1`: one-time setup after cloning.
 - `scripts/check.sh`: everything CI runs (harness validation, gate checks, then app checks once an app exists).
+- Releases: `package.yml` builds the Windows zip and Android APK, `release.yml` turns a `v*` tag into a draft release. Runbook: `docs/architecture/release-pipeline.md`.
 
 ## Architecture
 Not chosen yet. Filled in from accepted ADRs after the architecture gate. See PLAN.md Part A for how the harness works.
