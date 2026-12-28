@@ -1,6 +1,6 @@
 # 0010. Language, dates and times in the first release
 
-- Status: proposed (the owner has decided one part: English only, 2026-12-28)
+- Status: accepted (owner, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 1, 4, 9
 
@@ -9,10 +9,10 @@ Section 4 asks for language, date and time preferences and leaves the amount of 
 
 ## Options considered
 1. English app, English formats. Simplest, but "12/1" reads as two different days depending on the reader.
-2. English app, with dates, times and week start from the system. **Proposed.**
+2. English app, with dates, times and week start from the system. **Chosen.**
 3. Several languages from the start. Every text, screen and date phrase needs translating and testing before the first release.
 
-## Decision (proposed)
+## Decision
 - The app's own text is English. All of it is kept in one place, so a language can be added without touching screens.
 - Dates, 12 or 24 hours and the first day of the week follow the system. Settings can override the time format and the week start.
 - Dates are written with the month's name ("Thu, Dec 31"), never as numbers alone.

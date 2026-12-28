@@ -1,6 +1,6 @@
 # 0007. Sharing roles
 
-- Status: proposed (the owner has decided two parts on 2026-12-28: names saved in the list, and everyone invited can edit)
+- Status: accepted (owner, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 5, 9; Amendments 2, 5d, 9; synchronization acceptance requirement 9
 
@@ -9,11 +9,11 @@ Section 9 leaves sharing roles open. The provider's file permissions are the onl
 provider enforces. Section 5 lists viewer/editor variants, owner transfer and finer permissions as optional, not parity.
 
 ## Options considered
-1. Owner and members, where every member can edit. Matches To Do and what a family needs. **Proposed.**
+1. Owner and members, where every member can edit. Matches To Do and what a family needs. **Chosen.**
 2. Add "can view" to the invite window. Both providers offer it, but it adds a choice to every invitation.
 3. Finer rights, such as "can add but not delete". The provider can't enforce them on one file, so the app would only pretend to.
 
-## Decision (proposed)
+## Decision
 
 | | Owner | Member |
 |---|---|---|
