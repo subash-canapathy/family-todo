@@ -50,8 +50,8 @@ So sorting never moves things for the rest of the family. The Edit list window s
 
 ## Deleting a list
 
-The question always appears, whatever the setting: "Delete New Year dinner? Its 7 tasks go too." For a shared list it adds "Daniel and Priya will lose
-it as well." The button says "Delete list". A message with Undo follows, and the list can be restored for a time. How
+The question always appears, whatever the setting: "Delete New Year dinner? Its 7 tasks go too." For a shared list it adds "It disappears from Daniel's
+and Priya's apps too." The button says "Delete list". A message with Undo follows, and the list can be restored for a time. How
 long, and how a whole list comes back, is settled with `sync-and-recovery.md`. To Do deletes for good; our spec asks for recovery (section 7).
 
 ## States

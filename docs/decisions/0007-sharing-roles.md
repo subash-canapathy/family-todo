@@ -27,9 +27,18 @@ provider enforces. Section 5 lists viewer/editor variants, owner transfer and fi
   app itself never offers that choice.
 - If a member can re-share the file in the provider's website, those people appear in People like anyone else, and the owner can remove them. Where the provider
   lets the app switch re-sharing off, it does.
-- The app stores no roles. It reads them from the provider each time People opens and at each sync.
+- The app stores no roles. The owner's app reads them from the provider each time People opens and at each sync.
+- **What members can see needs the owner's OK.** Graph [1] and Drive [2] give the full permission list only to the owner, or on Drive to people who can
+  share, so a member's app can't read who else is in the list. Proposed: the owner's app writes a names-only copy (name, email, joined or not, "as of" date) into the
+  list file. It is for display and assigning only; it is never read to decide access, so the provider stays the one access list (Amendment 2).
+  If the owner says no, members see the owner, themselves and people who have made changes.
+- "Joined" and "left" come from a note that the member's app writes to its own inbox. They too are display only.
 
 ## Consequences and tests that prove it
 - One less question when inviting. Any member can delete any task, so recovery (ADR 0008) matters more.
-- Tests: a member's app offers no owner action, and the mock drive refuses one if tried; view-only access gives a read-only list; people added or
+- Tests: editing the names-only copy by hand changes nobody's access; a member's app offers no owner action, and the mock drive refuses one if tried; view-only access gives a read-only list; people added or
   removed in the provider's website show up after the next sync.
+
+## Sources
+- [1] https://learn.microsoft.com/en-us/graph/api/driveitem-list-permissions
+- [2] https://developers.google.com/workspace/drive/api/reference/rest/v3/files
