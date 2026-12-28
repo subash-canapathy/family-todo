@@ -7,7 +7,7 @@ Approving it does not approve implementation.
 ## Inputs
 
 1. **PLAN.md Part B**: what the app must do. Every design doc traces its screens and flows to Part B sections.
-2. **ADRs 0001-0004** (the architecture gate's record; each still shows `Status: proposed` until the owner updates it): Flutter on macOS, Windows and Android; owner-drive sync with last-writer-wins by UTC
+2. **ADRs 0001-0004** (the architecture gate's record; accepted on 2026-12-28, 0003 for its Phase 1): Flutter on macOS, Windows and Android; owner-drive sync with last-writer-wins by UTC
    timestamp; GitHub Release distribution; reminders with a tray/menu-bar background part and a first-run
    permissions screen.
 3. **Microsoft To Do reference walkthrough** ([reference-walkthrough.md](reference-walkthrough.md)): what the
@@ -56,8 +56,8 @@ system, light and dark, are in [`/design`](../../design/README.md) (issue #45).
 ## Sign-off
 
 The owner approved the gate on 2026-12-28. Each doc ends with the questions that were open; approval accepted the proposed answer wherever the
-owner didn't choose another, and with it ADRs 0005 to 0010. Two questions still need the owner's own knowledge: whether they know someone who could test with a screen
-reader, and which system versions the family uses.
+owner didn't choose another, and with it ADRs 0005 to 0010. The last two were answered the same day: no daily
+screen-reader user is available to test, and the oldest systems are Windows 11, macOS 26 and Android 10 ([accessibility.md](accessibility.md)).
 
 ## Open questions for the owner
 

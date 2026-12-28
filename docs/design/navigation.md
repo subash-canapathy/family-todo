@@ -64,8 +64,8 @@ details to list to Lists, then leaves the app. In the wider layouts it closes th
 | Menu | Open Family ToDo, Sync now, Quit | Same |
 | Quit | Stops reminders and sync; the menu item reads "Quit (reminders stop)" | Same |
 
-The menu follows ADR 0004's "Open, Sync now, Quit". Whether the macOS Dock icon hides while the window is closed is
-still an owner question there (question 5). Android has no equivalent; its My Day home-screen widget needs its own design in `smart-views.md`.
+The menu follows ADR 0004's "Open, Sync now, Quit". The macOS Dock icon hides while the window is closed
+(owner, 2026-12-28). Android has no equivalent; its My Day home-screen widget needs its own design in `smart-views.md`.
 
 ## Accounts
 

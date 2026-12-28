@@ -1,11 +1,11 @@
 # 0002. Serverless sync mechanism
 
-- Status: proposed (owner may accept before the real-provider spikes run; they become a release gate, PLAN.md Amendment 7)
+- Status: accepted (owner, 2026-12-28, before the real-drive tests SY1-SY8; they run in March 2027 and stay a release gate, PLAN.md Amendments 7 and 11)
 - Gate: architecture
-- Spec references: PLAN.md Part B synchronization acceptance requirements 1-12; sections 3, 5, 7, 9; Amendments 1-5, 7
+- Spec references: PLAN.md Part B synchronization acceptance requirements 1-12; sections 3, 5, 7, 9; Amendments 1-7, 9, 11
 
 ## Context
-Family ToDo has no server, and a shared list's only source of truth is its owner's drive (CLAUDE.md, Part B section 5). Provider permissions are the only access control (Amendment 2). Both OneDrive and Google Drive ship in the first release. The sync engine is pure Dart over SQLite (ADR 0001, proposed).
+Family ToDo has no server, and a shared list's only source of truth is its owner's drive (CLAUDE.md, Part B section 5). Provider permissions are the only access control (Amendment 2). Both OneDrive and Google Drive ship in the first release. The sync engine is pure Dart over SQLite (ADR 0001).
 
 Provider facts that shape the decision (details and URLs in [sync-design.md](../architecture/sync-design.md)):
 - Graph documents `if-match` / 412 on upload sessions and PATCH, but not on simple `PUT /content`.
@@ -21,7 +21,7 @@ Provider facts that shape the decision (details and URLs in [sync-design.md](../
 4. **(D) Owner-created files only.** A domain-specific CRDT state file per list, joined by any authorized device, plus per-member inboxes that act as retained sources and give attribution the provider enforces.
 
 ## Decision
-Proposed: **(D)**.
+**(D)**.
 - **Files.** Each list folder in the owner's drive holds `list.json` (canonical CRDT state) and one `inbox-<memberKey>.json` per member (writable only by that member). Attachments are deferred past the first release (Amendment 5e). The owner's devices create all of them. Member lists come from provider permissions; inboxes grant nothing.
 - **Ops.** Every change is an op with a random `opId`, `(deviceId, seq)`, a hybrid logical clock (HLC) and per-field `base`.
 - **Conflict policy.**
@@ -47,9 +47,36 @@ Proposed: **(D)**.
   - `OneDriveStore` and `GoogleDriveStore`: written once the provider spikes pass. They must pass the same contract tests as the mock, so anything the mock allows and a real provider refuses shows up as a failing contract test.
 - **Mock data is never a source of truth for a real list.** The mock backend is a development and test tool; a release build only offers the real backends.
 
-Spikes SY1-SY8 (issues #8 and #9) must pass before the first release and before a real backend is used for shared lists (PLAN.md Amendment 7), in particular SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement). The owner may accept this ADR before they run. The plan for running them is in [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).
+Spikes SY1-SY8 (issues #8 and #9) must pass before the first release and before a real backend is used for shared lists (PLAN.md Amendment 7). They run in March 2027, March 29 at the latest (Amendment 11), and are stop point 2 in the [build plan](../architecture/build-plan.md). The ones that matter most are SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement). The plan for running them is in [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).
 
 If SY4 fails, OneDrive members get write access to the list folder, and attribution falls back to the owner audit using `lastModifiedBy`. Reminders fire at the device's current local time (Amendment 5b). Recurrence semantics, other date/time rules and retention periods are separate section 9 ADRs. This ADR fixes only the sync guarantees they rely on.
+
+### If a drive test fails
+Added for build plan task 0.3a. A row passes only if everything in "Passes when" is true; the pass column in sync-design.md is a summary of it. A fallback goes in without asking again: its engine and drive parts
+before 12.5, its screens before 12.6a is done. Where the table says **owner decides**, no fallback keeps the promises of this ADR, or it costs users something, so a new ADR is needed first.
+"Tasks" are those in the [build plan](../architecture/build-plan.md) that change if the test fails.
+
+| Test | Passes when | If it fails | Tasks |
+|---|---|---|---|
+| SY1 OneDrive refuses outdated writes | The way we write (upload session) answers 412 to all 100 outdated writes and changes nothing. That includes 20 where the file changes after the session was opened and before its last part. Simple `PUT` is only recorded | Only simple `PUT` works: use that. Neither works: `OneDriveStore` reports that it has no conditional writes, and OneDrive is handled like Google Drive, by reading back and sending again | 2.2c, 2.4a, 12.5a |
+| SY2 Google Drive shows overwrites | In 1,000 rounds with two writers, every overwritten change is noticed from `version`, `headRevisionId` or reading back, at the latest by the check 10 minutes after the write. An `If-Match` that happens to work is recorded, not relied on | Version numbers unreliable: ignore them and compare the changes inside the file. Reading back sometimes gives old content: a change counts as saved only after two reads, at least a minute apart, contain it | 2.2c, 2.4a, 12.5b |
+| SY3 Google's file window | On Windows, macOS and Android one visit gives the app `list.json` and the member's inbox, both can then be read and written, and a pick made on one device also counts on the person's others. Whether a folder pick shows its files, and who owns a file a member makes, is only recorded: the design uses neither | Several files can't be picked at once: two visits, one after the other, in the same Join. A pick counts on one device only: pick once per device. Both are more than the one step in section 5, which the owner accepts with this table. Android can't pick at all: **owner decides**, because someone with only a phone couldn't join. The inbox or `list.json` can't be picked: **owner decides**, because without the inbox the owner's app can't heal a lost change | 2.2c, 8.1b, 12.3b, 12.4a, 12.5b, 12.6a |
+| SY4 OneDrive rights for each file | With the folder shared to read and two files to write, the member can write `list.json` and their own inbox, and can't write another inbox or add a file. The link from the invitation opens the list. The ID in the permission is the same before and after the person accepts, and equals the one their app sees. All with `Files.ReadWrite` alone, on an account new to the app ([ADR 0013](0013-permissions-and-google-testing-status.md)) | See the steps below the table. People can't be invited to write at all: **owner decides** | 2.2c, 2.6b, 2.7a, 2.7b, 8.1a, 8.1b, 8.1c, 10.1a, 12.3a, 12.5a, 12.6a |
+| SY5 Removal takes effect | After removal in the app and on the provider's website, the member's writes are refused within 5 minutes, and still are 24 hours later | Up to an hour: the app says how long it can take, and shows "Removing" until the time measured has passed. Longer, or never: the owner's app moves the list to new files and invites the others again. It keeps taking in their changes from the old inboxes until each has joined the new files, but none from the removed person | 2.2c, 2.7d, 8.1b, 8.3a, 12.5d, 12.6a |
+| SY6 Noticing changes | A change shows within one polling interval, on the member's side too. 24 hours of polling as designed bring no "slow down" answer (429, 503), and on Google stay under a tenth of the per-minute limit | No version on someone else's file: read the whole file and compare its checksum. Change feed misses picked or shared files: ask for each list by itself. Told to slow down: 60 seconds for the open list, 10 minutes otherwise | 2.2c, 2.4a, 7.3c, 12.5a, 12.5b |
+| SY7 Cut-off writes | After 100 cuts at different points, the file is always the complete old or the complete new one | Change the way of writing and repeat the test: on Google the upload in parts, on OneDrive simple `PUT` if SY1 allows it. Still partial files: the checksum finds them, and the device whose own write was cut may write its complete copy again. That is the one exception to "only an owner device repairs"; if that device is gone, the owner's app repairs as after any damage | 2.2c, 2.4b, 2.7c, 9.1b, 12.5a, 12.5b |
+| SY8 Back from Google's trash | `list.json` has the same ID, and the member can read and write it without picking again | Members pick the list again, once; the message says why. The app never puts the file of a live list in the trash, so this happens only after someone deletes it in Drive | 2.2c, 2.7c, 9.1b, 12.5b |
+
+**If SY4 fails**, each part has its own answer:
+- *Rights on single files don't work inside a shared folder:* share the two files without the folder. The member list is then read from the permissions on `list.json`, as on Google, and the invitation
+  text carries the drive and file IDs, so one link is enough.
+- *That fails too:* write access to the list folder, and attribution from `lastModifiedBy`, as said above. Members could then also write the owner's inbox, which proves that a deletion came from the owner. So in this case
+  the owner's inbox for the list stays outside the shared folder, where only the owner can write.
+- *`Files.ReadWrite` is too small for members:* `Files.ReadWrite.All`, asked at the first Join.
+- *The IDs differ:* add `User.Read` at sign-in and compare again. Still different: the owner's app makes up the `memberKey`, stores it with the permission's ID, and puts it in the invitation text.
+- *The link doesn't open the list:* the invitation text carries the drive and file IDs.
+
+`MockDriveStore` gets one switch for each failure above (2.2c), and the full simulation runs with each on (2.7e). What only a real sign-in or file window can show is tried in 12.3 to 12.6. If a fallback fails too, the **owner decides**.
 
 ## Consequences and tests that prove it
 - Requirements 1-12 are covered by a pure-Dart simulation suite against a simulated drive with GraphLike (If-Match) and DriveLike (no precondition, forced lost overwrites) modes, with fault injection and per-device clock and timezone skew. Invariant after every run: all replicas == `list.json` == reduce(accepted ops). A nightly provider suite runs on real OneDrive and Google Drive test accounts across Windows, macOS and Android. The mapping is in the test-plan table in sync-design.md.
