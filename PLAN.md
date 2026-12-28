@@ -58,6 +58,7 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates`, `mock-tests` |
 | Mock-data tests | `docs/evals/mock-data/`, `scripts/test-mock-data.sh` | Made-up household and scenarios; CI job `mock-tests` checks them and, once the app exists, runs its tests on them |
+| Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip and signed Android APK; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
 | Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
@@ -84,7 +85,8 @@ gate order; only the owner can flip a gate to `approved`; and which paths may ch
 1. Add repo secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), or switch workflows to `ANTHROPIC_API_KEY`.
 2. Install the Claude GitHub App on the repo: https://github.com/apps/claude
 3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro). It requires the `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests` checks and turns on secret scanning, push protection, Dependabot alerts and security updates, and private vulnerability reporting. CodeQL and secret scanning are free on public repos; a private repo needs GitHub Advanced Security, or drop `codeql` from the required checks.
-4. Add committers as collaborators with Write access.
+4. Before the first release, run `scripts/release/setup-release.sh` on your own computer and back up the Android signing key it creates.
+5. Add committers as collaborators with Write access.
 
 ## A8. For committers
 ```
@@ -118,6 +120,8 @@ claude                   # then /gate-work <issue#>
 > **Amendment 9 (Subash, 2026-12-28; wording drafted from the owner's answer, to be confirmed in PR review):** clarifies Amendment 2. The owner's app may save a names-only copy of who is in a shared list into the list file, so that members can see and assign each other. It is for display and assigning only and never decides access: the drive's own permissions stay the only access list.
 >
 > **Amendment 10 (Subash, 2026-12-28; wording drafted from the owner's answers, to be confirmed in PR review):** (a) Tasks can carry colour categories. They are the app's own labels with no link to Outlook, so section 8 still holds. (b) Everyone invited to a shared list can edit it; the app offers no view-only choice. (c) Of the shared-list notifications in section 5, only "a task was assigned to you" is on from the start; the others can be turned on in Settings. (d) The first release sends no usage data and no crash reports by itself. (e) The first release is in English, with dates and times in the device's format.
+>
+> **Amendment 11 (Subash, 2026-12-28; wording drafted from the owner's answer, to be confirmed in PR review):** (a) The owner approved the implementation gate with the build plan in `docs/architecture/build-plan.md`. (b) The real OneDrive and Google Drive tests and the account setup they need move forward from just before the release to March 2027 (March 29 at the latest). They stay a release gate, as Amendment 7 says. (c) The two stop points in the build plan apply: Flutter must pass ST1 before other app work starts, and the drive tests must pass before a real drive holds a real list.
 
 ### Problem and approach
 
@@ -315,4 +319,4 @@ Every item below is a GitHub issue worked through the harness (Part A2). Labels:
 3. **Functionality gate:** owner reviews Part B; amendments land as PRs; owner flips the gate.
 4. **Architecture gate:** stack and packaging comparison (macOS, Windows, Android), OAuth scopes, owner-hosted sharing on OneDrive and Google Drive, sync mechanism against the synchronization acceptance requirements, reminders while closed, distribution and signing, operating cost. High-risk provider assumptions validated with spikes; the real OneDrive/Drive storage spikes may run after this gate but before the first release (Amendment 7). Decisions as ADRs.
 5. **Design gate:** workflows, screens, accessibility target, platform interactions, conflict/recovery UX.
-6. **Implementation gate:** CI wired to the chosen stack, release pipelines per platform, then features in increments with tests and cross-device/provider acceptance scenarios.
+6. **Implementation gate:** CI wired to the chosen stack, release pipelines per platform, then features in increments with tests and cross-device/provider acceptance scenarios. Epics, stories, tasks and their order are in [`docs/architecture/build-plan.md`](docs/architecture/build-plan.md).

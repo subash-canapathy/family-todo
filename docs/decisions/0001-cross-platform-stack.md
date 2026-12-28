@@ -1,6 +1,6 @@
 # 0001. Cross-platform stack
 
-- Status: proposed (owner chose Flutter as the lead stack, 2026-12-07; ST1 and ST3 become automated functional tests during implementation, ST1 first, and ST4 is replaced by RS4: PLAN.md Amendment 8)
+- Status: accepted (owner, 2026-12-28, with the implementation gate; Flutter stays only if it passes ST1, stop point 1 in the [build plan](../architecture/build-plan.md)) (owner chose Flutter as the lead stack, 2026-12-07; ST1 and ST3 become automated functional tests during implementation, ST1 first, and ST4 is replaced by RS4: PLAN.md Amendment 8)
 - Gate: architecture
 - Spec references: PLAN.md Part B sections 4, 5, 6, 7, 9; synchronization acceptance requirements 1-12; Amendments 1-4
 
@@ -22,7 +22,7 @@ Facts that hold for every option (details and URLs in [stack-comparison.md](../a
 5. **Go**: Wails v3 is in beta with experimental Android support; Go Mobile is experimental; Fyne's accessibility API is new and it has no rich-text editor.
 
 ## Decision
-Proposed: **Option 1, Flutter**, for macOS, Windows and Android.
+**Option 1, Flutter**, for macOS, Windows and Android.
 - One Dart codebase for the UI, the sync engine (pure Dart, no Flutter imports) and storage. Local store: SQLite through one driver on all three OSes.
 - Kotlin only for the Android widget (reads a My Day snapshot the app writes), Google `AuthorizationClient` sign-in and Picker, and Microsoft sign-in on Android if spike ST2 prefers MSAL Android. Each sits behind a narrow message-channel interface.
 - Desktop sign-in: system browser + loopback PKCE for Microsoft (`consumers` or `common`) and Google; desktop Picker via the browser URL flow.
@@ -31,14 +31,15 @@ Proposed: **Option 1, Flutter**, for macOS, Windows and Android.
 - Distribution: MSIX (Store or signed download), notarized macOS app (Mac App Store per owner answer), Google Play. Builds and tests run on GitHub Actions.
 - **Fallback:** Option 3 (Electron + Capacitor, TS core) if spike ST1 fails. ADR 0002 and its test plan carry over with TS in place of Dart.
 
-This ADR can be accepted only after spikes ST1-ST4 pass and the owner answers the questions in stack-comparison.md. *Amendment 7 (2026-12-18): ST2's real-account legs (Microsoft and Google sign-in with two accounts, the Picker) move with the storage spikes to the release gate; see [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).* No package manifest or app code is added before the implementation gate.
+*Accepted on 2026-12-28 before the spikes ran (Amendments 8 and 11). ST1 decides whether Flutter stays, by the rule for stop point 1 in the build plan; the other spikes are tests during the build and before release.* *Amendment 7 (2026-12-18): ST2's real-account legs (Microsoft and Google sign-in with two accounts, the Picker) move with the storage spikes to the release gate; see [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).* No package manifest or app code is added before the implementation gate.
 
 ## Consequences and tests that prove it
 - The sync engine exists once. Its simulation suite (ADR 0002, requirements 1-12) runs as plain Dart tests on Linux CI; nightly provider tests run the same engine on Windows, macOS and Android.
 - Two languages: Dart plus a small Kotlin layer, with Android instrumented tests on CI for the widget and the `AuthorizationClient` channel.
 - Rich text, printing/PDF, secure storage, notifications, SQLite and time zones depend on community packages, each wrapped behind an interface and pinned; ST1 and ST2 must pass first.
 - Desktop controls are drawn by Flutter, not native. The native menu bar exists only on macOS; Windows uses in-app menus. Keyboard shortcuts (PLAN.md section 6) are tested per OS.
-- Accessibility: the design gate defines the screen-reader matrix (NVDA/Narrator, VoiceOver, TalkBack); ST1 sets the minimum bar.
+- **Oldest supported systems (owner, 2026-12-28):** Windows 11, macOS 26 and Android 10 (API 29). Older ones are not supported or tested. The project setup sets the macOS and Android minimums in the build. The Windows zip has no installer to check the version, so Windows 10 is unsupported but not blocked.
+- Accessibility: the design gate defines the screen-reader matrix (NVDA/Narrator, VoiceOver, TalkBack); ST1 sets the minimum bar. No daily screen-reader user is available to test (owner, 2026-12-28); the owner or a helper does the hand checks from written steps.
 - No hosting cost. Store accounts and signing certificates are the only operating costs.
 - Background reminders after the app closes (a later release item) would need native Android alarm and desktop scheduling work; this ADR does not cover that.
 - Tests: ST1 (rich text, print/PDF, screen readers on 3 OSes), ST2 (PKCE + Picker + token storage, two accounts), ST3 (widget after app is killed), ST4 (signed MSIX, notarized/MAS build, Play AAB in GitHub Actions; sizes recorded).

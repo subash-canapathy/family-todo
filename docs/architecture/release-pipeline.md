@@ -14,22 +14,27 @@ Owner decision (2026-12-08): **Phase 1** builds the apps as GitHub Release artif
 
 The in-app notice compares the running version with the latest release from `GET /repos/{owner}/{repo}/releases/latest` at startup. Unauthenticated calls are limited to 60 an hour per IP address, which a family won't reach (U).
 
-### Phase 1 release workflow (built at the implementation gate)
+### Phase 1 release workflow (issue #71)
 
-`release.yml`, triggered by pushing a tag `vX.Y.Z`. Guards, because a tag trigger alone can't require `main`:
-- a tag ruleset so only the owner can create `v*` tags;
-- the `release` environment allows deployments only from `v*` tags and needs the owner's approval [C2];
-- the verify job fails unless the tagged commit is on `main`.
+[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. Windows and Android are built today; macOS is still to be added.
 
-1. **verify** (ubuntu): `scripts/check.sh`, Dart tests including the sync simulation suite; fail if the tag doesn't match the version in the app manifest.
-2. **version:** build name = tag; build number = `github.run_number` + a fixed offset (strictly increasing, as Android `versionCode` needs).
-3. **build-android** (ubuntu, env `release`): `flutter build apk --release`, signed with the app signing key.
-4. **build-windows** (windows): `flutter build windows --release`, zip the output folder.
-5. **build-macos** (macos): `flutter build macos --release`, ad-hoc sign, zip or DMG.
-6. **attest** (each build job): `actions/attest-build-provenance` on every artifact [C1] (V); needs `id-token: write`, `attestations: write`. SHA-256 checksums go in the release notes.
-7. **github-release:** a draft GitHub Release with the three artifacts, notes and checksums. The owner publishes it.
+1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks, `flutter analyze`, `flutter test` and the mock-data suite (issue #69) run; a missing suite fails the release. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
+2. **package / windows:** `flutter build windows --release`, zipped with the Visual C++ runtime. The job unpacks the zip, checks the runtime files and starts the app. A clean PC is still a manual check (RS4).
+3. **package / android:** `flutter build apk --release`. This job has no key; the result carries only Flutter's debug signature.
+4. **sign-android:** the only job with the key. It uses the `release` environment, waits for the owner's approval, builds nothing, and signs with `apksigner`. It fails if the certificate is not the expected one or the APK is debuggable. Signing outside Gradle keeps the key away from app and plugin code, and the app scaffold needs no signing setup.
+5. **draft-release:** attests both files [C1] and creates a draft GitHub Release with checksums. The owner publishes it.
 
-Only the Android job needs a secret in Phase 1. Rules: secrets only in the `release` environment, never repository-wide; no `pull_request_target` with PR code; actions pinned by SHA (existing harness rule); Dependabot keeps pins and pub packages current. PR CI builds unsigned artifacts on all three OSes to catch breakage early.
+**Until the app exists,** PR runs package a throwaway `flutter create` app made on the runner, and sign it with a throwaway key. A `v*` tag is refused. The scaffold must put `pubspec.yaml` at the repo root and pin an exact Flutter version under `environment: flutter:`.
+
+**One-time setup, by the owner:** run `scripts/release/setup-release.sh` on your own computer. It creates the `release` environment, the rule that only admins can create `v*` tags, and the Android key, then stores the key as environment secrets. Back up the folder it prints: GitHub can't give the key back, and without it nobody can update the Android app without uninstalling it.
+
+**To release:** merge a PR that raises `version:` in `pubspec.yaml`, then `git tag v1.2.3 && git push origin v1.2.3` on that commit, approve the signing job, and publish the draft.
+
+**To check a download:** `gh attestation verify <file> --repo subash-canapathy/family-todo`.
+
+### Facts re-checked on 2026-12-28
+- **Windows Smart App Control** (V [W6]): on Windows 11 PCs where it is on, it blocks unsigned files that have no reputation. Unlike SmartScreen, it has no "Run anyway" for a single app [W7]. Those PCs need Smart App Control turned off or the Phase 2 Store build. Check each family PC under Windows Security > App & browser control.
+- **Android developer verification** (V [A4]): the free limited-distribution account now covers 50 devices, not 20, and needs no ID check. The global rollout starts in January 2027 and expands over several months to every install source. Register the app's package name and key there before the first family release. Each family phone also has to be authorized once, by a link or QR code [A5].
 
 ## Phase 2: store publishing (later)
 
@@ -45,7 +50,7 @@ Phase 2 changes to the workflow: Android builds an AAB and uploads it with `r0ad
 
 | Secret | Phase | Notes |
 |---|---|---|
-| `ANDROID_SIGNING_KEYSTORE` (base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | 1 | App signing key; handed to Play App Signing in Phase 2. Back up offline. |
+| `ANDROID_SIGNING_KEYSTORE` (base64), `ANDROID_KEYSTORE_PASSWORD` | 1 | App signing key, made by `setup-release.sh`; handed to Play App Signing in Phase 2. Back up offline. The certificate fingerprint is the variable `ANDROID_CERT_SHA256`, which is not secret. |
 | `PLAY_SERVICE_ACCOUNT_JSON` | 2 | Service account with release rights for this app only |
 | `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`, `MSSTORE_SELLER_ID` | 2 | Partner Center Entra app [W5] (U) |
 | `APPLE_DIST_P12`, `APPLE_INSTALLER_P12`, `APPLE_P12_PASSWORD`, `APPLE_PROVISIONING_PROFILE` | 2 (MAS) | |
@@ -64,7 +69,8 @@ Phase 2 changes to the workflow: Android builds an AAB and uploads it with `r0ad
 
 Fallback costs, only if chosen: Windows direct download $120-300 a year for signing [W2]; nothing extra for the Mac Developer ID path.
 
-## Spikes needed before acceptance
+## Spikes
+ADR 0003 Phase 1 was accepted on 2026-12-28, before RS4 ran. RS4 is tested during the build, with a check by hand before the first release (Amendment 8).
 
 | # | Question | Method | Pass |
 |---|---|---|---|
@@ -73,7 +79,7 @@ Fallback costs, only if chosen: Windows direct download $120-300 a year for sign
 | RS3 | Microsoft Store for a family-only app | Free individual account; submit the RS2-equivalent Windows build as MSIX with a `runFullTrust` justification; hidden listing | Certified; installable from a direct link by a Microsoft account and by a Windows user signed in to the app with Google; automatic update on the next submission. A minimum-functionality rejection is inconclusive |
 | RS4 | Phase 1 end to end (replaces ST4 in ADR 0001) | The Phase 1 workflow on a test tag, with a hello-world that signs in to Microsoft and Google and stores tokens in the OS store | Three artifacts on a draft Release, attested; each installs on a clean machine with only the one-time prompt; on the ad-hoc Mac build, keychain token storage survives a restart; CI minutes and sizes recorded |
 
-RS4 needs no accounts and runs first. RS1-RS3 belong to Phase 2: RS1 needs the Play account, RS2 the Apple account (R1, informs R2), RS3 the Microsoft Store account.
+RS4 runs first. Its build and packaging part needs no accounts; its sign-in part moves with the drive tests (Amendment 8d). RS1-RS3 belong to Phase 2: RS1 needs the Play account, RS2 the Apple account (R1, informs R2), RS3 the Microsoft Store account.
 
 ## Sources
 - [M1] Apple Developer Program, what's included: https://developer.apple.com/programs/whats-included/
@@ -90,6 +96,10 @@ RS4 needs no accounts and runs first. RS1-RS3 belong to Phase 2: RS1 needs the P
 - [A1] Play testing requirements for new personal accounts: https://support.google.com/googleplay/android-developer/answer/14151465
 - [A2] Play internal testing: https://support.google.com/googleplay/android-developer/answer/9845334
 - [A3] Android developer verification: https://developer.android.com/blog/posts/android-developer-verification-rolling-out-to-all-developers-on-play-console-and-android-developer-console
+- [W6] SmartScreen reputation and Smart App Control: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation
+- [W7] Smart App Control FAQ: https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003
+- [A5] Limited distribution: https://developer.android.com/developer-verification/guides/limited-distribution
+- [A4] Android developer verification in 2027: https://developer.android.com/blog/posts/android-developer-verification-2027 ; FAQ: https://developer.android.com/developer-verification/guides/faq
 - [U1] `auto_updater` (Sparkle / WinSparkle): https://pub.dev/packages/auto_updater
 - [C1] Artifact attestations: https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds
 - [G1] Google OAuth refresh token expiration (Testing status): https://developers.google.com/identity/protocols/oauth2#expiration
