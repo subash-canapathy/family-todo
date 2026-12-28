@@ -1,9 +1,9 @@
 # Lists and groups
 
-- Gate: design (in progress), issue #49. Status: **proposed**, for the owner to review.
+- Gate: design, issue #49. Status: **proposed**, for the owner to review.
 - Spec: PLAN.md Part B section 2. Decision: [ADR 0006](../decisions/0006-what-copies-and-moves-keep.md) (proposed).
 - Compared with captures d01, d02, d13 to d17, d24, d29, d30, m07, m08 in the [reference walkthrough](reference-walkthrough.md).
-- Mock-ups: "List menu", "Editing a list".
+- [Mock-ups](screens/README.md#lists-and-groups): "List menu", "Editing a list".
 
 ## What is shared and what is yours
 

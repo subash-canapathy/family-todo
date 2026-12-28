@@ -1,10 +1,10 @@
 # Tasks
 
-- Gate: design (in progress), issue #49. Status: **proposed**, for the owner to review.
+- Gate: design, issue #49. Status: **proposed**, for the owner to review.
 - Spec: PLAN.md Part B section 1; Amendments 5, 6c. Decisions: [ADR 0005](../decisions/0005-recurring-tasks-and-my-day-dates.md)
   and [ADR 0006](../decisions/0006-what-copies-and-moves-keep.md), both proposed.
 - Compared with captures d03 to d12, m03, m05, m06, m15 in the [reference walkthrough](reference-walkthrough.md).
-- Mock-ups: "Adding a task", "Task menu", "Custom repeat", "Several tasks selected", "Choosing a due date".
+- [Mock-ups](screens/README.md#tasks): "Adding a task", "Task menu", "Custom repeat", "Several tasks selected", "Choosing a due date".
 
 ## Adding a task
 
@@ -104,5 +104,5 @@ proposed in sync-design.md; settled with `sync-and-recovery.md`). On a shared li
 
 ## Open questions for the owner
 
-1. A repeating task finished late skips the dates it missed (proposed in ADR 0005), or do you want each missed one kept?
+1. Does a repeating task finished late skip the dates it missed? (Answered on 2026-12-28: yes, skip them.)
 2. Is English-only for plain-words dates fine for the first release?

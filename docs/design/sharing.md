@@ -1,10 +1,9 @@
 # Sharing
 
-- Gate: design (in progress), issue #52. Status: **proposed**, for the owner to review.
+- Gate: design, issue #52. Status: **proposed**, for the owner to review.
 - Spec: PLAN.md Part B section 5; Amendments 2, 3, 5d, 6, 9. Decision: [ADR 0007](../decisions/0007-sharing-roles.md) (proposed).
 - Compared with captures d18, d22, m14 in the [reference walkthrough](reference-walkthrough.md).
-- Mock-ups: "Sharing a list", "Joining a list", "Changes while you were away", "Access removed".
-- **TODO (screens):** the mock-ups named above are not in the repo yet. Before the owner approves this gate, add them (desktop and phone) as files under `docs/design/screens/` and link each from this doc. After approval they are also exported as PNGs to `/design` (issue #45).
+- [Mock-ups](screens/README.md#sharing): "Sharing a list", "Joining a list", "Changes while you were away", "Access removed".
 - **Not proven yet:** how each provider's invitations, links and permissions behave for real is checked by spikes SY3 to SY5 before release (Amendment 7).
   Steps that depend on them are marked †.
 
