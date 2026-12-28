@@ -25,6 +25,7 @@ jobs:
       - name: Lint, type-check, test, build
         env:
           SKIP_GATES: "1"
+          SKIP_MOCK_TESTS: "1" # the mock-tests job runs them
         run: scripts/check.sh
   gates:
     name: gates
@@ -60,3 +61,18 @@ jobs:
           $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/init.ps1", [ref]$null, [ref]$errors) | Out-Null
           if ($errors) { $errors | ForEach-Object { Write-Error $_.ToString() }; exit 1 }
+  mock-tests:
+    name: mock-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # compares active scenarios with the base branch
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+        if: hashFiles('pubspec.yaml') != ''
+      - name: Run the tests on sample data
+        env:
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: scripts/test-mock-data.sh --base "$BASE"

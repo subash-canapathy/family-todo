@@ -1,0 +1,760 @@
+{
+  "area": "sync",
+  "spec": "docs/architecture/sync-design.md, docs/decisions/0002-sync-mechanism.md, 0007, 0008",
+  "vocabulary": {
+    "do": {
+      "goOffline": "No request from this device reaches the drive",
+      "goOnline": "Requests work again",
+      "sync": "One full sync cycle, without the owner audit",
+      "syncUntilQuiet": "Everyone syncs until nothing changes",
+      "quit": "Quit the app",
+      "start": "Start the app, which syncs first if online",
+      "setClock": "Shift this device's clock",
+      "setZone": "Change this device's time zone",
+      "expectNow": "Check this device at this point; on 'all', check every device",
+      "addTask": "Add a task",
+      "edit": "Change one part of a task; 'at' sets the moment",
+      "tryEdit": "Try a change that must be refused",
+      "addStep": "Add a step",
+      "tickStep": "Tick a step",
+      "completeTask": "Complete; 'on' is the device's date",
+      "undo": "Undo the last action",
+      "deleteTask": "Delete a task",
+      "restoreTask": "Restore a deleted task",
+      "deleteForGood": "Delete for good (owner)",
+      "deleteList": "Delete the list (owner)",
+      "restoreList": "Restore the list (owner)",
+      "ownerAudit": "A full sync cycle, then the owner device's audit and clean-up",
+      "putListBack": "The owner answers: put the list back",
+      "changeRepeat": "Change the repeat rule; 'on' is the device's date",
+      "setDriveClock": "Shift the drive's own clock",
+      "advanceDays": "Move this device's clock on to the next day at the same time",
+      "moveToTop": "Move the task to the top",
+      "moveTask": "Move to another list",
+      "moveTaskKilledAtEveryStep": "Repeat the move, killing the app after each request in turn",
+      "syncKilledAtEveryStep": "Repeat the sync, killing the app after each request in turn",
+      "removeMember": "Stop sharing with a person",
+      "writeForgedOp": "Write this change straight into list.json under this member's name, past the app, with a valid header and hash",
+      "setPermission": "Change access in the provider's website",
+      "fault": "The mock drive fails this way for the next 'times' requests, or until clearFaults. authExpired also makes refreshing the sign-in fail",
+      "clearFaults": "The mock drive works again",
+      "externalEdit": "Change the file outside the app. addName keeps the header and hash valid",
+      "interleaveWrites": "Both devices have written their inboxes and read list.json; then they write it in the order given, so on 'drive' the first write is overwritten",
+      "loseDevice": "A device is gone for good, before it can re-send",
+      "randomSimulation": "Random edits, offline periods and faults from fixed seeds"
+    },
+    "check": {
+      "listState": "The list is open or deleted",
+      "myDay": "Tasks in My Day on this device, in any order",
+      "waitsGrow": "Each retry waits longer than the one before",
+      "field": "The task has this value on every device",
+      "count": "This many tasks with this title are in the owner's drive",
+      "taskCount": "Tasks in the list that aren't deleted",
+      "stepCount": "Steps on the task",
+      "state": "open, completed, deleted, or removed (content gone)",
+      "completions": "Times the task counts as completed",
+      "openOccurrences": "Due dates of the open tasks in this series",
+      "pending": "Changes still waiting on this device",
+      "notice": "The device tells the user about this",
+      "readOnly": "The device doesn't allow changes",
+      "neverReportedSavedEarly": "No change was shown as saved before a read of list.json contained it",
+      "existsInAtLeastOne": "The task is in one or both lists, never in neither",
+      "ifInBothMarkedUnfinished": "If it is in both, it is marked 'Move not finished'",
+      "sameOrderEverywhere": "Same manual order on every device",
+      "noOrphans": "Every step belongs to a task and every task to a list",
+      "permissions": "People with access in the drive",
+      "archived": "A copy is in the archive folder",
+      "refusedWrites": "Writes the drive refused as stale",
+      "noRequestBeforeRetryAfter": "No request before the wait is over",
+      "driveWrites": "Writes to the drive in this scenario",
+      "allDevicesEqualDrive": "Every device that still has access shows exactly what list.json holds",
+      "driveEqualsReplayOfAcceptedOps": "list.json equals a replay of every accepted change"
+    }
+  },
+  "devices": {"maya-laptop": "maya", "maya-phone": "maya", "daniel-phone": "daniel", "priya-phone": "priya"},
+  "scenarios": [
+    {
+      "id": "SYNC-01",
+      "title": "Two people add different tasks at once: both stay",
+      "status": "planned",
+      "requirements": [1, 12],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "daniel-phone", "do": "addTask", "title": "Beans"},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "count", "title": "Rice", "equals": 1}, {"check": "count", "title": "Beans", "equals": 1}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-02",
+      "title": "Two people change different parts of one task: both changes stay",
+      "status": "planned",
+      "requirements": [2, 12],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "edit", "task": "bread", "field": "title", "value": "Rye bread"},
+        {"device": "daniel-phone", "do": "edit", "task": "bread", "field": "due", "value": "2027-01-10"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "field", "task": "bread", "field": "title", "equals": "Rye bread"},
+        {"check": "field", "task": "bread", "field": "due", "equals": "2027-01-10"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-03",
+      "title": "Two people change the same part: the latest wins, whoever syncs first",
+      "status": "planned",
+      "requirements": [3, 12],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "edit", "task": "milk", "field": "title", "value": "Soy milk", "at": "2027-01-06T18:00:00Z"},
+        {"device": "daniel-phone", "do": "edit", "task": "milk", "field": "title", "value": "Almond milk", "at": "2027-01-06T18:05:00Z"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "daniel-phone", "do": "sync"},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "field", "task": "milk", "field": "title", "equals": "Almond milk"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-04",
+      "title": "A slow clock doesn't lose an edit made after seeing the other one",
+      "status": "planned",
+      "requirements": [3, 11],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "setClock", "offsetMinutes": -1440},
+        {"device": "daniel-phone", "do": "edit", "task": "milk", "field": "title", "value": "Almond milk"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "maya-laptop", "do": "edit", "task": "milk", "field": "title", "value": "Soy milk"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "field", "task": "milk", "field": "title", "equals": "Soy milk"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-05",
+      "title": "Deleting wins over an offline edit, and restoring brings the edit back",
+      "status": "planned",
+      "requirements": [4, 12],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "deleteTask", "task": "cake"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "daniel-phone", "do": "edit", "task": "cake", "field": "note", "value": "Two candles"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "all", "do": "expectNow", "task": "cake", "state": "deleted"},
+        {"device": "maya-laptop", "do": "restoreTask", "task": "cake"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "state", "task": "cake", "equals": "open"},
+        {"check": "field", "task": "cake", "field": "note", "equals": "Two candles"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-06",
+      "title": "A wrong device clock never removes a deleted task early",
+      "status": "planned",
+      "requirements": [4, 11],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "priya-phone", "do": "deleteTask", "task": "cake"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "priya-phone", "do": "setClock", "offsetMinutes": 57600},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "priya-phone", "do": "restoreTask", "task": "cake"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "state", "task": "cake", "equals": "open"},
+        {"check": "field", "task": "cake", "field": "title", "equals": "Birthday cake for Priya's mum"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-07",
+      "title": "An edit to a task removed for good never brings it back",
+      "status": "planned",
+      "requirements": [4],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "priya-phone", "do": "deleteTask", "task": "cake"},
+        {"device": "priya-phone", "do": "deleteForGood", "task": "cake"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "daniel-phone", "do": "edit", "task": "cake", "field": "title", "value": "Lemon cake"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "state", "task": "cake", "equals": "removed"},
+        {"check": "notice", "device": "daniel-phone", "about": "taskRemoved"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-08",
+      "title": "A member can't fake 'delete for good'",
+      "status": "planned",
+      "requirements": [4, 9],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "writeForgedOp", "op": "deleteForGood", "task": "cake"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "state", "task": "cake", "equals": "open"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-09",
+      "title": "An offline edit is shown as waiting until the owner's drive has it",
+      "status": "planned",
+      "requirements": [5],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "edit", "task": "milk", "field": "title", "value": "Soy milk"},
+        {"device": "maya-laptop", "do": "expectNow", "pending": 1},
+        {"device": "maya-laptop", "do": "quit"},
+        {"device": "maya-laptop", "do": "start"},
+        {"device": "maya-laptop", "do": "expectNow", "pending": 1},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "pending", "device": "maya-laptop", "equals": 0},
+        {"check": "field", "task": "milk", "field": "title", "equals": "Soy milk"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-10",
+      "title": "The app is killed at every point of a sync: never saved too early, never sent twice",
+      "status": "planned",
+      "requirements": [5, 6],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "maya-laptop", "do": "syncKilledAtEveryStep"},
+        {"device": "maya-laptop", "do": "start"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Rice", "equals": 1},
+        {"check": "neverReportedSavedEarly", "device": "maya-laptop"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-11",
+      "title": "Every request and answer is repeated: nothing doubles",
+      "status": "planned",
+      "requirements": [6],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "fault", "kind": "duplicateRequests", "times": "untilCleared"},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "maya-laptop", "do": "addStep", "task": "cake", "title": "Buy candles"},
+        {"device": "maya-laptop", "do": "completeTask", "task": "milk"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Rice", "equals": 1},
+        {"check": "stepCount", "task": "cake", "equals": 3},
+        {"check": "completions", "task": "milk", "equals": 1},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-12",
+      "title": "Two phones finish one repeating task: one completion, one next task",
+      "status": "planned",
+      "requirements": [6, 7, 12],
+      "modes": ["graph", "drive"],
+      "list": "house",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "maya-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "completeTask", "task": "bins", "on": "2027-01-08"},
+        {"device": "maya-phone", "do": "completeTask", "task": "bins", "on": "2027-01-08"},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "maya-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "openOccurrences", "task": "bins", "equals": ["2027-01-22"]},
+        {"check": "completions", "task": "bins", "equals": 1},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-13",
+      "title": "Undo on one device while the other finishes the repeating task",
+      "status": "planned",
+      "requirements": [7],
+      "modes": ["graph", "drive"],
+      "list": "house",
+      "steps": [
+        {"device": "maya-laptop", "do": "completeTask", "task": "bins", "on": "2027-01-08"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "maya-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "undo"},
+        {"device": "maya-phone", "do": "completeTask", "task": "bins", "on": "2027-01-08"},
+        {"device": "maya-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "openOccurrences", "task": "bins", "equals": ["2027-01-22"]},
+        {"check": "completions", "task": "bins", "equals": 1},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-14",
+      "title": "Two people reorder at once: every device ends with the same order and all tasks",
+      "status": "planned",
+      "requirements": [8, 12],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "moveToTop", "task": "lemons"},
+        {"device": "daniel-phone", "do": "moveToTop", "task": "bread"},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "sameOrderEverywhere"}, {"check": "taskCount", "equals": 5}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-15",
+      "title": "A move that stops half way never loses the task",
+      "status": "planned",
+      "requirements": [8, 10],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "moveTaskKilledAtEveryStep", "task": "cake", "toList": "house"},
+        {"device": "maya-laptop", "do": "start"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "existsInAtLeastOne", "task": "cake", "lists": ["groceries", "house"]},
+        {"check": "ifInBothMarkedUnfinished", "task": "cake", "lists": ["groceries", "house"]},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-16",
+      "title": "A step is edited while the task moves to another list: nothing is orphaned",
+      "status": "planned",
+      "requirements": [8],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "moveTask", "task": "cake", "toList": "house"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "daniel-phone", "do": "tickStep", "task": "cake", "step": "order"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "noOrphans"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-17",
+      "title": "Someone removed can't save waiting changes; what they saved before stays",
+      "status": "planned",
+      "requirements": [9],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "addTask", "title": "Beans"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "daniel-phone", "do": "addTask", "title": "Rice"},
+        {"device": "priya-phone", "do": "removeMember", "person": "daniel"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Beans", "equals": 1},
+        {"check": "count", "title": "Rice", "equals": 0},
+        {"check": "notice", "device": "daniel-phone", "about": "accessRemoved"},
+        {"check": "pending", "device": "daniel-phone", "equals": 1},
+        {"check": "archived", "what": "inboxOfRemovedMember"}
+      ]
+    },
+    {
+      "id": "SYNC-18",
+      "title": "View-only access given in the provider's website makes the list read-only",
+      "status": "planned",
+      "requirements": [9],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "setPermission", "person": "daniel", "role": "read"},
+        {"device": "daniel-phone", "do": "sync"},
+        {"device": "daniel-phone", "do": "tryEdit", "task": "milk", "field": "title", "value": "Soy milk"}
+      ],
+      "expect": [{"check": "field", "task": "milk", "field": "title", "equals": "Oat milk"}, {"check": "readOnly", "device": "daniel-phone"}]
+    },
+    {
+      "id": "SYNC-19",
+      "title": "Editing the saved names by hand gives nobody access",
+      "status": "planned",
+      "requirements": [9],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [{"device": "drive", "do": "externalEdit", "what": "addName", "person": "sam"}, {"device": "all", "do": "syncUntilQuiet"}],
+      "expect": [{"check": "permissions", "equals": ["priya", "maya", "daniel"]}]
+    },
+    {
+      "id": "SYNC-20",
+      "title": "The owner's drive is full: changes wait and nothing is lost",
+      "status": "planned",
+      "requirements": [10],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "fault", "kind": "quotaFull", "times": "untilCleared"},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "maya-laptop", "do": "expectNow", "pending": 1, "notice": "driveFull"},
+        {"device": "drive", "do": "clearFaults"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Rice", "equals": 1},
+        {"check": "pending", "device": "maya-laptop", "equals": 0},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-21",
+      "title": "Sign-in has expired: changes wait and nothing is lost",
+      "status": "planned",
+      "requirements": [10],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "fault", "kind": "authExpired", "times": "untilCleared"},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "maya-laptop", "do": "expectNow", "pending": 1, "notice": "signInAgain"},
+        {"device": "drive", "do": "clearFaults"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Rice", "equals": 1},
+        {"check": "pending", "device": "maya-laptop", "equals": 0},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-22",
+      "title": "The provider asks us to slow down: the wait is respected and the change arrives once",
+      "status": "planned",
+      "requirements": [6, 10],
+      "modes": ["graph"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "fault", "kind": "throttled", "times": 2, "retryAfterSeconds": 30},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "count", "title": "Rice", "equals": 1}, {"check": "noRequestBeforeRetryAfter"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-23",
+      "title": "The provider asks us to slow down without saying how long: waits grow and the change arrives once",
+      "status": "planned",
+      "requirements": [6, 10],
+      "modes": ["drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "fault", "kind": "throttled", "times": 3},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "count", "title": "Rice", "equals": 1}, {"check": "waitsGrow"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-24",
+      "title": "An upload is cut off: the file is whole and the change still arrives",
+      "status": "planned",
+      "requirements": [10],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "fault", "kind": "interruptedWrite", "times": 1},
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "count", "title": "Rice", "equals": 1}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-25",
+      "title": "The list file is damaged: members can only read, the owner's app repairs it",
+      "status": "planned",
+      "requirements": [10],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "drive", "do": "externalEdit", "what": "corruptListFile"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "maya-laptop", "do": "expectNow", "readOnly": true},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "count", "title": "Rice", "equals": 1}, {"check": "archived", "what": "corruptListFile"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-26",
+      "title": "The provider refuses a stale write: the app reads again and retries",
+      "status": "planned",
+      "requirements": [10, 12],
+      "modes": ["graph"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "daniel-phone", "do": "addTask", "title": "Beans"},
+        {"device": "drive", "do": "interleaveWrites", "devices": ["maya-laptop", "daniel-phone"]},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Rice", "equals": 1},
+        {"check": "count", "title": "Beans", "equals": 1},
+        {"check": "refusedWrites", "atLeast": 1},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-27",
+      "title": "The provider lets one write overwrite another: it heals, also when that device is gone",
+      "status": "planned",
+      "requirements": [10, 12],
+      "modes": ["drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "maya-laptop", "do": "addTask", "title": "Rice"},
+        {"device": "daniel-phone", "do": "addTask", "title": "Beans"},
+        {"device": "drive", "do": "interleaveWrites", "devices": ["maya-laptop", "daniel-phone"]},
+        {"device": "drive", "do": "loseDevice", "lost": "maya-laptop"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "count", "title": "Rice", "equals": 1}, {"check": "count", "title": "Beans", "equals": 1}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-28",
+      "title": "A due date stays the same day in every time zone",
+      "status": "planned",
+      "requirements": [11],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [{"device": "maya-laptop", "do": "setZone", "zone": "Pacific/Auckland"}, {"device": "all", "do": "syncUntilQuiet"}],
+      "expect": [{"check": "field", "task": "bread", "field": "due", "equals": "2027-01-07"}, {"check": "driveWrites", "equals": 0}]
+    },
+    {
+      "id": "SYNC-29",
+      "title": "Random edits, offline periods and faults: every device ends equal to the drive",
+      "status": "planned",
+      "requirements": [12, 1, 2, 3, 4, 6, 8],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "all", "do": "randomSimulation", "seeds": 200, "releaseSeeds": 10000, "devices": 4, "opsPerDevice": 40, "ownerAudits": true},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "allDevicesEqualDrive"}, {"check": "driveEqualsReplayOfAcceptedOps"}]
+    },
+    {
+      "id": "SYNC-30",
+      "title": "A deleted list comes back with a member's offline edits",
+      "status": "planned",
+      "requirements": [4],
+      "modes": ["graph", "drive"],
+      "list": "new-year-dinner",
+      "steps": [
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "deleteList"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "daniel-phone", "do": "edit", "task": "menu", "field": "title", "value": "Final menu"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "maya-laptop", "do": "restoreList"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "field", "task": "menu", "field": "title", "equals": "Final menu"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-31",
+      "title": "The repeat rule changes while someone else finishes the task",
+      "status": "planned",
+      "requirements": [7],
+      "modes": ["graph", "drive"],
+      "list": "house",
+      "steps": [
+        {"device": "maya-laptop", "do": "goOffline"},
+        {"device": "maya-phone", "do": "goOffline"},
+        {
+          "device": "maya-laptop",
+          "do": "changeRepeat",
+          "task": "bins",
+          "rule": {"unit": "week", "interval": 1, "effective": "2027-01-06", "weekdays": ["fri"]},
+          "on": "2027-01-06"
+        },
+        {"device": "maya-phone", "do": "completeTask", "task": "bins", "on": "2027-01-08"},
+        {"device": "maya-laptop", "do": "goOnline"},
+        {"device": "maya-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "openOccurrences", "task": "bins", "equals": ["2027-01-15"]},
+        {"check": "completions", "task": "bins", "equals": 1},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-32",
+      "title": "A repeating task is finished in the old list while it moves: the completion follows it",
+      "status": "planned",
+      "requirements": [7, 8],
+      "modes": ["graph", "drive"],
+      "list": "house",
+      "steps": [
+        {"device": "maya-phone", "do": "goOffline"},
+        {"device": "maya-laptop", "do": "moveTask", "task": "bins", "toList": "new-year-dinner"},
+        {"device": "maya-phone", "do": "completeTask", "task": "bins", "on": "2027-01-08"},
+        {"device": "maya-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "openOccurrences", "task": "bins", "equals": ["2027-01-22"], "inList": "new-year-dinner"},
+        {"check": "completions", "task": "bins", "equals": 1},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-33",
+      "title": "Changes waiting when access becomes view-only are kept on the device, not saved",
+      "status": "planned",
+      "requirements": [9],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "daniel-phone", "do": "addTask", "title": "Rice"},
+        {"device": "drive", "do": "setPermission", "person": "daniel", "role": "read"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "count", "title": "Rice", "equals": 0},
+        {"check": "pending", "device": "daniel-phone", "equals": 1},
+        {"check": "notice", "device": "daniel-phone", "about": "viewOnly"},
+        {"check": "readOnly", "device": "daniel-phone"}
+      ]
+    },
+    {
+      "id": "SYNC-34",
+      "title": "A member can't fake deleting the list",
+      "status": "planned",
+      "requirements": [4, 9],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "writeForgedOp", "op": "deleteList"},
+        {"device": "all", "do": "syncUntilQuiet"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "listState", "equals": "open"}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-35",
+      "title": "Restoring after the 30 days never gives an empty task",
+      "status": "planned",
+      "requirements": [4],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "daniel-phone", "do": "goOffline"},
+        {"device": "priya-phone", "do": "deleteTask", "task": "cake"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "daniel-phone", "do": "restoreTask", "task": "cake"},
+        {"device": "drive", "do": "setDriveClock", "offsetDays": 31},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "daniel-phone", "do": "goOnline"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [
+        {"check": "state", "task": "cake", "equals": "removed"},
+        {"check": "notice", "device": "daniel-phone", "about": "taskRemoved"},
+        {"check": "allDevicesEqualDrive"}
+      ]
+    },
+    {
+      "id": "SYNC-36",
+      "title": "The list file is deleted outside the app: the owner is asked, nothing comes back by itself",
+      "status": "planned",
+      "requirements": [10],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [
+        {"device": "drive", "do": "externalEdit", "what": "deleteListFile"},
+        {"device": "maya-laptop", "do": "sync"},
+        {"device": "maya-laptop", "do": "expectNow", "readOnly": true, "notice": "listNotFound"},
+        {"device": "priya-phone", "do": "ownerAudit"},
+        {"device": "priya-phone", "do": "expectNow", "notice": "putBackOrDelete"},
+        {"device": "all", "do": "expectNow", "listFileExists": false},
+        {"device": "priya-phone", "do": "putListBack"},
+        {"device": "all", "do": "syncUntilQuiet"}
+      ],
+      "expect": [{"check": "taskCount", "equals": 5}, {"check": "allDevicesEqualDrive"}]
+    },
+    {
+      "id": "SYNC-37",
+      "title": "My Day empties at midnight without writing anything",
+      "status": "planned",
+      "requirements": [11],
+      "modes": ["graph", "drive"],
+      "list": "groceries",
+      "steps": [{"device": "maya-laptop", "do": "advanceDays", "days": 1}, {"device": "maya-laptop", "do": "syncUntilQuiet"}],
+      "expect": [{"check": "myDay", "device": "maya-laptop", "equals": ["bread", "everything"]}, {"check": "driveWrites", "equals": 0}]
+    }
+  ]
+}

@@ -67,6 +67,7 @@ it with `/chore`. The issue list doubles as the friction log.
 - **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. Until the app exists it packages a throwaway sample.
 - **macOS scripts** (`macos.yml`): tests the hooks and release scripts on a Mac, only when they change. GitHub is often short of Mac runners, so it isn't a required check; if it was cancelled without starting, re-run it.
 - **Security:** `codeql` and `pr-title` (Conventional Commit titles). Every action is pinned to a commit SHA, and `scripts/validate-harness.sh` enforces it. See [`SECURITY.md`](.github/SECURITY.md) to report a vulnerability.
+- **Mock-data tests** (`mock-tests` in `ci.yml`): checks the [made-up household](docs/evals/mock-data/README.md) and, once the app exists, runs its tests on it.
 - **Claude review bot** (`claude-review.yml`): leaves inline comments on every push. It skips fork and Dependabot PRs, since neither gets secrets.
 - **`@claude`** (`claude.yml`): the owner mentions it on a PR or issue and Claude picks the work up in Actions. It ignores everyone else, because it spends the owner's Claude subscription.
 
@@ -74,7 +75,7 @@ Dependabot opens weekly GitHub Actions bumps. Labels start nothing; they are the
 
 ### Guardrails
 - **On your machine:** `.claude/settings.json` denies merges, force pushes and reading `.env`. The `guard-bash.sh` hook checks every shell command and blocks pushes and commits to `main`, force pushes, merges (including through `gh api`), branch-protection and repo-settings writes and `--no-verify`. It fails closed: if it can't run, it blocks.
-- **On GitHub:** the owner runs `scripts/protect-main.sh` to protect `main`. A change needs a PR, green `check`, `harness`, `gates`, `codeql` and `pr-title`, a code-owner approval and every conversation resolved. Squash merges only, no force pushes. The same script turns on secret scanning and push protection.
+- **On GitHub:** the owner runs `scripts/protect-main.sh` to protect `main`. A change needs a PR, green `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests`, a code-owner approval and every conversation resolved. Squash merges only, no force pushes. The same script turns on secret scanning and push protection.
 - **Merging:** only the owner merges. PRs opened with the owner's own credentials (most Claude cloud sessions) can't be self-approved, so the owner merges those as admin, and only when CI is green and the bot has no unresolved blocking findings.
 
 ### Working in Parallel

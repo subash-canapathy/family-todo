@@ -1,0 +1,285 @@
+{
+  "about": "Made-up sample household. Nobody here is real. Not the storage format: see README.md.",
+  "today": "2027-01-06",
+  "timeZone": "America/Toronto",
+  "people": [
+    {"id": "maya", "name": "Maya Chen", "provider": "microsoft", "email": "maya@example.com"},
+    {"id": "daniel", "name": "Daniel Chen", "provider": "microsoft", "email": "daniel@example.com"},
+    {"id": "priya", "name": "Priya Rao", "provider": "microsoft", "email": "priya@example.com"},
+    {"id": "sam", "name": "Sam Okoye", "provider": "google", "email": "sam@example.org"},
+    {"id": "lena", "name": "Lena Okoye", "provider": "google", "email": "lena@example.org"}
+  ],
+  "lists": [
+    {
+      "id": "maya-tasks",
+      "name": "Tasks",
+      "owner": "maya",
+      "members": [],
+      "builtIn": true,
+      "colour": "Spruce",
+      "tasks": [
+        {
+          "id": "renew-passport",
+          "title": "Renew passport",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-04",
+          "important": true,
+          "starredAt": "2027-01-03T18:00:00Z",
+          "steps": [{"id": "photo", "title": "Get a photo taken", "done": true}, {"id": "form", "title": "Fill in the form", "done": false}]
+        },
+        {
+          "id": "call-dentist",
+          "title": "Call the dentist",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-06",
+          "note": "Ask about the crèche discount too. #health"
+        },
+        {
+          "id": "water-plants",
+          "title": "Water the plants",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-06",
+          "repeat": {"unit": "day", "interval": 3, "effective": "2027-01-06"}
+        },
+        {"id": "old-bike", "title": "Sell the old bike", "createdAt": "2026-12-20T17:00:00Z"},
+        {
+          "id": "library-books",
+          "title": "Return library books",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "completed": {"at": "2027-01-05T23:10:00Z", "on": "2027-01-05", "by": "maya"},
+          "due": "2027-01-05"
+        },
+        {
+          "id": "deleted-draft",
+          "title": "Draft the car ad",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "deleted": {"at": "2027-01-04T20:00:00Z", "by": "maya"}
+        }
+      ]
+    },
+    {
+      "id": "groceries",
+      "name": "Groceries",
+      "owner": "priya",
+      "members": ["maya", "daniel"],
+      "colour": "Leaf",
+      "icon": "🛒",
+      "categories": [{"id": "produce", "name": "Produce", "colour": "Leaf"}, {"id": "bakery", "name": "Bakery", "colour": "Ochre"}],
+      "tasks": [
+        {"id": "milk", "title": "Oat milk", "createdAt": "2027-01-02T09:00:00Z", "addedBy": "priya"},
+        {
+          "id": "bread",
+          "title": "Sourdough bread",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "maya",
+          "categories": ["bakery"],
+          "assignee": "daniel",
+          "due": "2027-01-07"
+        },
+        {"id": "lemons", "title": "Lemons", "createdAt": "2027-01-02T09:00:00Z", "addedBy": "daniel", "categories": ["produce"]},
+        {
+          "id": "cake",
+          "title": "Birthday cake for Priya's mum",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "maya",
+          "categories": ["bakery"],
+          "assignee": "maya",
+          "due": "2027-01-09",
+          "important": true,
+          "starredAt": "2027-01-05T02:00:00Z",
+          "note": "No nuts: allergies. #party",
+          "steps": [{"id": "order", "title": "Order it", "done": false}, {"id": "pickup", "title": "Pick it up", "done": false}]
+        },
+        {
+          "id": "eggs",
+          "title": "Eggs",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "priya",
+          "completed": {"at": "2027-01-06T17:30:00Z", "on": "2027-01-06", "by": "daniel"},
+          "assignee": "maya"
+        }
+      ]
+    },
+    {
+      "id": "new-year-dinner",
+      "name": "New Year dinner",
+      "owner": "maya",
+      "members": ["daniel", "priya"],
+      "colour": "Plum",
+      "background": "table",
+      "categories": [{"id": "kitchen", "name": "Kitchen", "colour": "Brick"}],
+      "tasks": [
+        {
+          "id": "guest-list",
+          "title": "Write the guest list",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "maya",
+          "due": "2027-01-10",
+          "assignee": "priya"
+        },
+        {
+          "id": "menu",
+          "title": "Agree the menu",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "priya",
+          "due": "2027-01-20",
+          "categories": ["kitchen"],
+          "steps": [
+            {"id": "starter", "title": "Starter", "done": true},
+            {"id": "main", "title": "Main course", "done": true},
+            {"id": "dessert", "title": "Dessert", "done": false}
+          ]
+        },
+        {
+          "id": "borrow-chairs",
+          "title": "Borrow chairs",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "daniel",
+          "assignee": "maya",
+          "important": true,
+          "starredAt": "2027-01-04T08:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "house",
+      "name": "House",
+      "owner": "maya",
+      "members": [],
+      "colour": "Ocean",
+      "icon": "🏠",
+      "categories": [{"id": "money", "name": "Money", "colour": "Slate"}],
+      "tasks": [
+        {
+          "id": "rent",
+          "title": "Pay the rent",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-31",
+          "repeat": {"unit": "month", "interval": 1, "effective": "2027-01-31"},
+          "categories": ["money"]
+        },
+        {
+          "id": "bins",
+          "title": "Put the bins out",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-08",
+          "repeat": {"unit": "week", "interval": 2, "effective": "2027-01-08", "weekdays": ["fri"]}
+        },
+        {
+          "id": "smoke-alarm",
+          "title": "Test the smoke alarms",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-02-28",
+          "repeat": {"unit": "year", "interval": 1, "effective": "2027-02-28"}
+        },
+        {
+          "id": "standup",
+          "title": "Tidy the hallway",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-05",
+          "repeat": {"unit": "week", "interval": 1, "effective": "2027-01-05", "weekdays": ["mon", "tue", "wed", "thu", "fri"]}
+        },
+        {
+          "id": "everything",
+          "title": "Get the boiler serviced",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "due": "2027-01-07",
+          "important": true,
+          "starredAt": "2027-01-06T01:00:00Z",
+          "categories": ["money"],
+          "repeat": {"unit": "year", "interval": 1, "effective": "2027-01-07"},
+          "note": "Ring the number on the sticker. #house",
+          "steps": [{"id": "find-number", "title": "Find the number", "done": true}, {"id": "book", "title": "Book a visit", "done": false}]
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "name": "A very long list name that has to wrap in the header and be cut short in the sidebar",
+      "owner": "maya",
+      "members": [],
+      "colour": "Rose",
+      "tasks": []
+    },
+    {
+      "id": "old-list",
+      "name": "Summer 2026",
+      "owner": "maya",
+      "members": ["daniel"],
+      "colour": "Slate",
+      "deleted": {"at": "2027-01-01T12:00:00Z", "by": "maya"},
+      "tasks": [
+        {
+          "id": "tent",
+          "title": "Buy a tent",
+          "createdAt": "2026-06-01T09:00:00Z",
+          "due": "2026-07-01",
+          "important": true,
+          "starredAt": "2026-06-02T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "sam-tasks",
+      "name": "Tasks",
+      "owner": "sam",
+      "members": [],
+      "builtIn": true,
+      "colour": "Spruce",
+      "tasks": [{"id": "tyres", "title": "Change to winter tyres", "createdAt": "2027-01-02T09:00:00Z", "due": "2027-01-05"}]
+    },
+    {
+      "id": "camping",
+      "name": "Camping trip",
+      "owner": "sam",
+      "members": ["lena"],
+      "colour": "Ochre",
+      "icon": "⛺",
+      "tasks": [
+        {
+          "id": "book-site",
+          "title": "Book the campsite",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "lena",
+          "assignee": "sam",
+          "due": "2027-01-08"
+        },
+        {
+          "id": "stove",
+          "title": "Test the stove",
+          "createdAt": "2027-01-02T09:00:00Z",
+          "addedBy": "sam",
+          "steps": [{"id": "gas", "title": "Buy gas", "done": false}, {"id": "light", "title": "Light it", "done": false}]
+        }
+      ]
+    }
+  ],
+  "personal": [
+    {
+      "person": "maya",
+      "groups": [{"id": "home", "name": "Home", "lists": ["house", "groceries"]}],
+      "listOrder": ["group:home", "new-year-dinner", "empty"],
+      "myDay": {
+        "picks": [{"task": "lemons", "on": "2027-01-06"}, {"task": "old-bike", "on": "2027-01-05"}, {"task": "milk", "on": "2027-01-06"}],
+        "hidden": [{"task": "water-plants", "on": "2027-01-06"}]
+      },
+      "reminders": [{"task": "call-dentist", "at": "2027-01-06T09:00"}, {"task": "rent", "daysFromDue": -1, "time": "18:00"}]
+    },
+    {
+      "person": "daniel",
+      "groups": [],
+      "listOrder": ["new-year-dinner", "groceries"],
+      "myDay": {"picks": [{"task": "bread", "on": "2027-01-06"}], "hidden": []},
+      "reminders": [{"task": "cake", "at": "2027-01-09T08:30"}]
+    },
+    {"person": "priya", "groups": [], "listOrder": ["groceries", "new-year-dinner"], "myDay": {"picks": [], "hidden": []}, "reminders": []},
+    {
+      "person": "sam",
+      "groups": [],
+      "listOrder": ["camping"],
+      "myDay": {"picks": [], "hidden": []},
+      "reminders": [{"task": "tyres", "at": "2027-01-05T07:00"}]
+    },
+    {"person": "lena", "groups": [], "listOrder": ["camping"], "myDay": {"picks": [], "hidden": []}, "reminders": []}
+  ]
+}

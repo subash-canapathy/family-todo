@@ -1,0 +1,51 @@
+{
+  "area": "reminders",
+  "spec": "docs/architecture/reminders-design.md, PLAN.md Amendment 5b",
+  "scenarios": [
+    {
+      "id": "REMIND-01",
+      "title": "9:00 fires at 9:00 at home",
+      "status": "planned",
+      "requirements": [11],
+      "at": "2027-01-06T09:00",
+      "zone": "America/Toronto",
+      "expect": {"firesAt": "2027-01-06T14:00:00Z"}
+    },
+    {
+      "id": "REMIND-02",
+      "title": "The same reminder fires at 9:00 local time after flying to London",
+      "status": "planned",
+      "requirements": [11],
+      "at": "2027-01-06T09:00",
+      "zone": "Europe/London",
+      "expect": {"firesAt": "2027-01-06T09:00:00Z"}
+    },
+    {
+      "id": "REMIND-03",
+      "title": "A time skipped when clocks go forward moves to the first valid moment (Los Angeles)",
+      "status": "planned",
+      "requirements": [11],
+      "at": "2027-03-14T02:30",
+      "zone": "America/Los_Angeles",
+      "expect": {"firesAt": "2027-03-14T10:00:00Z"}
+    },
+    {
+      "id": "REMIND-04",
+      "title": "A time that happens twice when clocks go back fires the first time (London)",
+      "status": "planned",
+      "requirements": [11],
+      "at": "2027-10-31T01:30",
+      "zone": "Europe/London",
+      "expect": {"firesAt": "2027-10-31T00:30:00Z"}
+    },
+    {
+      "id": "REMIND-05",
+      "title": "A half-hour clock change (Lord Howe Island)",
+      "status": "planned",
+      "requirements": [11],
+      "at": "2027-10-03T02:15",
+      "zone": "Australia/Lord_Howe",
+      "expect": {"firesAt": "2027-10-02T15:30:00Z"}
+    }
+  ]
+}

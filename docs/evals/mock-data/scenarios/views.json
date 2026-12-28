@@ -1,0 +1,267 @@
+{
+  "area": "views",
+  "spec": "docs/design/smart-views.md, docs/design/search-settings.md, docs/design/lists.md",
+  "scenarios": [
+    {
+      "id": "VIEW-01",
+      "title": "My Day: picked today plus due today, without what was hidden",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "myDay",
+      "expect": {"open": ["call-dentist", "lemons", "milk"]}
+    },
+    {
+      "id": "VIEW-02",
+      "title": "My Day with 'Show tasks due today' off",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "myDay",
+      "showDueToday": false,
+      "expect": {"open": ["lemons", "milk"]}
+    },
+    {
+      "id": "VIEW-03",
+      "title": "My Day the next morning",
+      "status": "planned",
+      "requirements": [11],
+      "person": "maya",
+      "today": "2027-01-07",
+      "view": "myDay",
+      "expect": {"open": ["bread", "everything"]}
+    },
+    {
+      "id": "VIEW-04",
+      "title": "My Day is personal on a shared list",
+      "status": "planned",
+      "requirements": [],
+      "person": "daniel",
+      "today": "2027-01-06",
+      "view": "myDay",
+      "expect": {"open": ["bread"]}
+    },
+    {
+      "id": "VIEW-05",
+      "title": "Suggestions: left from yesterday",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "leftFromYesterday",
+      "expect": {"open": ["old-bike"]}
+    },
+    {
+      "id": "VIEW-06",
+      "title": "Important: newest star first, also from shared lists",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "important",
+      "expect": {"open": ["everything", "cake", "borrow-chairs", "renew-passport"]}
+    },
+    {
+      "id": "VIEW-07",
+      "title": "Planned: date groups with weeks that start on Sunday",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "planned",
+      "weekStart": "sun",
+      "expect": {
+        "groups": {
+          "overdue": ["renew-passport", "standup"],
+          "today": ["call-dentist", "water-plants"],
+          "tomorrow": ["bread", "everything"],
+          "thisWeek": ["bins", "cake"],
+          "nextWeek": ["guest-list"],
+          "later": ["menu", "rent", "smoke-alarm"]
+        }
+      }
+    },
+    {
+      "id": "VIEW-08",
+      "title": "Planned on a Friday: Sunday is this week when weeks start on Monday",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-08",
+      "view": "planned",
+      "weekStart": "mon",
+      "expect": {
+        "groups": {
+          "overdue": ["bread", "call-dentist", "everything", "renew-passport", "standup", "water-plants"],
+          "today": ["bins"],
+          "tomorrow": ["cake"],
+          "thisWeek": ["guest-list"],
+          "later": ["menu", "rent", "smoke-alarm"]
+        }
+      }
+    },
+    {
+      "id": "VIEW-09",
+      "title": "Completed: newest first",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "completed",
+      "expect": {"completed": ["eggs", "library-books"]}
+    },
+    {
+      "id": "VIEW-10",
+      "title": "Assigned to me: open, and completed in the last 30 days",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "assignedToMe",
+      "expect": {"open": ["borrow-chairs", "cake"], "completed": ["eggs"]}
+    },
+    {
+      "id": "VIEW-11",
+      "title": "All: every open task, nothing deleted, nothing from a deleted list",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "all",
+      "expect": {
+        "open": [
+          "renew-passport",
+          "call-dentist",
+          "water-plants",
+          "old-bike",
+          "milk",
+          "bread",
+          "lemons",
+          "cake",
+          "guest-list",
+          "menu",
+          "borrow-chairs",
+          "rent",
+          "bins",
+          "smoke-alarm",
+          "standup",
+          "everything"
+        ]
+      }
+    },
+    {
+      "id": "VIEW-12",
+      "title": "A Google account sees only its own lists",
+      "status": "planned",
+      "requirements": [],
+      "person": "sam",
+      "today": "2027-01-06",
+      "view": "all",
+      "expect": {"open": ["tyres", "book-site", "stove"]}
+    },
+    {
+      "id": "VIEW-13",
+      "title": "Search ignores accents and case and matches the start of a word",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "search",
+      "query": "CRECHE",
+      "expect": {"open": ["call-dentist"]}
+    },
+    {
+      "id": "VIEW-14",
+      "title": "Search looks in steps",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "search",
+      "query": "dess",
+      "expect": {"open": ["menu"]}
+    },
+    {
+      "id": "VIEW-15",
+      "title": "Search needs every word, in any order",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "search",
+      "query": "cake birth",
+      "expect": {"open": ["cake"]}
+    },
+    {
+      "id": "VIEW-16",
+      "title": "Search does not match the middle of a word",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "search",
+      "query": "ourdough",
+      "expect": {"open": []}
+    },
+    {
+      "id": "VIEW-17",
+      "title": "Search finds completed tasks separately",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "search",
+      "query": "library",
+      "expect": {"open": [], "completed": ["library-books"]}
+    },
+    {
+      "id": "VIEW-18",
+      "title": "Search finds a hashtag",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "search",
+      "query": "#party",
+      "expect": {"open": ["cake"]}
+    },
+    {
+      "id": "VIEW-19",
+      "title": "Sort by due date: tasks without one go last, ties keep the manual order",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "sort",
+      "list": "groceries",
+      "sortBy": "due",
+      "expect": {"open": ["bread", "cake", "milk", "lemons"]}
+    },
+    {
+      "id": "VIEW-20",
+      "title": "Sort by importance: ties keep the manual order",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "sort",
+      "list": "house",
+      "sortBy": "important",
+      "expect": {"open": ["everything", "rent", "bins", "smoke-alarm", "standup"]}
+    },
+    {
+      "id": "VIEW-21",
+      "title": "Sort A to Z",
+      "status": "planned",
+      "requirements": [],
+      "person": "maya",
+      "today": "2027-01-06",
+      "view": "sort",
+      "list": "new-year-dinner",
+      "sortBy": "title",
+      "expect": {"open": ["menu", "borrow-chairs", "guest-list"]}
+    }
+  ]
+}
