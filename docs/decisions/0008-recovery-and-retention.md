@@ -1,6 +1,6 @@
 # 0008. Recovery and retention
 
-- Status: proposed
+- Status: accepted (owner, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 7, 9; synchronization acceptance requirements 4, 9, 10; Amendments 5c, 6d
 
@@ -13,11 +13,11 @@ and removes the last traces of a deleted task after 90 days, and it leaves reten
 1. Move its folder to the drive's own recycle bin at once. Simple, but members lose access, and on Google a restored file may need everyone to
    pick it again (spike SY8).
 2. Mark the list as deleted and leave the folder where it is for 30 days, then move it to the drive's recycle bin. Restoring needs no new
-   invitations. **Proposed.**
+   invitations. **Chosen.**
 
 **Losing side of a conflict:** already decided by the owner: the latest change wins and the other value is not kept (Amendment 5c).
 
-## Decision (proposed)
+## Decision
 
 | What | Kept for | Who can restore |
 |------|----------|-----------------|

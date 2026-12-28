@@ -1,6 +1,6 @@
 # 0006. What duplicating, copying and moving keep
 
-- Status: proposed
+- Status: accepted (owner, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 1, 2, 5, 9; synchronization acceptance requirement 8; Amendments 2, 5e, 6c
 
@@ -11,10 +11,10 @@ assigned task between lists removes the assignment. Section 9 leaves the field l
 ## Options considered
 For a duplicated list, whether completed tasks come back open:
 1. Keep them completed: an exact copy, but a reused packing list then has to be unticked by hand.
-2. Open everything: fits the purpose the spec gives, reusable templates. **Proposed.**
+2. Open everything: fits the purpose the spec gives, reusable templates. **Chosen.**
 3. Ask every time: one more question in a simple action.
 
-## Decision (proposed)
+## Decision
 
 | Field | Duplicate list | Copy task | Move task |
 |-------|----------------|-----------|-----------|

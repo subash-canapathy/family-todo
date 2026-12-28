@@ -1,6 +1,6 @@
 # 0009. What the import from Microsoft To Do brings over
 
-- Status: proposed
+- Status: accepted (owner, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 7, 8, 9; Amendments 3, 5e
 
@@ -12,9 +12,9 @@ contains [1]. The Microsoft Graph To Do API works with personal accounts and nee
 ## Options considered
 1. **Read through Graph.** Works today, and tells us exactly which fields arrive. Ends whenever Microsoft stops the API.
 2. **Read Microsoft's export file.** May outlive the API, but its format is unknown.
-3. **Both.** Graph in the first release; the file once its format is published, if it holds something worth reading. **Proposed.**
+3. **Both.** Graph in the first release; the file once its format is published, if it holds something worth reading. **Chosen.**
 
-## Decision (proposed)
+## Decision
 The API's task and list fields [3][4] decide what can come over:
 
 | In To Do | In Family ToDo |
