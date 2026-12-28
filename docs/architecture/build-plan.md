@@ -1,6 +1,6 @@
 # Build plan: epics, stories, tasks and sequence
 
-- Issue #70. Status: **proposed**. It approves nothing: app code starts only after the owner approves the implementation gate in [gates.md](../gates.md).
+- Issue #70. Status: **approved** by the owner, 2026-12-28, with the implementation gate ([gates.md](../gates.md), PLAN.md Amendment 11).
 - Evaluated before any building in [build-sequence.md](../evals/build-sequence.md); this version includes the fixes from that evaluation.
 - Sources: [PLAN.md](../../PLAN.md) Part B, ADRs 0001-0010, [sync-design.md](sync-design.md), [reminders-design.md](reminders-design.md), [release-pipeline.md](release-pipeline.md), [docs/design](../design/README.md).
 
@@ -119,7 +119,7 @@ Documents only, so this can start before the implementation gate. PLAN.md sectio
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 0.4a | Set ADRs 0001-0004 from "proposed" to accepted, with the changes from Amendments 6-8, and replace "accept only after the spikes" in 0001 and 0003 with stop point 1 above and the checks before release. Record answers to questions 1, 2 and 4-7 in reminders-design.md, the oldest system versions, and whether a screen-reader user can test (yes or no, no names) | - | S |
+| 0.4a | Set ADRs 0002-0004 from "proposed" to accepted (0001 was accepted with the gate), with the changes from Amendments 6-8 and 11, and replace "accept only after the spikes" in 0003 with the checks before release. Record answers to questions 1, 2 and 4-7 in reminders-design.md, the oldest system versions, and whether a screen-reader user can test (yes or no, no names) | - | S |
 
 ---
 

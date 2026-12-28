@@ -49,7 +49,7 @@
 
 | Risk | Why it stays | What limits it |
 |---|---|---|
-| Drive tests in March still come after the engine is written | The owner chose mock data first (Amendment 7). Nothing technical stops them from running in February, right after 1.1a | 0.3a, the mock drive's switches, and only the drive layer should change |
+| Drive tests in March still come after the engine is written | The owner chose mock data first (Amendment 7). He moved these tests forward to March (Amendment 11). Nothing technical stops them from running in February, right after 1.1a | 0.3a, the mock drive's switches, and only the drive layer should change |
 | The dates have little slack: about six merged pull requests a week until June, each merged by one person | No comparable app work has been done here yet, so the pace is unknown | Review on February 28 and March 31; list of cuts in the plan |
 | Hand checks need people and devices: Windows, a Mac, an Android phone, and someone who uses a screen reader | Can't be automated | Asked for in 0.4a, first needed in January |
 | Microsoft may end the To Do service early, or change its export | Not announced | Checked at each phase; the import reader can be offered alone first |
