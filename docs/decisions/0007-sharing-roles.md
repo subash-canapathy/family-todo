@@ -1,6 +1,6 @@
 # 0007. Sharing roles
 
-- Status: proposed (the owner has decided one part: names saved in the list, 2026-12-28)
+- Status: proposed (the owner has decided two parts on 2026-12-28: names saved in the list, and everyone invited can edit)
 - Gate: design
 - Spec references: PLAN.md Part B sections 5, 9; Amendments 2, 5d, 9; synchronization acceptance requirement 9
 

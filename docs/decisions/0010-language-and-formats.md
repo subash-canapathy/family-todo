@@ -1,6 +1,6 @@
 # 0010. Language, dates and times in the first release
 
-- Status: proposed
+- Status: proposed (the owner has decided one part: English only, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 1, 4, 9
 

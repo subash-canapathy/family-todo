@@ -36,7 +36,7 @@ One page with groups; on phones each group is its own page. Changes apply at onc
 | **Accounts** | Each account, with its drive and space left; Add account; Sign out | | |
 | **Notifications** | What this device still needs (`onboarding.md`) | | Device |
 | | Reminders | On | Device |
-| | Shared list activity: someone joins; adds, completes, reopens or deletes | On | You |
+| | Shared list activity: someone joins; adds, completes, reopens or deletes | Off | You |
 | | Assigned to you. Still arrives from muted lists | On | You |
 | | Mute one list: also in that list's menu | Off | You |
 | | Show task names in notifications. Off says "You have a reminder" | On | Device |
@@ -62,7 +62,7 @@ One page with groups; on phones each group is its own page. Changes apply at onc
 - **Deleting a list always asks**, whatever the setting (`lists.md`).
 - **List themes** are set in the list itself, so Settings doesn't repeat them.
 - **Week start** changes calendars and Planned's groups only. Repeats always count weeks from Monday (ADR 0005).
-- **Privacy:** the app sends no usage data and no crash reports by itself (proposed). "Copy details for a problem report" shows the text first; it holds the version, the system
+- **Privacy:** the app sends no usage data and no crash reports by itself (Amendment 10d). "Copy details for a problem report" shows the text first; it holds the version, the system
   and error codes, never task text, names or addresses.
 - **Updates:** the first release is downloaded by hand (ADR 0003), so the app says when a newer version exists and opens its page.
 - Changing a setting that needs the connection, such as adding an account, says so when offline. All others work offline.
@@ -77,6 +77,6 @@ One page with groups; on phones each group is its own page. Changes apply at onc
 
 ## Open questions for the owner
 
-1. No usage data and no automatic crash reports in the first release (proposed). We would learn about problems only when someone tells us. OK?
+1. No usage data and no automatic crash reports in the first release. We would learn about problems only when someone tells us. OK? (Answered on 2026-12-28: yes.)
 2. Task names show in notifications by default, also on a locked phone unless the phone hides them. OK?
-3. English only in the first release, with dates and times in the system's format. OK?
+3. English only in the first release, with dates and times in the system's format. OK? (Answered on 2026-12-28: yes.)

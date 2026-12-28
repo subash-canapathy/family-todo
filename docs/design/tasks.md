@@ -51,7 +51,7 @@ In this order; anything not set shows as a quiet row that adds it.
 | Reminder | Later today, Tomorrow, Next week, Pick a date and time. Says "Only you get this" on shared lists |
 | Due date | Today, Tomorrow, Next week, Pick a date, each with its real date beside it |
 | Repeat | Daily, Weekdays, Weekly, Monthly, Yearly, Custom. Custom shows the rule in a sentence with the next date before saving, and weekday buttons are read by full name |
-| Category | Only if the owner keeps categories (README question 4) |
+| Category | Any number of coloured labels (Amendment 10a): pick from those in use, or type a new name and choose one of the eight colours. On a shared list everyone sees them |
 | Note | Bold, italic, underline, numbered list, links. Toolbar appears while editing; Ctrl+B, I, U |
 | Footer | Who added it and when; Delete |
 
@@ -105,4 +105,4 @@ proposed in sync-design.md; settled with `sync-and-recovery.md`). On a shared li
 ## Open questions for the owner
 
 1. Does a repeating task finished late skip the dates it missed? (Answered on 2026-12-28: yes, skip them.)
-2. Is English-only for plain-words dates fine for the first release?
+2. Is English-only for plain-words dates fine for the first release? (Answered on 2026-12-28: yes.)
