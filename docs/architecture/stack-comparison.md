@@ -1,6 +1,6 @@
 # Stack comparison (issue #7, round 2)
 
-- Gate: architecture (in progress). Proposed decision: [ADR 0001](../decisions/0001-cross-platform-stack.md).
+- Gate: architecture (approved 2026-12-18). Decision, accepted 2026-12-28: [ADR 0001](../decisions/0001-cross-platform-stack.md).
 - Spec: PLAN.md Part B sections 4, 5, 6, 7, 9; synchronization acceptance requirements 1-12; Amendments 1-4.
 - Owner direction (round 2): keep sync simple; one codebase is not required; shortlist only Kotlin/Dart, Go and JS/TS options; no Rust (Tauri out), no .NET MAUI, no Compose Multiplatform. One person plus Claude sessions, aiming to ship before 2027-06-30.
 - Evidence checked 2026-12-07. **V** = an official doc says so. **U** = not verified, spike named. **N** = no official support; relies on a community package or our own code.

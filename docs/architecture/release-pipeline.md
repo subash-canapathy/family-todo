@@ -74,7 +74,7 @@ ADR 0003 Phase 1 was accepted on 2026-12-28, before RS4 ran. RS4 is tested durin
 | RS3 | Microsoft Store for a family-only app | Free individual account; submit the RS2-equivalent Windows build as MSIX with a `runFullTrust` justification; hidden listing | Certified; installable from a direct link by a Microsoft account and by a Windows user signed in to the app with Google; automatic update on the next submission. A minimum-functionality rejection is inconclusive |
 | RS4 | Phase 1 end to end (replaces ST4 in ADR 0001) | The Phase 1 workflow on a test tag, with a hello-world that signs in to Microsoft and Google and stores tokens in the OS store | Three artifacts on a draft Release, attested; each installs on a clean machine with only the one-time prompt; on the ad-hoc Mac build, keychain token storage survives a restart; CI minutes and sizes recorded |
 
-RS4 needs no accounts and runs first. RS1-RS3 belong to Phase 2: RS1 needs the Play account, RS2 the Apple account (R1, informs R2), RS3 the Microsoft Store account.
+RS4 runs first. Its build and packaging part needs no accounts; its sign-in part moves with the drive tests (Amendment 8d). RS1-RS3 belong to Phase 2: RS1 needs the Play account, RS2 the Apple account (R1, informs R2), RS3 the Microsoft Store account.
 
 ## Sources
 - [M1] Apple Developer Program, what's included: https://developer.apple.com/programs/whats-included/

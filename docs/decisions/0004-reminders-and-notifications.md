@@ -8,7 +8,7 @@
 There is no server (CLAUDE.md). Amendment 6 (owner, 2026-12-08) replaces Amendment 4's "only while running": reminders must keep firing after the window closes or the app leaves the screen, desktop apps live in the Windows tray and the macOS menu bar, a first-time setup screen nudges users to allow background running, and reminders are per user. Cold-start full sync and the missed-reminders list stay. Reminders are floating local times (Amendment 5b). The stack is Flutter with a thin Kotlin layer (ADR 0001); activity comes from `recentOps`, personal state from each user's personal doc (ADR 0002). Phase 1 ships an unsigned Windows zip, a sideloaded Android APK and an ad-hoc signed macOS app (ADR 0003; if that changes, RM9/RM10 and the Windows toast limits change with it).
 
 Platform facts that shape the decision (details and URLs in [reminders-design.md](../architecture/reminders-design.md)):
-- Android freezes a backgrounded app about 10 seconds after it leaves the screen (Android 14+). Only OS alarms reliably wake it; exact alarms need the user-granted `SCHEDULE_EXACT_ALARM`.
+- Android freezes a backgrounded app about 10 seconds after it leaves the screen (Android 14+). Only OS alarms reliably wake it; on Android 12 and newer, exact alarms need `SCHEDULE_EXACT_ALARM`, which the user grants. Android 10 and 11 (the oldest supported is 10, ADR 0001) need no permission.
 - A persistent foreground service is capped (`dataSync`) or needs Play review (`specialUse`) and shows a permanent notification.
 - A Windows Service cannot show UI or toasts; Microsoft recommends a hidden app in the user's session.
 - Flutter's macOS template quits on last window close; App Nap throttles hidden apps.
@@ -28,7 +28,7 @@ Platform facts that shape the decision (details and URLs in [reminders-design.md
 - **First-time setup screen** with a live per-OS checklist: notifications; Android exact alarms, battery Unrestricted and maker help; desktop start at sign-in and tray-icon pinning help. Reachable later from Settings.
 - **Reminders are per user:** time, snooze and acknowledgement live in each user's personal doc, keyed by task; they follow moves and are dropped after purge or, without a message, after loss of access. sync-design.md's field table is updated to match.
 - **Dedupe:** reminder key `(taskId, reminderRev, snoozeRev, occurrence)`; every device of the user fires; acknowledgement withdraws it elsewhere at the next sync (Windows only from Phase 2 MSIX).
-- **Activity notifications** from other members' `recentOps`: own ops excluded, dedupe by `opId`, baseline on first join, more than 3 coalesced, in-app summary after cold start.
+- **Activity notifications** from other members' `recentOps`: only "assigned to you" is on from the start (Amendment 10c); own ops excluded, dedupe by `opId`, baseline on first join, more than 3 coalesced, in-app summary after cold start.
 - **Missed list** for reminders that couldn't fire (device off, app quit, permission missing): built from cache at cold start, refreshed after sync, kept until acknowledged or 30 days old.
 
 The owner's answers are listed at the end of reminders-design.md. Spikes RM1, RM3, RM5–RM11 become automated functional tests on mock data during implementation, with device-specific parts (Doze, phone makers, first-open prompts) as manual checks before the first release; RM8's sync part needs real accounts and moves with the drive tests to March 2027 (PLAN.md Amendments 7, 8 and 11).

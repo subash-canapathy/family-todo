@@ -78,7 +78,7 @@ Drive website show here too. Members see the names-only copy the owner's app las
 - Someone who was removed sees "Groceries is no longer shared with you", at once or the next time the app connects. If changes were not saved, it says how many and offers **Copy my changes**; the
   message stays open after copying, and **Close and delete them** removes the device's copy. This appears only when the provider clearly says access has ended; if the list just can't
   be found, nothing is deleted (`sync-and-recovery.md`).
-- Proposed: their own reminders on that list stop without a message (open question 6 in reminders-design.md).
+- Their own reminders on that list stop without a message (owner, 2026-12-28).
 
 ## Notifications about others' changes
 

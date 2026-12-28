@@ -30,7 +30,7 @@
 **Rejected on Android: a persistent foreground service.** `dataSync` is capped at 6 h per 24 h on Android 15+ [A5] V, `specialUse` needs Play review [A6] V, it shows a permanent notification, and Android 14+ restricts starting it from boot [A9] V. Alarms already wake the app when needed.
 
 ### 2. Android in detail
-- **Exact alarms.** `SCHEDULE_EXACT_ALARM` is denied by default for new installs targeting API 33+, sideloaded or not; `setExact*` without it throws [A10] V. The setup screen opens `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`; the app checks `canScheduleExactAlarms()` on resume and re-arms on the permission-changed broadcast [A10] V. On Play (Phase 2) a to-do app uses `SCHEDULE_EXACT_ALARM`; `USE_EXACT_ALARM` is only for alarm-clock and calendar apps [A7] V.
+- **Exact alarms.** This permission, its settings screen and `canScheduleExactAlarms()` exist only on Android 12+ (API 31). On Android 10 and 11 exact alarms need no permission, so the app checks the API level first and leaves the setup row out. On Android 12+, `SCHEDULE_EXACT_ALARM` is denied by default for new installs targeting API 33+, sideloaded or not; `setExact*` without it throws [A10] V. The setup screen opens `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`; the app checks `canScheduleExactAlarms()` on resume and re-arms on the permission-changed broadcast [A10] V. On Play (Phase 2) a to-do app uses `SCHEDULE_EXACT_ALARM`; `USE_EXACT_ALARM` is only for alarm-clock and calendar apps [A7] V.
 - **Which call.** `setExactAndAllowWhileIdle` fires in Doze, at most once per ~9 min per app [A3][A4] V. The app keeps **one** alarm armed for the next due time; the receiver posts every reminder due in that window, then re-arms. `setAlarmClock` is never deferred but shows an alarm icon in the status bar (C); not used.
 - **Denied exact alarms:** fall back to `setWindow` (≥ 10 min window) [A4] V. Doze defers it to the next maintenance window [A3], so the setup screen says reminders may come late, and much later when the phone has been lying still.
 - **Firing.** A Kotlin `BroadcastReceiver` reads a small **reminder schedule** that Dart writes: each entry holds its key and its floating civil date-time (no instant). On each alarm, boot, time change or zone change, Kotlin converts civil times to instants in the current zone with `java.time` (same gap/overlap rules as Dart, section 4), posts due ones through `NotificationManagerCompat`, and re-arms. Floating-time conversion therefore exists twice (Dart and Kotlin); one shared table of test vectors (travel, DST gaps and overlaps, clock set back) runs against both. Rather than `flutter_local_notifications.zonedSchedule` [F2], our own receiver keeps the dedupe keys under our control.
@@ -64,7 +64,7 @@ Shown at first run and reachable from Settings. It lists each item with a live s
 
 | OS | Items |
 |---|---|
-| Android | 1. Allow notifications (`POST_NOTIFICATIONS` prompt). 2. Allow "Alarms & reminders" (`ACTION_REQUEST_SCHEDULE_EXACT_ALARM`). 3. Battery "Unrestricted" (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` / app details, checked with `isIgnoringBatteryOptimizations`). 4. Maker-specific help (Samsung, Xiaomi, Huawei…). |
+| Android | 1. Allow notifications (`POST_NOTIFICATIONS` prompt, Android 13+). 2. Allow "Alarms & reminders" (`ACTION_REQUEST_SCHEDULE_EXACT_ALARM`, Android 12+). 3. Battery "Unrestricted" (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` / app details, checked with `isIgnoringBatteryOptimizations`). 4. Maker-specific help (Samsung, Xiaomi, Huawei…). |
 | Windows | 1. Start at sign-in (toggle; writes the Run key). 2. Notifications on (`ms-settings:notifications`). 3. How to show the tray icon on the taskbar (only the user can move it out of the overflow [W6] V; `ms-settings:taskbar`). 4. Note that Focus mode holds notifications. |
 | macOS | 1. Allow notifications, Alerts style recommended. 2. Open at login (`SMAppService`; `openSystemSettingsLoginItems()` if approval is needed [M5] V). 3. Note that closing the window keeps the app in the menu bar; Quit stops reminders. |
 
@@ -108,10 +108,10 @@ Shown at first run and reachable from Settings. It lists each item with a live s
 - **RM3 (macOS):** timer lateness with the window closed and the app alive, with and without the scoped assertion; catch-up after wake. Pass: within 60 s.
 - **RM5:** clock and time-zone change events reach Dart on all three OSes.
 - **RM6:** acknowledging on one device withdraws the notification on the others within one sync (Android, macOS).
-- **RM7 (Android 14–16, Pixel and Samsung, sideloaded APK):** exact-alarm grant flow, swipe-away, Doze, reboot, update, zone change, force-stop, restricted bucket. Pass: within 1 min in Doze; re-armed after reboot and update.
+- **RM7 (Android 14 and newer on Pixel and Samsung, plus Android 10, the oldest supported; sideloaded APK):** exact-alarm grant flow, swipe-away, Doze, reboot, update, zone change, force-stop, restricted bucket. Pass: within 1 min in Doze; re-armed after reboot and update.
 - **RM8:** headless WorkManager sync on OneDrive and Google Drive including token refresh; 48 h of intervals, optimized vs Unrestricted.
 - **RM9 (Windows, unpackaged zip):** AUMID and activator registration, click activation hidden and not running, Run key, tray icon, Explorer restart, SmartScreen / Smart App Control. Replaces RM4.
-- **RM10 (macOS 13+, ad-hoc signed):** `SMAppService` status and whether approval survives rebuilds; notification authorization and delivery; accessory policy; first open through Gatekeeper.
+- **RM10 (macOS 26+, ad-hoc signed):** `SMAppService` status and whether approval survives rebuilds; notification authorization and delivery; accessory policy; first open through Gatekeeper.
 - **RM11:** every setup-screen deep link on each OS and on Samsung, Xiaomi and Pixel.
 - RM2 (foreground service) is dropped because no foreground service is used; RM4 (MSIX) is replaced by RM9 because Phase 1 ships an unpackaged zip.
 

@@ -56,8 +56,8 @@ system, light and dark, are in [`/design`](../../design/README.md) (issue #45).
 ## Sign-off
 
 The owner approved the gate on 2026-12-28. Each doc ends with the questions that were open; approval accepted the proposed answer wherever the
-owner didn't choose another, and with it ADRs 0005 to 0010. Two questions still need the owner's own knowledge: whether they know someone who could test with a screen
-reader, and which system versions the family uses.
+owner didn't choose another, and with it ADRs 0005 to 0010. The last two were answered the same day: no daily
+screen-reader user is available to test, and the oldest systems are Windows 11, macOS 26 and Android 10 ([accessibility.md](accessibility.md)).
 
 ## Open questions for the owner
 
