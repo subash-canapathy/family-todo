@@ -4,6 +4,8 @@
 set -euo pipefail
 image="system-images;android-$1;google_apis;x86_64"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+export ANDROID_AVD_HOME="$HOME/.android/avd" # the two tools disagree about the default
+mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 (yes || true) | "$tools/sdkmanager" --install "$image" emulator platform-tools >/dev/null
