@@ -9,7 +9,7 @@
 
 ## Constraints that decide the design
 1. **No server, one truth.** A shared list lives only in its owner's drive. Collaborator caches and queues are never authoritative.
-2. **Provider permissions are the ACL** (Amendment 2). The app keeps no roster; anything it stores must not be able to grant access.
+2. **Provider permissions are the ACL** (Amendment 2). The app keeps no roster except a names-only copy for display (Amendment 9); anything it stores must not be able to grant access.
 3. **Conditional writes differ by provider.**
    - Graph documents `if-match` with `412 Precondition Failed` on upload sessions [1] and on PATCH driveItem [3]. The simple `PUT /content` page documents no `if-match` [2] (U, SY1).
    - Drive v3 `files.update` documents **no precondition parameter**, and the File resource has **no `etag` field** [9][10]. A Nov 2026 forum question asking whether `If-Match` works is unanswered [11]. **Design assumption: on Google, concurrent whole-file writes can silently overwrite each other.**
@@ -54,7 +54,7 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 - (Attachments are deferred past the first release, Amendment 5e: no upload slots or `attachments/` folder in v1.)
 - `archive/`: removed members' inboxes and quarantined corrupt copies.
 
-`Family ToDo/personal/state.json` + `inbox.json` in each user's own drive use the same mechanism for personal data: My Day picks, groups, list order, per-user flags, references to joined lists. My Day stays personal (section 3).
+`Family ToDo/personal/state.json` + `inbox.json` in each user's own drive use the same mechanism for personal data: My Day (picks, hidden tasks and order), groups, list order, reminders, the settings that follow the account (`docs/design/search-settings.md`), import history (ADR 0009), references to joined lists and when they were joined or left (display only). My Day stays personal (section 3).
 
 - `memberKey` is the provider's stable user ID: Drive `permissionId`; Graph user ID (U, SY4).
 - **Member list = the provider permissions** on `list.json` (Google) or the list folder (OneDrive). Inboxes grant nothing and are never used to decide access.
@@ -68,12 +68,15 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 ### Per-field conflict policy (requirements 2, 3)
 | Field | Policy |
 |---|---|
-| title, note (whole value), due date, recurrence rule, importance, assignee, list name, theme | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. |
+| title, note (whole value), due date, recurrence rule, importance, assignee, list name, theme (colour, icon, background) | LWW register by UTC-based HLC; latest change wins, loser discarded (Amendment 5c). No character-level text merge. |
+| categories (Amendment 10a) | Add-wins set of category IDs on the task. The list holds each category's name and colour as LWW registers. |
+| deleted list | LWW register on the list, written by the owner's devices only: deleted or not, by whom, when (ADR 0008). |
+| names-only copy of the people (Amendment 9) | Written by the owner's devices from the provider's permissions: name, joined or not, "as of" date. For display and assigning only; never read to decide access. |
 | completed / reopened | LWW register; recurring tasks use occurrence records. |
 | steps | Add-wins set of step IDs; each step has title, done and position registers; step state unchanged when parent completes or reopens. |
 | attachments | Deferred past the first release (Amendment 5e). |
 | position | Fractional-index string register; ties broken on entityId; no rebalancing writes. |
-| My Day, groups, list order, **reminders** (per user, Amendment 6c) | Personal doc only. Reminder time, snooze and acknowledgement are LWW registers keyed by task ([ADR 0004](../decisions/0004-reminders-and-notifications.md)). |
+| My Day, groups, list order, settings, **reminders** (per user, Amendment 6c) | Personal doc only. All are LWW registers. Reminder time is keyed by task, or by series for a repeating task; snooze and acknowledgement by occurrence ([ADR 0004](../decisions/0004-reminders-and-notifications.md)). |
 
 ### Algorithms
 **Local edit:** one SQLite transaction applies the op locally and appends it to the outbox; UI shows "not yet saved to <owner>'s drive".
@@ -86,19 +89,23 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 
 **Cold start (Amendment 4):** before showing lists as current, the app runs a full sync cycle for the personal doc and every list (push outbox, publish, pull). The UI shows cached data marked "syncing" meanwhile. Afterwards it shows a summary of other members' changes since the last session (from `recentOps`) and a list of reminders that fell due while the app was closed. After the app is quit (desktop) or between Android background syncs, nothing runs; unsent ops wait in the outbox for the next sync (Amendment 6).
 
-**Owner audit** (runs on any owner device while the app is running, including at cold start; normal operation doesn't depend on it): create inboxes for new permission holders (including people added in the provider's web UI); heal `list.json` from inboxes; flag ops whose actor's inbox lacks them after 1 hour as "unverified" (display only); compact (`recentOps` > 30 days dropped, tombstones > 90 days purged, version-vector exceptions pruned); archive removed members' inboxes.
+**Owner audit** (runs on any owner device while the app is running, including at cold start; normal operation doesn't depend on it): create inboxes for new permission holders (including people added in the provider's web UI); heal `list.json` from inboxes; flag ops whose actor's inbox lacks them after 1 hour as "unverified" (display only); compact (`recentOps` > 30 days dropped, content of tasks deleted more than 30 days ago removed (ADR 0008), tombstones > 90 days purged, lists deleted more than 30 days ago unshared and then moved to the drive's recycle bin, version-vector exceptions pruned); archive removed members' inboxes.
 
 **Why a single mutable file is acceptable here (hard rule):** correctness rests on the CRDT join, retained sources (outbox until confirmed, inboxes 30+ days, owner audit), op IDs plus version vector, and only optionally on `If-Match`. A lost overwrite on Drive is temporary and repaired by the next writer or audit.
 
-**Recurrence (requirement 7):** a series has a rule register and a set of completed occurrences keyed by civil date `d`. Completing `d` adds `(series, d)` with ID `H(series, d)`; the next occurrence is derived under the rule in the series timezone with ID `H(series, next(d))`. Concurrent or retried completions produce one completion and one next instance. Missed-occurrence semantics go in a section 9 ADR.
+**Recurrence (requirement 7, [ADR 0005](../decisions/0005-recurring-tasks-and-my-day-dates.md)):** a series has a rule register (unit, interval, weekdays, effective date) and a set of completion records. A record holds the occurrence's rule date `d` and the civil date `c` on the completing device. The one open occurrence is derived from the record with the latest `d`: the first rule date after that `d`, not before its `c`, and not before the rule took effect. Its ID is `H(series, ID of the completed occurrence before it)`, so moving a date never changes an ID; step IDs are derived the same way. Records are an add-wins set keyed by `opId`: all are kept, and for one occurrence the later `d`, then the earliest `c`, is chosen when reading. Reopening the latest occurrence removes the records that device has seen (observed-remove). Reopening an older one detaches it as a single task and keeps its records. Concurrent or retried completions therefore give one completion and one next instance.
 
-**Deletion (requirement 4):** tombstone; delete wins over concurrent or stale edits, which are kept under the tombstone. Restore is an explicit op (section 7 recovery, 30 days). Edits to purged or unknown entities never recreate them; they go to `archive/` and the user is told.
+**Deletion (requirement 4):** tombstone; delete wins over concurrent or stale edits, which are kept under the tombstone. Restore is an explicit op (section 7 recovery, 30 days). The 30 days count from when an owner device first sees the deletion, by the drive's clock at both ends. "Delete for good" is an op only the owner's devices may write; it removes the content at the next compaction, and the tombstone's ID stays. The first-seen time is stored per deletion `opId`; the earliest wins, and deleting again starts a new one. Compaction reads all inboxes first, then sets a permanent "content removed" marker. Later edits, restores, healing and rebuilds never refill it; they go to `archive/` and the user is told. Edits to purged or unknown entities never recreate them; they go to `archive/` and the user is told.
 
-**Referential integrity (requirement 8):** children of a tombstoned task stay attached to the tombstone. Cross-list move = copy (with `movedFrom`, wait until saved) then tombstone source (`movedTo`) under a `moveId`; both steps retry safely; failure leaves a visible linked duplicate, never a loss. Assignment cleared on move (as in To Do). Assignees without permission show as "former member".
+**Owner-only ops (ADRs 0007, 0008):** deleting or restoring the list, "delete for good", and the names-only copy. Members can write `list.json`, so every reducer ignores such an op if its actor is not `ownerKey`. Before removing content, unsharing or recycling, an owner device also checks that the op is in the owner's own inbox, which only the owner can write, and keeps it there until the action is done.
+
+**View-only access given in the provider's website (ADR 0007):** the list is read-only for that person, and no ops are queued. Ops queued before the change are kept and can be copied out, as after a removal.
+
+**Referential integrity (requirement 8):** children of a tombstoned task stay attached to the tombstone. Cross-list move = copy (with `movedFrom`, wait until saved) then tombstone source (`movedTo`) under a `moveId`; both steps retry safely; failure leaves a visible linked duplicate, never a loss. Assignment cleared on move (as in To Do). A repeating task takes its rule and latest completion with it, and a completion made in the old list during the move is passed on (ADR 0006). Assignees without permission show as "former member".
 
 **Attachments:** deferred past the first release (Amendment 5e). A later design must handle Google members without the restricted Drive scope.
 
-**Time (requirement 11):** each op's `hlc` is the device's clock in UTC milliseconds, raised to just above the highest timestamp the device has already seen, plus a counter. In normal use this is simply "latest UTC timestamp wins" (Amendment 5c); the raise only matters when a device's clock is behind, so an edit made after seeing a value is never beaten by it. Devices > 1 day ahead get a warning. Due dates are civil dates. Recurrence uses the series' IANA zone (spring-forward gaps move to first valid instant; fall-back overlaps use the first). **Reminders are floating local times (Amendment 5b):** a 9:00 reminder fires at 9:00 in the device's current time zone wherever it is. My Day entries are `(taskRef, civilDate)` in the personal doc, so the daily reset needs no write.
+**Time (requirement 11):** each op's `hlc` is the device's clock in UTC milliseconds, raised to just above the highest timestamp the device has already seen, plus a counter. In normal use this is simply "latest UTC timestamp wins" (Amendment 5c); the raise only matters when a device's clock is behind, so an edit made after seeing a value is never beaten by it. Devices > 1 day ahead get a warning. Due dates are civil dates. Recurrence works on civil dates and has no time zone (ADR 0005). Reminders in a spring-forward gap move to the first valid instant; in a fall-back overlap they use the first. **Reminders are floating local times (Amendment 5b):** a 9:00 reminder fires at 9:00 in the device's current time zone wherever it is. My Day holds `(occurrence, civilDate)` picks, `(occurrence, civilDate)` hidden entries and the user's order in the personal doc, so the daily reset needs no write.
 
 ### Polling
 | Who | Graph | Drive |
@@ -117,7 +124,7 @@ Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 
 | Quota | Graph 507 [6]; Drive 403 `storageQuotaExceeded` [16]. Pending kept; member sees "<owner>'s drive is full". |
 | Throttling | Graph 429/503 with `Retry-After` [5][6]; Drive rate-limit errors with truncated exponential backoff [15][16]. |
 | Corrupt or externally edited `list.json` | Never overwritten blindly. Members go read-only ("waiting for <owner>"); an owner device quarantines the bad file to `archive/`, rebuilds from replica + inboxes, writes and reports. |
-| File deleted outside the app | Owner device restores from trash (keeps ID) or recreates; on Google a new ID means members pick again. |
+| File deleted outside the app | Owner device asks the owner first: put it back, or delete the list (ADR 0008). Putting it back restores from trash (keeps ID) or recreates; on Google a new ID means members pick again. Members see "can't be found" and keep their cached copy. |
 | Concurrent overwrite (Drive) | Healed by re-sending and owner audit. |
 
 ### Revocation (requirement 9)
@@ -137,12 +144,12 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStor
 | 1 | Two devices add different tasks offline, any sync order: both present; property over 10k seeds | 2 accounts x 2 devices per provider add at once |
 | 2 | Title vs due date edited concurrently: both kept | Same on real providers |
 | 3 | Same-field edits: latest (hlc, opId) wins on every replica regardless of delivery order; loser discarded; a device with a slow clock that edits after seeing a value still wins | Conflict identical on Windows, macOS, Android |
-| 4 | Delete vs edit: stays deleted, edit kept, restore works, purged IDs never recreated | Delete on one device while another edits offline |
+| 4 | Delete vs edit: stays deleted, edit kept, restore works, purged IDs never recreated; a wrong device clock never purges early; restore racing purge never gives an empty task; deleted list restored with offline edits; forged owner-only op ignored | Delete on one device while another edits offline |
 | 5 | Ops pending until read back; kill process at every step: nothing reported saved early; reconnect or next cold start sends each once | Airplane mode 24 h, edit, reconnect; edit, quit app, relaunch next day |
 | 6 | Duplicate every request/response: no duplicate tasks, steps, completions, occurrences | Network drop during publish, retry |
-| 7 | N devices complete same occurrence concurrently incl. retries: one completion, one next instance; rule edit vs completion deterministic | Two phones complete a daily task at once |
-| 8 | Concurrent reorder, step edit, move: no orphans; retried move gives no loss, at most linked duplicate; equal keys tie-break identically | Move between two owners' lists while source is edited |
-| 9 | Revoke during queued ops: 403/404, marked "access removed", never saved; prior accepted ops kept; inbox archived | Remove member in app and in web UI; measure propagation |
+| 7 | N devices complete same occurrence concurrently incl. retries: one completion, one next instance; rule edit vs completion deterministic; same occurrence completed on different days while one device then completes several more; undo racing a completion; ten missed days give one tick | Two phones complete a daily task at once |
+| 8 | Concurrent reorder, step edit, move: no orphans; retried move gives no loss, at most linked duplicate; equal keys tie-break identically; completion during a move is passed on | Move between two owners' lists while source is edited |
+| 9 | Revoke during queued ops: 403/404, marked "access removed", never saved; prior accepted ops kept; inbox archived; a hand-edited names-only copy changes nobody's access | Remove member in app and in web UI; measure propagation |
 | 10 | Each failure above: no op lost, correct status; corrupt file quarantined and rebuilt; lost overwrite healed by re-send and by audit with originator gone | Kill network mid-upload; fill drive to quota; hand-edit `list.json` |
 | 11 | ±1 day clock skew: causal edits win; DST in 3 zones; due dates stable across zones; My Day reset with no write | Change device timezone and clock on Android and desktop |
 | 12 | After every simulation: replicas == `list.json` == reduce(accepted ops); compaction preserves state | Nightly: 3 OSes x 2 providers converge |
