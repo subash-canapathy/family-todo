@@ -1,0 +1,122 @@
+name: Release
+# Pushing a vX.Y.Z tag on main builds, signs and attests the packages and leaves a DRAFT GitHub
+# Release for the owner to publish (ADR 0003, Phase 1). One-time setup, by the owner:
+# scripts/release/setup-release.sh
+on:
+  push:
+    tags: ["v*"]
+concurrency:
+  group: release
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build_number: ${{ steps.version.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        run: |
+          version="$(scripts/release/check-tag.sh "$GITHUB_REF_NAME")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Android only installs an update whose build number is higher, so it must always go up.
+          echo "build_number=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+      - run: scripts/release/install-flutter.sh
+      - name: Checks and tests
+        env:
+          SKIP_GATES: "1"
+        run: |
+          scripts/check.sh
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
+          # The mock-data suite (issue #69). A release fails without it.
+          scripts/test-mock-data.sh --release
+  package:
+    needs: verify
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package.yml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+      build_number: ${{ needs.verify.outputs.build_number }}
+  sign-android:
+    needs: [verify, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job with the signing key. It waits for the owner's approval and builds nothing.
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android
+          path: in
+      - name: Sign the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/key.p12"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE")
+          mkdir out
+          scripts/release/sign-apk.sh in/app-to-sign.apk "out/family-todo-$VERSION-android.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-signed
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 7
+  draft-release:
+    needs: [verify, sign-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-signed
+          path: files
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows
+          path: files
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/*
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          cd files
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS.txt"
+          {
+            echo "**Windows:** download the zip, right-click it, choose Extract All, then open the app inside the unpacked folder. Windows warns the first time: choose More info, then Run anyway."
+            echo
+            echo "**Android:** open the APK on your phone and allow installing from this source once."
+            echo
+            echo "SHA-256 checksums:"
+            echo '```'; cat "$RUNNER_TEMP/SHA256SUMS.txt"; echo '```'
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Family ToDo $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" -- * "$RUNNER_TEMP/SHA256SUMS.txt"

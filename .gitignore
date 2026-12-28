@@ -8,5 +8,10 @@ coverage/
 !.env.example
 .DS_Store
 *.log
+# Signing keys never belong in the repo
+*.p12
+*.jks
+*.keystore
+key.properties
 .claude/settings.local.json
 CLAUDE.local.md

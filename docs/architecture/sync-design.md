@@ -1,10 +1,10 @@
 # Sync design (issue #10)
 
-- Gate: architecture (in progress). Proposed decision: [ADR 0002](../decisions/0002-sync-mechanism.md).
+- Gate: architecture (approved 2026-12-18). Decision, accepted 2026-12-28: [ADR 0002](../decisions/0002-sync-mechanism.md).
 - Spec: PLAN.md Part B: synchronization acceptance requirements 1-12, sections 3, 5, 7, 9; Amendments 1-6.
 - **Amendment 4 applies throughout:** sync, reminders and activity notifications run only while the app is running. No background jobs after the app closes. Every cold start runs a full sync before anything else. *Amendment 6 (2026-12-08) widens this: desktop keeps running in the tray / menu bar, Android schedules reminders with the OS and syncs best effort in the background. See [reminders-design.md](reminders-design.md).*
 - Owner answers folded in as Amendment 5 (see end).
-- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (proposed): pure-Dart sync engine, SQLite local store.
+- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md): pure-Dart sync engine, SQLite local store.
 - Evidence checked 2026-12-07. **V** = an official doc says so. **U** = unverified, spike named. **C** = community source only.
 
 ## Constraints that decide the design
@@ -61,8 +61,8 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 - Google: the member picks `list.json`, and their inbox in one Picker session [17] (U, SY3). OneDrive: the member opens the folder's share link once.
 
 ### Data model
-- **Op:** `opId` (random 128-bit) · `deviceId` + `seq` · `actor` (memberKey) · `hlc` (hybrid logical clock) · `kind` · `entityId` · `fields{name: value, base}`; `base` is the opId of the value the device saw before editing.
-- **list.json:** header (`format`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11; for a note it holds only that it changed, not the text, [ADR 0012](../decisions/0012-limits-note-format-and-speed.md)).
+- **Op:** `opId` (random 128-bit) · `deviceId` + `seq` · `actor` (memberKey) · `hlc` (hybrid logical clock) · `kind` · `entityId` · `fields{name: value, base}` · `format`; `base` is the opId of the value the device saw before editing.
+- **list.json:** header (`format`, `minWriter`, `minReader`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`, and the header's own checksum); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11; for a note it holds only that it changed, not the text, [ADR 0012](../decisions/0012-limits-note-format-and-speed.md)).
 - **Field register (Amendment 5c):** last writer wins. Winner = highest `(hlc, opId)`, where `hlc` is a UTC millisecond timestamp (see Time); the losing value is discarded, not kept. The join is commutative, associative and idempotent.
 
 ### Per-field conflict policy (requirements 2, 3)
@@ -95,7 +95,7 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 
 **Recurrence (requirement 7, [ADR 0005](../decisions/0005-recurring-tasks-and-my-day-dates.md)):** a series has a rule register (unit, interval, weekdays, effective date) and a set of completion records. A record holds the occurrence's rule date `d` and the civil date `c` on the completing device. The one open occurrence is derived from the record with the latest `d`: the first rule date after that `d`, not before its `c`, and not before the rule took effect. Its ID is `H(series, ID of the completed occurrence before it)`, so moving a date never changes an ID; step IDs are derived the same way. Records are an add-wins set keyed by `opId`: all are kept, and for one occurrence the later `d`, then the earliest `c`, is chosen when reading. Reopening the latest occurrence removes the records that device has seen (observed-remove). Reopening an older one detaches it as a single task and keeps its records. Concurrent or retried completions therefore give one completion and one next instance.
 
-**Deletion (requirement 4):** tombstone; delete wins over concurrent or stale edits, which are kept under the tombstone. Restore is an explicit op (section 7 recovery, 30 days). The 30 days count from when an owner device first sees the deletion, by the drive's clock at both ends. "Delete for good" is an op only the owner's devices may write; it removes the content at the next compaction, and the tombstone's ID stays. The first-seen time is stored per deletion `opId`; the earliest wins, and deleting again starts a new one. Compaction reads all inboxes first, then sets a permanent "content removed" marker. Later edits, restores, healing and rebuilds never refill it; they go to `archive/` and the user is told. Edits to purged or unknown entities never recreate them; they go to `archive/` and the user is told.
+**Deletion (requirement 4):** tombstone; delete wins over concurrent or stale edits, which are kept under the tombstone. Restore is an explicit op (section 7 recovery, 30 days). The 30 days count from when an owner device first sees the deletion, by the drive's clock at both ends. "Delete for good" is an op only the owner's devices may write; it removes the content at the next compaction, and the tombstone's ID stays. The first-seen time is stored per deletion `opId`; the earliest wins, and deleting again starts a new one. Compaction reads all inboxes first, then sets a permanent "content removed" marker. Later edits, restores, healing and rebuilds never refill it; they go to `archive/` and the user is told. Edits to purged entities never recreate them; they go to `archive/` and the user is told.
 
 **Owner-only ops (ADRs 0007, 0008):** deleting or restoring the list, "delete for good", and the names-only copy. Members can write `list.json`, so every reducer ignores such an op if its actor is not `ownerKey`. Before removing content, unsharing or recycling, an owner device also checks that the op is in the owner's own inbox, which only the owner can write, and keeps it there until the action is done.
 
@@ -106,6 +106,15 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 **Attachments:** deferred past the first release (Amendment 5e). A later design must handle Google members without the restricted Drive scope.
 
 **Time (requirement 11):** each op's `hlc` is the device's clock in UTC milliseconds, raised to just above the highest timestamp the device has already seen, plus a counter. In normal use this is simply "latest UTC timestamp wins" (Amendment 5c); the raise only matters when a device's clock is behind, so an edit made after seeing a value is never beaten by it. Devices > 1 day ahead get a warning. Due dates are civil dates. Recurrence works on civil dates and has no time zone (ADR 0005). Reminders in a spring-forward gap move to the first valid instant; in a fall-back overlap they use the first. **Reminders are floating local times (Amendment 5b):** a 9:00 reminder fires at 9:00 in the device's current time zone wherever it is. My Day holds `(occurrence, civilDate)` picks, `(occurrence, civilDate)` hidden entries and the user's order in the personal doc, so the daily reset needs no write.
+
+### Mixed app versions ([ADR 0011](../decisions/0011-mixed-app-versions.md))
+- **Header check first.** After the header's own checksum, and before the body's checksum and any join or write, an app compares the format it understands with `minWriter` and `minReader`, using the higher of the file's numbers and the highest valid ones it remembers. Below `minWriter` it skips step 2 (publish) and the owner audit. Below `minReader` it also keeps showing its last copy.
+- **Join by shape.** Registers, add-wins sets, record sets and entities (with parent and tombstone) are marked as such in the file. Unknown ones are joined by the same rules, kept verbatim in SQLite, and count for the HLC.
+- **Version vector.** An op is recorded as seen only when its whole effect was applied. An op with an unknown shape leaves a gap, stays in the inbox past 30 days and is never archived as done. So does an op whose target entity isn't known yet; only ops on purged IDs go to `archive/`. Pruning exceptions never closes such a gap, whatever its age.
+- **Owner-only rules** are checked by the register or marker written, not by the op's `kind`, also when joining a file.
+- **Compaction** removes unknown fields and child entities together with the deleted task they belong to. An unknown entity with its own expired tombstone is removed too, but never one without.
+- **Inbox.** It also holds `devices{deviceId: format, asOf}` for that member's devices. An app that may not write `list.json` still does step 1 (push to inbox) if the inbox's own numbers allow it.
+- **Raising** `minWriter` or `minReader` is done by owner devices only, recorded first in the header of the owner's inbox. A device that has seen higher valid numbers than the file now shows (a lost overwrite on Drive) and understands them restores them, with its own replica joined in. An owner device cancels numbers that have no such record; the cancelled raise's ID stays in the header, so devices forget the numbers they remembered from it.
 
 ### Polling
 | Who | Graph | Drive |
@@ -125,6 +134,7 @@ Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 
 | Throttling | Graph 429/503 with `Retry-After` [5][6]; Drive rate-limit errors with truncated exponential backoff [15][16]. |
 | Corrupt or externally edited `list.json` | Never overwritten blindly. Members go read-only ("waiting for <owner>"); an owner device quarantines the bad file to `archive/`, rebuilds from replica + inboxes, writes and reports. |
 | File deleted outside the app | Owner device asks the owner first: put it back, or delete the list (ADR 0008). Putting it back restores from trash (keeps ID) or recreates; on Google a new ID means members pick again. Members see "can't be found" and keep their cached copy. |
+| Written by a newer app than this one understands | Not damage, so never quarantined or rebuilt. Read-only until updated; waiting ops are kept (ADR 0011). |
 | Concurrent overwrite (Drive) | Healed by re-sending and owner audit. |
 
 ### Revocation (requirement 9)
@@ -154,6 +164,29 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStor
 | 11 | ±1 day clock skew: causal edits win; DST in 3 zones; due dates stable across zones; My Day reset with no write | Change device timezone and clock on Android and desktop |
 | 12 | After every simulation: replicas == `list.json` == reduce(accepted ops); compaction preserves state | Nightly: 3 OSes x 2 providers converge |
 
+**Old and new app on one list ([ADR 0011](../decisions/0011-mixed-app-versions.md)),** both modes, each also as part of the random simulation:
+
+| Case | Expected |
+|---|---|
+| The new app adds an unknown field, item and op kind; the old app edits, syncs and rebuilds the file | Nothing unknown is lost or altered; `list.json` is the same as if only new apps had joined it |
+| Both apps edit the same task, which has an unknown field, in any delivery order | Same result on every device |
+| A task has a repeat rule the old app can't interpret | Read-only there, can be deleted; every other task works |
+| `minWriter` is raised while the old app is offline with waiting changes | Nothing shown as saved early; the changes reach the inbox, a new owner device takes them in; after the update each is there once. If the inbox is too new as well, they stay on the device until the update |
+| `minReader` is raised | The old app shows its last copy with its date, and writes nothing to `list.json` |
+| The old app overwrites a raise (DriveLike) | The numbers come back and no change is lost; an old app that saw the raise doesn't write again |
+| `minWriter` is set to 99 by hand, or the header is damaged | An owner device cancels or repairs it, and everyone can write again |
+| A member's op of an unknown kind writes an owner-only field | Ignored by both apps |
+| An op creates an item of an unknown shape, a later op edits it, and the old owner app cleans up for 60 days | Both are applied by the first newer owner app |
+| The old app completes a repeating task with unknown fields and child items | Same next occurrence and IDs on every device, following the marks |
+| A member's new app meets a list with lower numbers | It never raises them; the feature is off |
+| The owner's app is the older one, still allowed to write | Audit, healing and compaction work; an op it can't apply stays in the inbox and is applied by a newer owner app |
+| The owner's app is too old to write | No rebuild, clean-up or quarantine, also with a damaged header; removing a member still works |
+| The old app deletes a task with unknown fields and child items, and the 30 days pass | No content of it is left in `list.json` |
+| The old app moves such a task to another list | Those marked to be kept arrive, the others don't; refused if the other list's numbers are too low |
+| The old app is installed over a newer local database, or imports a newer export | The database is untouched and nothing is imported; the app asks for the update |
+| A phone is too old for the personal document | Reminders still fire; snooze waits and is sent after the update |
+| The old app updates | Data it kept without knowing it now shows, also when the file didn't change |
+
 ## Owner answers (Subash, 2026-12-07; PLAN.md Amendment 5)
 1. A member's change reaching others only after both apps have run since: **acceptable for the first release.**
 2. Reminders: **always the device's current local time.**
@@ -174,6 +207,8 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStor
 | SY6 (#8, #9) | Poll cost and coverage | Graph item GET in another drive; delta on shared folder; Drive `changes.list` coverage of picked files; quota per device-day | Changes detected within one interval; within quota |
 | SY7 (#8, #9) | Atomic content write when interrupted | Cut connection mid-write 100 times | Always old or new, never partial |
 | SY8 (#9) | Restore from trash keeps file ID and Picker grant | Trash `list.json`, restore, member reads | Member access unchanged |
+
+This table is a summary. The exact pass rules, and what changes if a test fails, are in [ADR 0002](../decisions/0002-sync-mechanism.md#if-a-drive-test-fails).
 
 ## Sources
 [1] https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession

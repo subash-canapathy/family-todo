@@ -60,7 +60,7 @@ return. Nothing is asked before its button is pressed.
 |--------|------|
 | Windows | Start when I sign in (on, can be turned off); Notifications; Keep the icon in view (how to drag it out of the hidden icons). Notes: closing the window keeps reminders on, quitting stops them; Do not disturb and focus hold reminders back |
 | macOS | Open at login; Notifications ("Alerts" stay until you close them). Note: closing the window keeps reminders on, quitting stops them |
-| Android | Notifications; Alarms and reminders ("on time, to the minute"); Battery: unrestricted ("so the phone doesn't stop them"); on makers known to stop apps, one more row with steps for that phone |
+| Android | Notifications (asked on Android 13 and newer); Alarms and reminders (shown on Android 12 and newer; older ones need no permission) ("on time, to the minute"); Battery: unrestricted ("so the phone doesn't stop them"); on makers known to stop apps, one more row with steps for that phone |
 
 - When something is off, the row says what happens without it: "Reminders may come late, and much later when the phone has been lying still." "No reminders on this phone. You will see missed ones
   when you open the app."
@@ -118,6 +118,6 @@ many, and offers Wait, Export and Sign out anyway (`navigation.md`).
 
 ## Open questions for the owner
 
-1. Start at sign-in: on, with a switch right there (proposed), or off until chosen? (Question 3 in reminders-design.md.)
+1. Start at sign-in: on, with a switch right there (proposed), or off until chosen? (Answered by the design approval, 2026-12-28: on.)
 2. Lists shared with you start unticked in the import, so a family doesn't get several copies. OK?
 3. Bring completed tasks over by default (proposed), or leave them behind?
