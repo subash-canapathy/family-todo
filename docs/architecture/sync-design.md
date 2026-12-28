@@ -175,6 +175,8 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStor
 | SY7 (#8, #9) | Atomic content write when interrupted | Cut connection mid-write 100 times | Always old or new, never partial |
 | SY8 (#9) | Restore from trash keeps file ID and Picker grant | Trash `list.json`, restore, member reads | Member access unchanged |
 
+This table is a summary. The exact pass rules, and what changes if a test fails, are in [ADR 0002](../decisions/0002-sync-mechanism.md#if-a-drive-test-fails).
+
 ## Sources
 [1] https://learn.microsoft.com/en-us/graph/api/driveitem-createuploadsession
 [2] https://learn.microsoft.com/en-us/graph/api/driveitem-put-content

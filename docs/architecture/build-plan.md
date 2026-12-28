@@ -33,7 +33,7 @@ They need about six merged pull requests a week with three stories at a time. Th
 | | Question | Goes on when | Otherwise |
 |---|---|---|---|
 | 1, after 1.2c | Is Flutter good enough (ST1)? | All note formatting works by keyboard and is announced; rows, headings and regions are exposed to each screen reader; printing and PDF are right on Windows and macOS | Editor or printing: try one other package, two weeks at most. Rows, headings or regions: no fix inside Flutter. Then ADR 0001's fallback: all app code from 1.3 on is built in TypeScript. Weak Android printing is not a reason to switch, as lists.md already allows it to be left out |
-| 2, after 12.2c, and 12.4 for Android | Do the real drives behave as ADR 0002 assumes? | Every row of 0.3a passes | The row's fallback goes in before 12.5. If only one provider fails, work goes on with the other, but version 1.0 needs both (Amendment 2) unless the owner decides otherwise |
+| 2, after 12.2c, and 12.4 for Android | Do the real drives behave as ADR 0002 assumes? | Every row of 0.3a passes | The row's fallback goes in, its engine and drive parts before 12.5 and its screens before 12.6a is done. Rows marked "owner decides" need a new ADR first. If only one provider fails, work goes on with the other, but version 1.0 needs both (Amendment 2) unless the owner decides otherwise |
 
 Only 1.1a, the ST1 test app and the probe are lost in a stack switch.
 
@@ -566,7 +566,7 @@ The release gate of Amendments 7 and 8. 12.1 and 12.2 need no screens, so they r
 | Task | What | After | Size |
 |---|---|---|---|
 | 13.1a | `PRIVACY.md` | 0.3b, 12.2c | S |
-| 13.1b | Google app moved out of "Testing", so sign-in doesn't end every week | 13.1a, 12.3b | S |
+| 13.1b | Google app moved out of "Testing", so sign-in doesn't end every week (steps and fallbacks in ADR 0013). Done early in phase 4, because Google may refuse at first | 13.1a, 12.1a | S |
 | 13.1c | Register the Android app with Google's developer verification (free, up to 20 devices) if it applies by then | H1b, 1.4b | S |
 
 #### 13.2 As a family, we use it for real before To Do closes
