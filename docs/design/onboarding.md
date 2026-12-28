@@ -29,14 +29,15 @@ One sentence, two equal buttons, and what the choice means:
 
 - Continue with Microsoft (OneDrive); Continue with Google (Google Drive). No account of our own, no password of ours.
 - "Which one should I choose?" opens three lines: choose the one your family already uses; Microsoft lists can't be shared with Google accounts, or the
-  other way round; you can add a second account later.
+  other way round; you can add a second account later. It also says that children's accounts can't be used, before anyone moves a family over.
 - A link to the privacy policy.
 
 ## 2. Signing in
 
 - Opens the system browser. The app shows "Finish signing in, in your browser", with Open the browser again and Cancel. When it is done the app comes to the front.
-- Before the browser opens, one line says what will be asked: "Family ToDo asks to keep its own files in your OneDrive. It uses only those and the
-  lists you join." The final wording must match the permissions each provider really shows.
+- Before the browser opens, one line says what will be asked. Microsoft: "Microsoft will ask for access to your OneDrive files. Family ToDo uses only its own folder and the
+  lists you join." Google: "Google will ask to let Family ToDo keep its own files in your Drive. It can't see anything else, except lists you join." The final wording must match the
+  permissions each provider really shows (spike SY4 may change Microsoft's).
 
 | Problem | What it says | Button |
 |---------|--------------|--------|
@@ -57,13 +58,13 @@ return. Nothing is asked before its button is pressed.
 
 | System | Rows |
 |--------|------|
-| Windows | Start when I sign in (on, can be turned off); Notifications; Keep the icon in view (how to drag it out of the hidden icons). Note: Do not disturb and focus hold reminders back |
+| Windows | Start when I sign in (on, can be turned off); Notifications; Keep the icon in view (how to drag it out of the hidden icons). Notes: closing the window keeps reminders on, quitting stops them; Do not disturb and focus hold reminders back |
 | macOS | Open at login; Notifications ("Alerts" stay until you close them). Note: closing the window keeps reminders on, quitting stops them |
 | Android | Notifications; Alarms and reminders ("on time, to the minute"); Battery: unrestricted ("so the phone doesn't stop them"); on makers known to stop apps, one more row with steps for that phone |
 
-- When something is off, the row says what happens without it: "Reminders may come up to 10 minutes late." "No reminders on this phone. You will see missed ones
+- When something is off, the row says what happens without it: "Reminders may come late, and much later when the phone has been lying still." "No reminders on this phone. You will see missed ones
   when you open the app."
-- Android asks for notifications only a limited number of times. After that the button opens the app's page in the system settings.
+- macOS asks about notifications once, Android a limited number of times. After that the button opens the system settings.
 - The main button reads Continue, whatever is on or off.
 - If something is switched off later, the first reminder it affects shows a notice in the task (`tasks.md`); Settings shows it too.
 
@@ -79,10 +80,12 @@ What comes over is decided in ADR 0009. Also in Settings, Your data.
    Microsoft here only for the import.
 2. **Choose.** Every list with its number of tasks and a tick box. Yours are ticked. Lists others shared with you are in their own group, not
    ticked: "Let the owner import these and invite you, so your family doesn't end up with several copies." One switch: Include completed tasks (on).
-   Below, one line names what can't come: "Files, groups, My Day and list colours stay behind."
+   Below, it names what can't come: "These stay behind: attached files, who shares a list and who has which task, groups, My Day, your own order, list colours."
+   A list imported before shows the date and is not ticked.
 3. **Copying.** Progress by list, "Groceries, 34 of 120". The rest of the app can be used meanwhile, and the status line shows it too. Cancel keeps the lists that are
-   complete and removes the one in progress.
-4. **Report.** What arrived, in numbers, then what needs a look, each with the reason and a link to the task: "2 tasks had files", "1 repeat isn't supported".
+   complete and removes what was copied of the unfinished one, never tasks of your own (ADR 0009).
+4. **Report.** What arrived, in numbers, then what needs a look, each with the reason and a link to the task: "2 tasks had files. Save them from To Do before it closes", with the To Do list and
+   task names; "1 repeat isn't supported"; "3 old reminders were left out".
    Lists that were shared offer **Invite people**. The report can be saved as text and stays in Settings for 30 days.
 
 - A list with the name of an existing one keeps its name; both are shown in the report.
@@ -92,7 +95,7 @@ What comes over is decided in ADR 0009. Also in Settings, Your data.
 |---------|--------------|
 | Connection lost, app closed, Microsoft asks to slow down | Pauses and continues by itself, without doubles |
 | Permission refused | "To import, Microsoft needs your OK to read your tasks." Try again, or Not now |
-| The drive fills up | Stops, keeps what is saved, says how many are left |
+| The drive fills up | Pauses, keeps what is saved, says how many are left. Buttons: Open OneDrive (or Google Drive); Continue import |
 | One task can't be read | Skipped and named in the report; the rest goes on |
 | Microsoft has ended the service | "Microsoft no longer lets apps read To Do." Import a file, if we support the file by then (ADR 0009) |
 | No tasks found | "There is nothing in this account's To Do. Did you use another account?" |

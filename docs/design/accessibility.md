@@ -17,10 +17,10 @@ Everything can be done with a keyboard alone on Windows and macOS, and with a sc
 |------|-------------------------|
 | Nothing by colour alone | Overdue, offline, shared, selected and list names also have words, a shape or an icon |
 | Contrast | 4.5:1 for text, 3:1 for icons, borders and focus, light and dark |
-| Every drag has another way | Alt+Up and Down, Move to, Move to group |
+| Every drag has another way | Move up, Move down, Move to and Move to group in the menus, also by touch; Alt+Up and Down |
 | Every swipe and hover has another way | The task's menu holds the same actions; nothing appears only on hover |
 | Target size | 48 px on Android, 44 px for icon buttons on desktop, never below WCAG's 24 px |
-| Text up to 200% | Wraps, never cut; fewer panes when space runs out; no sideways scrolling |
+| Text up to 200% | Wraps; only list names in the sidebar may end in an ellipsis, with the full name spoken and in the header; fewer panes when space runs out; no sideways scrolling |
 | No time limits | Undo messages wait while focused, pointed at, or when a screen reader is on; Ctrl+Z works after they are gone |
 | Focus always visible, never covered | 3 px ring; the add bar and notices don't lie over the focused row |
 | Motion | 150 ms at most, none with reduced motion; nothing blinks |
@@ -39,12 +39,14 @@ Everything can be done with a keyboard alone on Windows and macOS, and with a sc
 
 ## What Flutter may not give us
 
-These need checking in the first implementation increment (ST1, Amendment 8). If the first two fail, the stack fallback in ADR 0001 applies.
+These need checking in the first implementation increment (ST1, Amendment 8). ST1 includes one pass by hand with each screen reader, because a
+failure of either of the first two means the stack fallback in ADR 0001, and that must be known early.
 
 | Doubt | Plan if it is so |
 |-------|------------------|
-| The note editor's formatting is not announced | Another editor package; plain text with visible marks as the last resort |
+| The note editor's formatting is not announced | Another editor package; if none works, the fallback stack |
 | Rows, headings and regions aren't exposed to Narrator, NVDA or VoiceOver on desktop | None within Flutter; fallback stack |
+| Announcements work differently on each system, and Android discourages them | Live regions on Android; announcements elsewhere only where they work; every message is also on screen |
 | Custom actions don't reach desktop screen readers | Not relied on: every action is a real button or menu item |
 | Windows contrast themes, or reduced motion, aren't reported on desktop | A small native check; Settings has Reduce motion |
 | The macOS text size isn't reported | Text size in Settings |
@@ -57,11 +59,14 @@ These need checking in the first implementation increment (ST1, Amendment 8). If
 | macOS, current and previous | VoiceOver | Keyboard, with and without full keyboard access; Voice Control | Increase contrast, reduce motion, 200% in Settings |
 | Android, oldest supported and current | TalkBack | Hardware keyboard, Switch Access | Largest font and display size, reduce motion |
 
+The system versions are an assumption: no decision sets the oldest ones we support yet (question 3).
+
 - **In CI, on every change:** each screen has names and roles for all controls, targets are large enough, contrast holds in both themes, and nothing overflows at 200% text and at 360 px width.
-- **By hand, before the first release and after big changes:** the ten tasks below, on each row of the matrix (Amendment 8b). A person who uses a screen reader daily should do them at least once.
+- **By hand, before the first release and after big changes:** the twelve tasks below, on each row of the matrix (Amendment 8b). A person who uses a screen reader daily should do them at least once.
 
 1. Sign in and finish setup. 2. Add a task with a date in plain words. 3. Complete it and undo. 4. Add and tick a step. 5. Set a reminder and answer it when it goes off. 6. Reorder two tasks.
 7. Move a task to another list. 8. Share a list, and join one. 9. Search for a word in a note. 10. Work offline, and tell when everything is saved.
+11. Import two lists from To Do and find a task that lost something. 12. Copy unsaved changes after access to a list is removed.
 
 **Pass:** each is finished without sight (screen-reader rows) or without a pointer (keyboard rows), and without help.
 
@@ -69,3 +74,4 @@ These need checking in the first implementation increment (ST1, Amendment 8). If
 
 1. Is WCAG 2.2 AA the right target (proposed)?
 2. Do you know someone who uses a screen reader every day and could try the app before the first release?
+3. Which is the oldest Windows, macOS and Android version your family uses? Proposed: Windows 11, the current and previous macOS, Android 10 and newer.

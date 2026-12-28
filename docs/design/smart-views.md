@@ -38,7 +38,7 @@ printed. Sort is offered in My Day, Important and Tasks; dragging to reorder wor
 
 Groups: Overdue, Today, Tomorrow, This week, Next week, Later. Empty groups are left out. The header menu can narrow it to one group,
 which also gives the "due today" view the spec asks for without another sidebar entry. Overdue tasks offer "Move all to today", with Undo.
-Weeks start on the day the system uses.
+Weeks start on the day the system uses, unless changed in Settings.
 
 ## Which views appear
 

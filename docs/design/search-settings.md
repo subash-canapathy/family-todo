@@ -36,8 +36,9 @@ One page with groups; on phones each group is its own page. Changes apply at onc
 | **Accounts** | Each account, with its drive and space left; Add account; Sign out | | |
 | **Reminders and notifications** | What this device still needs (`onboarding.md`) | | Device |
 | | Reminders | On | Device |
-| | Shared list activity: someone joins; adds, completes, reopens or deletes; assigns you a task | On | You |
-| | Quiet for one list: also in that list's menu | Off | You |
+| | Shared list activity: someone joins; adds, completes, reopens or deletes | On | You |
+| | Assigned to you. Still arrives from muted lists | On | You |
+| | Mute one list: also in that list's menu | Off | You |
 | | Show task names in notifications. Off says "You have a reminder" | On | Device |
 | | Start when I sign in (Windows, Mac) | Asked at setup | Device |
 | **Tasks** | New tasks go to the top | On | You |
@@ -45,7 +46,7 @@ One page with groups; on phones each group is its own page. Changes apply at onc
 | | Ask before deleting tasks | On | You |
 | | Understand dates in plain words; keep those words in the title | On; off | You |
 | | Play a sound when completing | On | Device |
-| | Right-click menus (Windows, Mac). Off leaves every action in the ... menu | On | Device |
+| | Right-click menus (Windows, Mac). Off leaves the ... button and the keyboard | On | Device |
 | **Smart views** | Important, Planned, Assigned to me | On | You |
 | | All, Completed | Off | You |
 | | Hide smart views that are empty | Off | You |
