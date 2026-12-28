@@ -39,7 +39,7 @@ issue (Planning / Feature / Bug template)
    ▼
 /ship → branch pushed, PR opened from the template
    ▼
-CI: check · harness · gates      Claude review bot comments      @claude for follow-ups
+CI: check · harness · gates · mock-tests      Claude review bot comments      @claude for follow-ups
    ▼
 owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green) → squash merge
 ```
@@ -56,7 +56,8 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Evals | `docs/evals/` | Eval specs per feature area, traced to Part B; allowed at every gate |
 | Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
-| CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates` |
+| CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates`, `mock-tests` |
+| Mock-data tests | `docs/evals/mock-data/`, `scripts/test-mock-data.sh` | Made-up household and scenarios; CI job `mock-tests` checks them and, once the app exists, runs its tests on them |
 | Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
@@ -76,12 +77,13 @@ gate order; only the owner can flip a gate to `approved`; and which paths may ch
 - No secrets in the repo; Claude cannot read `.env` files; GitHub secret scanning with push protection (enabled by `scripts/protect-main.sh`) blocks known credential formats.
 - Every action in a workflow is pinned to a full commit SHA (`harness` check); Dependabot bumps the pins.
 - PR titles are Conventional Commits (`pr-title` check), since the squash-merge commit on `main` takes the PR title.
+- A scenario marked `active` in `docs/evals/mock-data/` needs a passing test on every PR, and can't go back to `planned` (`mock-tests` check). A release needs all of them built.
 - Stack-neutral CI until the stack is chosen; the first implementation PR wires real lint/test/build into `scripts/check.sh`.
 
 ## A7. One-time owner setup
 1. Add repo secret `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`), or switch workflows to `ANTHROPIC_API_KEY`.
 2. Install the Claude GitHub App on the repo: https://github.com/apps/claude
-3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro). It requires the `check`, `harness`, `gates`, `codeql` and `pr-title` checks and turns on secret scanning, push protection, Dependabot alerts and security updates, and private vulnerability reporting. CodeQL and secret scanning are free on public repos; a private repo needs GitHub Advanced Security, or drop `codeql` from the required checks.
+3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro). It requires the `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests` checks and turns on secret scanning, push protection, Dependabot alerts and security updates, and private vulnerability reporting. CodeQL and secret scanning are free on public repos; a private repo needs GitHub Advanced Security, or drop `codeql` from the required checks.
 4. Add committers as collaborators with Write access.
 
 ## A8. For committers

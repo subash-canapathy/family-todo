@@ -13,7 +13,7 @@ Build the feature described in GitHub issue #$ARGUMENTS, following CLAUDE.md.
 3. **Evals first.** Use the `eval-expert` subagent to write or update the eval spec in `docs/evals/` for this issue's acceptance criteria. If the change touches storage, sync, auth/OAuth scopes, sharing, notifications or platform packaging, consult the `architect` subagent and follow the accepted ADRs.
 4. **Plan.** Use the `planner` subagent to produce a short plan (files to touch, data model changes, tests to add, risks). Show the plan to the user and wait for a go-ahead unless they already said to proceed.
 5. **Implement** in small steps. Respect the hard rules in CLAUDE.md and the accepted ADRs in `docs/decisions/`. If you hit an unresolved product detail (PLAN.md Part B section 9), stop and ask rather than inventing behaviour.
-6. **Test.** Use the `test-writer` subagent to add or update tests for every acceptance criterion. Run `scripts/check.sh` until it passes. Automate every eval that can be automated.
+6. **Test.** Use the `test-writer` subagent to add or update tests for every acceptance criterion. Run `scripts/check.sh` until it passes. Automate every eval that can be automated. Turn the scenarios this issue builds to `active` in `docs/evals/mock-data/scenarios/` and give each a test (see the README there); add scenarios for behaviour none covers.
 7. **Customer-hat acceptance.** Use the `eval-expert` subagent to run the evals for this feature and give its customer-view verdict. Fix failures before shipping; list anything not run, with the reason, in the PR.
 8. **Self-review.** Run `/review-local` and fix what it finds.
 9. Tell the user the feature is ready and suggest `/ship`.

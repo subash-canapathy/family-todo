@@ -1,0 +1,44 @@
+{
+  "area": "copies",
+  "spec": "docs/decisions/0006-what-copies-and-moves-keep.md",
+  "fields": ["title", "note", "steps", "important", "categories", "completed", "tickedSteps", "due", "repeat", "reminder", "myDay", "assignee"],
+  "scenarios": [
+    {
+      "id": "COPY-01",
+      "title": "Duplicate a list",
+      "status": "planned",
+      "requirements": [],
+      "op": "duplicateList",
+      "expect": {
+        "kept": ["title", "note", "steps", "important", "categories", "due", "repeat"],
+        "reopened": ["completed", "tickedSteps"],
+        "dropped": ["reminder", "myDay", "assignee"]
+      }
+    },
+    {
+      "id": "COPY-02",
+      "title": "Copy a task",
+      "status": "planned",
+      "requirements": [],
+      "op": "copyTask",
+      "expect": {
+        "kept": ["title", "note", "steps", "important", "categories", "due", "repeat"],
+        "reopened": ["completed", "tickedSteps"],
+        "dropped": ["reminder", "myDay", "assignee"]
+      }
+    },
+    {
+      "id": "COPY-03",
+      "title": "Move a task",
+      "status": "planned",
+      "droppedForPeopleWhoCantOpenTheNewList": ["reminder", "myDay"],
+      "requirements": [8],
+      "op": "moveTask",
+      "expect": {
+        "kept": ["title", "note", "steps", "important", "categories", "completed", "tickedSteps", "due", "repeat", "reminder", "myDay"],
+        "reopened": [],
+        "dropped": ["assignee"]
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@ gh api -X PATCH "repos/$repo" \
 # enforce_admins=false lets the owner merge their own PRs (GitHub forbids self-approval).
 gh api -X PUT "repos/$repo/branches/main/protection" --input - <<'JSON'
 {
-  "required_status_checks": { "strict": true, "contexts": ["check", "harness", "gates", "codeql", "pr-title"] },
+  "required_status_checks": { "strict": true, "contexts": ["check", "harness", "gates", "codeql", "pr-title", "mock-tests"] },
   "enforce_admins": false,
   "required_pull_request_reviews": {
     "required_approving_review_count": 1,
@@ -38,5 +38,5 @@ gh api -X PUT "repos/$repo/vulnerability-alerts" >/dev/null || echo "warning: co
 gh api -X PUT "repos/$repo/automated-security-fixes" >/dev/null || echo "warning: could not enable Dependabot security updates"
 gh api -X PUT "repos/$repo/private-vulnerability-reporting" >/dev/null || echo "warning: could not enable private vulnerability reporting"
 
-echo "main is protected: PR + CI (check, harness, gates, codeql, pr-title) + code-owner approval required."
+echo "main is protected: PR + CI (check, harness, gates, codeql, pr-title, mock-tests) + code-owner approval required."
 echo "Secret scanning, push protection and Dependabot alerts/security updates requested (see warnings above, if any)."
