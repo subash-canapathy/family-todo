@@ -33,11 +33,12 @@ Result 'PR-1' ($saved -and $saved -eq $read) "secret after a restart: saved '$sa
 
 $run = Start-Check 'notify'
 if (-not (Wait-Until 60 { (Get-Said $run) -match 'close the window now' })) { Write-Host 'the check did not start' }
-$run.Process.Refresh()
-Write-Host "asked the window to close: $($run.Process.CloseMainWindow())"
+Wait-Until 10 { $run.Process.Refresh(); $run.Process.MainWindowHandle -ne 0 } | Out-Null
+$asked = $run.Process.CloseMainWindow()
+Write-Host "asked the window to close: $asked"
 Start-Sleep 5
 $run.Process.Refresh()
-$hidden = -not $run.Process.HasExited -and $run.Process.MainWindowHandle -eq 0
+$hidden = $asked -and -not $run.Process.HasExited -and $run.Process.MainWindowHandle -eq 0
 Result 'PR-4' $hidden 'the app runs on without a window'
 $said = Complete-Check $run 60
 $late = [regex]::Match($said, 'due, (\d+) ms late, window closed: true').Groups[1].Value
