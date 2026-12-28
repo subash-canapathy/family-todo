@@ -43,7 +43,7 @@
   changes would meet in the same files.
 - **The longest chain** runs through ST1, the change format, the sync cycle, moves, reminders on Android, the trial and the last checks. A delay there moves the release;
   most other tasks have room.
-- **The first six app tasks decide everything:** over 100 of the 121 tasks wait for ST1 (1.2c). That is why it stays first and alone.
+- **Phase 1 decides everything:** over 100 of the 121 tasks wait for ST1 (1.2c). That is why it comes first.
 
 ## Risks that stay
 
