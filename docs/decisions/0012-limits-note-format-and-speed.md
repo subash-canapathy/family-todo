@@ -31,27 +31,30 @@ the speed checks (2.4d, 13.3c) need them. What we know:
 | Category name | 50 characters |
 | Link address | 2,000 characters |
 | Steps in a task | 100 |
-| Tasks in a list | 5,000, completed ones included, recently deleted ones not; or a list file of 10 MB if that comes first |
+| Tasks in a list | 5,000, or 10 MB of list content if that comes first. Completed tasks count; deleted tasks and the record of recent changes don't, so deleting always makes room at once |
 | Categories in a list | 50. A task can have any of them |
-| People on a shared list | 20, with the owner and open invitations |
+| People on a shared list | 20, with the owner and open invitations. Provisional for OneDrive until spike SY4 has tried it |
 | Lists in an account | 200, own and joined, recently deleted ones not |
 | Groups in an account | 50 |
 | Lines pasted as separate tasks | 200 at once |
 
-A character is a Unicode code point, so Dart and Kotlin count the same. Some emoji count as several. A note's formatting doesn't count, but a note
-whose stored form passes 100 KB is also full. A repeating task's completed occurrences count as completed tasks.
+A character is a Unicode code point (`runes` in Dart, `codePointCount` in Kotlin). Some emoji count as several. A note's formatting doesn't count, but when
+its stored form reaches 100 KB, more formatting is refused with "This note has too much formatting to add more"; a note without formatting never gets there. A repeating task's completed occurrences count as completed tasks.
 
 **How a limit behaves**
 - **It stops typing and adding, never reading or joining.** If two people together go over a limit, everything is kept, on every device. The app then refuses
-  further additions until there is room. Shortening, completing, reopening, restoring, undoing and deleting always work, and so does the next date of a
+  new tasks and steps and longer notes until there is room. Shortening, completing, reopening, restoring, undoing and deleting always work, and so does the next date of a
   repeating task.
 - **Nothing is cut silently.** Typing stops at the limit. Pasted text that doesn't fit is refused whole, with both numbers: "That text has 312 characters.
-  A title can have 255." In the add bar the message offers to put the text in the note instead.
+  A title can have 255." In the add bar the message offers
+  to keep its first 255 characters as the title and put the full text in the note. When several lines are pasted as tasks and there are too many, one is too long or the list has
+  no room for all, none is added, the message says why, and the text stays in the add bar.
 - A counter appears for the last tenth of the space, and screen readers announce it once when it appears and once at the limit.
+- **Names the app makes itself** ("New list from this task", "... copy") may be longer than the limit, like imported ones.
 - **A list nearly full** (4,500 tasks or 9 MB) shows one notice that suggests deleting old completed tasks and opens Completed. The app never deletes them itself (ADR 0008).
   A move or copy into a list without room is refused before it starts.
-- **Import from To Do and from a backup** keeps text that is longer than a limit, up to 100,000 characters in a note. Such text can be shortened but not lengthened. A list of more
-  than 5,000 tasks is split into "Name" and "Name (2)", open tasks first. The report names whatever was split or, beyond 100,000 characters, cut. Lists that
+- **Import from To Do and from a backup** keeps text that is longer than a limit, up to 100,000 characters in a note. Such text can be shortened but not lengthened. A list that
+  is over 5,000 tasks or 10 MB is split into "Name", "Name (2)" and so on, open tasks first. What doesn't fit in the existing Tasks list goes to "Tasks (2)". Extra steps and categories are kept. The report names whatever was split or, beyond 100,000 characters, cut. Lists that
   would go past 200 can't be ticked.
 - **People added on the provider's website** beyond 20 have access, because the provider decides that (Amendment 2). They get an inbox and can work; the app only stops inviting.
 
@@ -72,22 +75,26 @@ whose stored form passes 100 KB is also full. A repeating task's completed occur
 A note is one value: text and formatting together, saved as a JSON array. The latest change wins as a whole (Amendment 5c).
 
 ```json
-[{"insert": "Bring "}, {"insert": "both", "attributes": {"bold": true}}, {"insert": " forms\n"},
- {"insert": "School office"}, {"insert": "\n", "attributes": {"list": "ordered"}}]
+[{"insert": "Bring "}, {"insert": "both", "attributes": {"bold": true}}, {"insert": " forms\nSchool office"},
+ {"insert": "\n", "attributes": {"list": "ordered"}}]
 ```
 
 - **Allowed:** text with `bold`, `italic`, `underline` (only `true`) and `link`; line ends with `list: "ordered"`. Nothing else: no pictures, colours, sizes,
   headings or nested lists.
-- **One way to write each note.** Before saving, neighbouring pieces with the same formatting are joined, attributes are in alphabetical order, line ends are `\n`, other
+- **One way to write each note.** Before saving, neighbouring pieces with the same formatting are joined, attributes are in alphabetical order, `list` is only on `\n` and the others never are, line ends are `\n`, other
   control characters except tab are removed, and the note ends with one `\n`. An empty note is stored as no note. If the result equals the saved note, nothing is sent.
-- **Links** may be `http`, `https`, `mailto` or `tel`. Any other kind is shown as plain text and never opened, also when it comes from someone else's file. An address typed as
-  plain text can be clicked, but isn't stored as a link. The real address is shown before opening when the text differs from it.
-- **Formatting this version doesn't know** (from a newer app) makes the note read-only, shown as its text with "Update the app to edit this note". The
-  rest of the task still works, and moves and copies carry the note unchanged. Version rules as a whole are in ADR 0011.
+- **Links** may be `http`, `https`, `mailto` or `tel`. Any other kind is shown as plain text and never opened, also when it comes from someone else's file, and is dropped
+  the next time the note is edited. An address typed as
+  plain text can be clicked, but isn't stored as a link, so a link whose text equals its address is saved as plain text (flutter_quill adds such links by itself). The real address is shown before opening when the text differs from it.
+- **Formatting we don't support** from the editor or a paste is removed before saving. **Formatting this version doesn't know in a saved note** (from a newer app) makes the note read-only, shown as its text with "Update the app to edit this note". The
+  rest of the task still works, and moves and copies carry the note unchanged. ADR 0011 (issue #38) settles the version rules as a whole.
 - **The editor's own format never reaches the file.** One small converter sits between them, so the editor chosen in 1.2 can be replaced.
 - **While typing**, the text is saved on the device at once. It becomes one change for the drive when the user leaves the note, stops typing for 30 seconds or
-  leaves the app; until then the status says it is waiting. `recentOps` in `list.json` records only that a note changed, not its text. Otherwise a long note
-  being edited would be stored many times over.
+  leaves the app; until then the status says "Saving...".
+  - The draft keeps the time of the last keystroke and the `base` seen when editing began. If the app is killed, the draft becomes a change with those values before the next sync,
+    so an old draft never beats a newer edit. Until then it counts as unsaved, also for signing out and losing access.
+- **`recentOps` in `list.json` says that a note changed, without its text**, so long notes aren't stored there once per edit. The entry keeps its ID, device, number, time and `base`, and is never
+  applied as a value. Healing still works, because the outbox and the inbox hold the full text.
 
 **As plain text**
 
@@ -115,9 +122,9 @@ styles are dropped, and the import report counts pictures. **From plain text:** 
 | **Large** | 50 | 10,000 | 2,000 | 10, with 5 people |
 | **Full** | 200 | 20,000 | 5,000 | 20, one with 20 people |
 
-There is no limit on tasks in all; 20,000 is the most we test. Lists come from a fixed seed, with tasks as in the spike above.
+There is no limit on tasks in all; 20,000 is the most we test. Lists come from a fixed seed, with tasks as in [the spike](../../spikes/75-list-size/README.md).
 
-**What the user feels.** 19 of 20 tries must meet the number.
+**What the user feels.** Of 100 tries, 95 must meet the number.
 
 | | Usual | Large | Full |
 |---|---|---|---|
@@ -127,12 +134,14 @@ There is no limit on tasks in all; 20,000 is the most we test. Lists come from a
 | Start the app until the cached list can be used, computer / phone | 2 s / 3 s | 2 s / 3 s | 4 s / 5 s |
 | Scrolling: frames later than 1/60 s | under 1% | under 1% | under 5% |
 
-**Syncing**, with 10 Mbit/s each way and 0.3 s per request.
+**Syncing**, with 10 Mbit/s each way, 0.3 s per request and up to 6 requests at once. The clock starts when the change is made, for a note after its 30-second pause, and leaves out the
+owner check. The user's own lists are checked through one change feed, joined lists one by one (sync-design.md); if spike SY6 finds that isn't possible, these rows are set again. Large and full
+assume 10 joined lists.
 
 | | Usual | Large | Full |
 |---|---|---|---|
-| One change until "All changes saved", in the biggest list | 4 s | 12 s | 45 s |
-| The same change on another device with that list open | 40 s | 50 s | 90 s |
+| One change until "All changes saved", in the biggest list | 4 s | 15 s | 45 s |
+| The same change on another device with that list open | 40 s | 55 s | 90 s |
 | Full sync at start, nothing new | 5 s | 10 s | 30 s |
 | First download of everything. Each list can be used as it arrives | 10 s | 45 s | 120 s |
 
@@ -140,8 +149,8 @@ There is no limit on tasks in all; 20,000 is the most we test. Lists come from a
 
 | | Most |
 |---|---|
-| `list.json` with 2,000 usual tasks and 2,000 recent changes | 2.5 MB |
-| Memory, large size: window open / hidden in the tray or menu bar | 500 MB / 250 MB |
+| `list.json` with 2,000 usual tasks and 2,000 recent changes | 3 MB |
+| Memory, large size: computer with the window open / hidden in the tray or menu bar / Android (private memory in Task Manager, "Memory" in Activity Monitor, total PSS on Android) | 500 MB / 250 MB / 350 MB |
 | Data in an hour with one list open, large size, nothing changing | 2 MB |
 | Download: Android APK / Windows zip / Mac app | 80 MB / 100 MB / 120 MB |
 
@@ -151,17 +160,20 @@ targets, not measurements. If a phase misses one, it is fixed or the owner chang
 **How they are checked**
 - On pull requests, engine tests on the mock drive measure the merge, search and sync rows at the usual and large sizes. CI computers vary, so a pull request fails only at twice the
   number. Syncing is measured with the mock drive's simulated delays.
-- In 13.3c, all rows at all sizes on release builds, on the oldest phone and computer the family uses (0.4a), at the number itself. The sync rows also on real drives, at the
-  usual size and without the mock's fixed speeds; the result is written down.
+- In 13.3c, all rows at all sizes on release builds, on the oldest phone and computer the family uses (0.4a), at the number itself. The sync rows also run on real drives at the
+  usual size, where a miss goes to the owner to accept or fix before release.
 - Merging and reading files never happen on the thread that draws the screen.
 
 ## Consequences and tests that prove it
 - A busy shopping list can fill up: at ten ticked tasks a day it takes about 16 months. Raising the 5,000 later needs a list split over several files, which would be its own ADR.
-- Someone with more than 200 lists, or a longer note, meets a limit To Do may not have. Import keeps the text either way.
+  Until then the only remedy is deleting old completed tasks by hand; a one-step "Delete completed tasks older than..." is a possible addition, not part of this decision.
+- Someone with more than 200 lists, or a very long note, meets a limit To Do may not have. Import keeps up to 100,000 characters of a note and reports what it cut.
+- An inbox still holds every saved version of a note for 30 days. The 30-second pause keeps that small.
 - `GoogleDriveStore` uses Google's resumable upload for files over 5 MB (12.5b).
 - Limit tests: each limit at one below, at, and one above, by typing and by pasting, with emoji and right-to-left text; two devices offline that together pass a limit, where both keep everything and agree;
-  a full list where completing, undoing, restoring and a repeating task still work; an import with a long title, a 50,000-character note and 6,000 tasks.
-- Note tests: a note saved, opened and saved again is byte for byte the same; random notes through the editor and back; each row of the plain-text table; HTML samples with nested lists, scripts and
+  a full list where completing, undoing, restoring and a repeating task still work; an import with a long title, a 50,000-character note and 12,000 tasks, and one into a Tasks list that is nearly full; a list full by size, where deleting makes room at once; each way a paste
+  of several lines can fail; a heavily formatted note.
+- Note tests: the app killed while typing, then a newer edit from someone else, which wins; `recentOps` entries never blank a note; a typed address followed by a space; a note saved, opened and saved again is byte for byte the same; random notes through the editor and back; each row of the plain-text table; HTML samples with nested lists, scripts and
   a `javascript:` link; an unknown attribute, which survives while the rest of the task is edited.
 - Speed tests: the tables above.
 - If the editor chosen in 1.2 can't meet the note tests, only the converter changes, not the format.
