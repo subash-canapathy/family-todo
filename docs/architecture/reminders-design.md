@@ -32,7 +32,7 @@
 ### 2. Android in detail
 - **Exact alarms.** `SCHEDULE_EXACT_ALARM` is denied by default for new installs targeting API 33+, sideloaded or not; `setExact*` without it throws [A10] V. The setup screen opens `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`; the app checks `canScheduleExactAlarms()` on resume and re-arms on the permission-changed broadcast [A10] V. On Play (Phase 2) a to-do app uses `SCHEDULE_EXACT_ALARM`; `USE_EXACT_ALARM` is only for alarm-clock and calendar apps [A7] V.
 - **Which call.** `setExactAndAllowWhileIdle` fires in Doze, at most once per ~9 min per app [A3][A4] V. The app keeps **one** alarm armed for the next due time; the receiver posts every reminder due in that window, then re-arms. `setAlarmClock` is never deferred but shows an alarm icon in the status bar (C); not used.
-- **Denied exact alarms:** fall back to `setWindow` (≥ 10 min window) [A4] V, and the setup screen shows "reminders may be up to 10 minutes late".
+- **Denied exact alarms:** fall back to `setWindow` (≥ 10 min window) [A4] V. Doze defers it to the next maintenance window [A3], so the setup screen says reminders may come late, and much later when the phone has been lying still.
 - **Firing.** A Kotlin `BroadcastReceiver` reads a small **reminder schedule** that Dart writes: each entry holds its key and its floating civil date-time (no instant). On each alarm, boot, time change or zone change, Kotlin converts civil times to instants in the current zone with `java.time` (same gap/overlap rules as Dart, section 4), posts due ones through `NotificationManagerCompat`, and re-arms. Floating-time conversion therefore exists twice (Dart and Kotlin); one shared table of test vectors (travel, DST gaps and overlaps, clock set back) runs against both. Rather than `flutter_local_notifications.zonedSchedule` [F2], our own receiver keeps the dedupe keys under our control.
 - **One writer per store.** Kotlin never writes the SQLite task store. It writes fired keys to a separate append-only file; Dart folds them into SQLite at the next launch or background sync. The headless WorkManager isolate and the foreground app never run a sync at the same time: both take one cross-process sync lock (a lock file plus a SQLite `BEGIN IMMEDIATE` transaction with WAL); the second waits or skips. The outbox `seq` and HLC are read and advanced inside that transaction. Spike RM8 checks it.
 - **Re-arming.** Alarms are cleared on reboot and force-stop. Manifest receivers for `BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED` are allowed [A11] V, plus `MY_PACKAGE_REPLACED` (C). After a force-stop nothing fires until the next launch (C); the missed-reminders list covers it.
@@ -52,12 +52,12 @@
 - **Floating time (Amendment 5b):** civil date and time, no zone; due when local now ≥ that time. Spring-forward gap: first valid instant. Fall-back overlap: first occurrence only; the fired key is kept across the repeated hour. Clock set back or travel west: no second firing.
 
 ### 5. Per-user reminders and deduplication
-- **Where reminders live (Amendment 6c):** reminder time, snooze-until and acknowledgement are registers in **each user's personal doc**, keyed by `taskId` (list as a hint), for personal and shared lists alike. Last-writer-wins by HLC across that user's devices. Matches To Do, where assignees don't get the setter's reminder [T2][T3] (C). sync-design.md's per-field table is updated to match.
+- **Where reminders live (Amendment 6c):** reminder time, snooze-until and acknowledgement are registers in **each user's personal doc**, keyed by `taskId` (list as a hint), for personal and shared lists alike. A repeating task has one reminder for the whole series (ADR 0005): days before or after the due date and a local time. Snooze and acknowledgement belong to one occurrence. Last-writer-wins by HLC across that user's devices. Matches To Do, where assignees don't get the setter's reminder [T2][T3] (C). sync-design.md's per-field table is updated to match.
 - **Following the task:** a cross-list move (copy with `movedFrom`, then tombstone `movedTo`) re-keys the reminder to the new task once the copy is saved. Under a tombstone the reminder is suppressed but kept, so a restore brings it back. After purge (90 days), the next compaction of the personal doc drops it. If the user loses access to the list, the reminder stops firing and is dropped at compaction (open question 6).
-- **Import (section 7):** an imported To Do task's `isReminderOn`/`reminderDateTime` [T4] maps to the importer's personal doc. Flagged for the migration ADR.
+- **Import (section 7):** an imported To Do task's `isReminderOn`/`reminderDateTime` [T4] maps to the importer's personal doc. A passed reminder on a one-time task is left out; on a repeating task the series reminder is kept and only the passed occurrence stays silent ([ADR 0009](../decisions/0009-import-from-microsoft-to-do.md)).
 - **Reminder key:** `(taskId, reminderRev, snoozeRev, occurrence)`. Snoozing or reaching the next occurrence of a recurring task makes a new key that fires again; nothing else does.
 - **Same user, several devices:** every device fires (none can tell whether another was seen; open question 7). Dismiss, snooze or complete writes the acknowledgement to the personal doc; other devices withdraw their notification at their next sync (not possible on Windows Phase 1, section 3) and leave it out of their missed-reminders list. Completing the task also suppresses it.
-- **Activity notifications** from other members' `recentOps` after a pull (foreground, desktop background, or Android background sync): own ops excluded; dedupe by `opId`; joins from permission-list changes; baseline on first join; more than 3 new ops coalesced into one; after a cold start, an in-app "changes since you were away" summary instead of a burst of OS notifications.
+- **Activity notifications** from other members' `recentOps` after a pull (foreground, desktop background, or Android background sync): only "assigned to you" is on from the start (Amendment 10c); own ops excluded; dedupe by `opId`; joins from permission-list changes on the owner's devices, and from the names-only copy (Amendment 9) on members' devices, who can't read the permission list; baseline on first join; more than 3 new ops coalesced into one; after a cold start, an in-app "changes since you were away" summary instead of a burst of OS notifications.
 
 ### 6. First-time setup screen (requirements for the design gate)
 Shown at first run and reachable from Settings. It lists each item with a live status (granted / missing) and a button that opens the right OS screen. Skipping is allowed; missing items stay visible in Settings.
@@ -84,7 +84,7 @@ Shown at first run and reachable from Settings. It lists each item with a live s
 - **DesktopPresence** (native shims): macOS menu bar item and accessory policy, `SMAppService`; Windows tray icon, Run key, single instance, re-add after Explorer restarts. Menu: Open, Sync now, Quit.
 - **SetupScreen** state: per-OS checklist from section 6, re-checked on every resume.
 - **MissedReminderList:** reminders that fell due while the device was off, the app was quit, or permissions were missing. Built from cache immediately at cold start (marked "may be out of date" if the full sync fails or takes over 15 s), refreshed after sync, persisted until acknowledged or 30 days old.
-- **ActivityNotifier:** section 5 rules; two settings (reminders, shared-list activity).
+- **ActivityNotifier:** section 5 rules; settings for reminders, shared-list activity and "assigned to you", and a mute per list.
 
 ## Test plan
 | Spec requirement | Tests |
@@ -116,14 +116,14 @@ Shown at first run and reachable from Settings. It lists each item with a live s
 - RM2 (foreground service) is dropped because no foreground service is used; RM4 (MSIX) is replaced by RM9 because Phase 1 ships an unpackaged zip.
 
 ## Open questions for the owner
-1. **Android late fallback:** if the user denies exact alarms, is "up to about 10 minutes late" acceptable (recommended), or should the app only warn and not schedule?
+1. **Android late fallback:** if the user denies exact alarms, is a late reminder acceptable, usually by up to about 10 minutes but longer in Doze (recommended), or should the app only warn and not schedule?
 2. **Android background sync:** OK that shared-list activity and other members' changes arrive in the background only best effort (15 minutes at best, sometimes hours)? Reminders themselves don't depend on it.
-3. **Start at sign-in:** on by default after setup (recommended), or opt-in?
+3. **Start at sign-in:** on by default after setup (recommended), or opt-in? (Answered by the design approval, 2026-12-28: on, with a switch in setup.)
 4. **Windows Phase 1:** accept that a reminder dismissed on another device stays in Windows Notification Center until it expires, until the Store (MSIX) build in Phase 2?
 5. **macOS Dock icon:** hide it while the window is closed, leaving only the menu bar icon (recommended), or keep it?
 6. **Losing access:** when someone is removed from a shared list, drop their reminders on its tasks silently (recommended) or show them once in the missed-reminders list?
 7. **Several devices:** fire a reminder on every device of the user and withdraw it elsewhere when acknowledged (recommended), or only on one device?
-8. Snooze presets and reminder carry-over for recurring tasks: design gate or the recurrence ADR?
+8. Snooze presets and reminder carry-over for recurring tasks. (Settled in ADR 0005, accepted 2026-12-28.)
 9. Amendment 6's wording in PLAN.md was drafted from your answers: please confirm it in review.
 
 ## Sources
