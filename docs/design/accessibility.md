@@ -11,6 +11,10 @@
 **WCAG 2.2 level AA**, applied to a native app the way W3C's guidance for software (WCAG2ICT) describes. This is a target we test against, not a certificate.
 Everything can be done with a keyboard alone on Windows and macOS, and with a screen reader on all three systems. A failure of either blocks the release.
 
+**Accepted limits for version 1.0** (owner, 2026-12-28, PLAN.md Amendment 12). Flutter itself causes both, so they don't block the release:
+- On Windows, a screen reader is silent when moving through typed text by letter, word or line, and reads the whole text again after each typed letter.
+- On Windows, and by Flutter's source on macOS, headings are not announced as headings. Regions are, by name, so F6 and Tab are the way around.
+
 ## Rules for every screen
 
 | Rule | How our design meets it |
@@ -40,7 +44,7 @@ Everything can be done with a keyboard alone on Windows and macOS, and with a sc
 ## What Flutter may not give us
 
 These need checking in the first implementation increment (ST1, Amendment 8). ST1 includes one pass by hand with each screen reader, because a
-failure of either of the first two means the stack fallback in ADR 0001, and that must be known early.
+failure of either of the first two means the stack fallback in ADR 0001, and that must be known early. *Result: rows, regions and formatting are announced with NVDA, headings are not; the owner kept Flutter ([ST1 results](../evals/st1-test-app.md#results-2026-12-28)).*
 
 | Doubt | Plan if it is so |
 |-------|------------------|

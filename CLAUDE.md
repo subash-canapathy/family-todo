@@ -13,7 +13,7 @@ implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before an
 4. If asked for work a later gate owns (e.g. app code before implementation approval), say so and offer the current stage's work instead.
 
 ## Hard rules
-- **The stack is Flutter/Dart with a little Kotlin** (ADR 0001). Until it passes ST1 (stop point 1 in `docs/architecture/build-plan.md`), build only the project setup, the ST1 test app and the probe. Any other framework needs an ADR.
+- **The stack is Flutter/Dart with a little Kotlin** (ADR 0001). The owner kept it after ST1, with two screen-reader limits accepted (PLAN.md Amendment 12). Any other framework needs an ADR.
 - Follow the order in `docs/architecture/build-plan.md`: a task starts only when everything in its "After" column is merged.
 - No server or hosted service unless an accepted ADR approves it, and never a second authoritative task store. A shared list's single source of truth is the owner's drive.
 - Do not assume a single mutable JSON file, a file lock or drive version history solves concurrency. Sync behaviour must meet the synchronization acceptance requirements in PLAN.md Part B.

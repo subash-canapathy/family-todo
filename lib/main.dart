@@ -1,16 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const FamilyToDoApp());
+import 'st1/sample_list.dart';
+import 'st1/st1_screen.dart';
 
-/// Placeholder until the real screens arrive (stories 1.2 and 1.3 in docs/architecture/build-plan.md).
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(FamilyToDoApp(lists: await loadSampleLists()));
+}
+
+/// Shows the ST1 test app until the owner decides on stop point 1 (docs/architecture/build-plan.md).
 class FamilyToDoApp extends StatelessWidget {
-  const FamilyToDoApp({super.key});
+  const FamilyToDoApp({required this.lists, super.key});
+
+  final List<SampleList> lists;
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       title: 'Family ToDo',
-      home: Scaffold(body: Center(child: Text('Family ToDo'))),
+      home: St1Screen(lists: lists),
     );
   }
 }
