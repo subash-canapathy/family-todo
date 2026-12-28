@@ -157,7 +157,12 @@ class _St1ScreenState extends State<St1Screen> {
   ];
 
   List<Widget> _tasks() => [
-    FilledButton(onPressed: _print, child: const Text('Print or save as PDF')),
+    FocusRing(
+      child: FilledButton(
+        onPressed: _print,
+        child: const Text('Print or save as PDF'),
+      ),
+    ),
     AnnouncerText(_announcer),
     for (final task in _list.tasks)
       if (!task.done) _row(task),
