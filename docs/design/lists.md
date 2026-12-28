@@ -38,6 +38,7 @@ So sorting never moves things for the rest of the family. The Edit list window s
 | Sort by | Importance, Due date, Added to My Day, A to Z, Date created. Choosing the same one again reverses it |
 | Group by | Category. Tasks without one come last; a task with several appears under the first |
 | Show or hide completed tasks | Remembered for each list |
+| Delete completed tasks older than 6 months | Says how many, and "for everyone" on a shared list; one Undo; restorable for 30 days ([ADR 0012](../decisions/0012-limits-note-format-and-speed.md)). Disabled when there are none |
 | Duplicate list | Makes "New Year dinner copy", private, with everything open again (ADR 0006), and opens it |
 | Print or save as PDF | See below |
 | Send a copy as text | Opens the system's share or mail window with the list name, open tasks, due dates and steps; notes are an option. No members or reminders. Says "This doesn't share the list" |
