@@ -12,7 +12,7 @@ Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
 | functionality | approved | 2026-12-07 | PLAN.md Part B |
 | architecture | approved | 2026-12-18 | docs/architecture/ (ADRs 0001-0004; PLAN.md Amendments 7, 8) |
 | design | approved | 2026-12-28 | docs/design/ (ADRs 0005-0010; PLAN.md Amendments 9, 10) |
-| implementation | not-started | | |
+| implementation | approved | 2026-12-28 | [docs/architecture/build-plan.md](architecture/build-plan.md) (PLAN.md Amendment 11) |
 <!-- gates:end -->
 
 ## What each gate allows

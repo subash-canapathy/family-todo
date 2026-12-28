@@ -13,7 +13,8 @@ implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before an
 4. If asked for work a later gate owns (e.g. app code before implementation approval), say so and offer the current stage's work instead.
 
 ## Hard rules
-- **No stack is chosen.** Do not add frameworks, package manifests or app code until the implementation gate is approved and an ADR records the stack.
+- **The stack is Flutter/Dart with a little Kotlin** (ADR 0001). Until it passes ST1 (stop point 1 in `docs/architecture/build-plan.md`), build only the project setup, the ST1 test app and the probe. Any other framework needs an ADR.
+- Follow the order in `docs/architecture/build-plan.md`: a task starts only when everything in its "After" column is merged.
 - No server or hosted service unless an accepted ADR approves it, and never a second authoritative task store. A shared list's single source of truth is the owner's drive.
 - Do not assume a single mutable JSON file, a file lock or drive version history solves concurrency. Sync behaviour must meet the synchronization acceptance requirements in PLAN.md Part B.
 - Unresolved details (PLAN.md Part B section 9) become ADRs in `docs/decisions/`. Never settle them silently in code.
@@ -51,4 +52,4 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 - Releases: `package.yml` builds the Windows zip and Android APK, `release.yml` turns a `v*` tag into a draft release. Runbook: `docs/architecture/release-pipeline.md`.
 
 ## Architecture
-Not chosen yet. Filled in from accepted ADRs after the architecture gate. See PLAN.md Part A for how the harness works.
+Flutter app plus a separate pure-Dart sync engine (ADRs 0001, 0002). More is filled in when the project setup lands. See PLAN.md Part A for how the harness works.

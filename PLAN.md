@@ -118,6 +118,8 @@ claude                   # then /gate-work <issue#>
 > **Amendment 9 (Subash, 2026-12-28; wording drafted from the owner's answer, to be confirmed in PR review):** clarifies Amendment 2. The owner's app may save a names-only copy of who is in a shared list into the list file, so that members can see and assign each other. It is for display and assigning only and never decides access: the drive's own permissions stay the only access list.
 >
 > **Amendment 10 (Subash, 2026-12-28; wording drafted from the owner's answers, to be confirmed in PR review):** (a) Tasks can carry colour categories. They are the app's own labels with no link to Outlook, so section 8 still holds. (b) Everyone invited to a shared list can edit it; the app offers no view-only choice. (c) Of the shared-list notifications in section 5, only "a task was assigned to you" is on from the start; the others can be turned on in Settings. (d) The first release sends no usage data and no crash reports by itself. (e) The first release is in English, with dates and times in the device's format.
+>
+> **Amendment 11 (Subash, 2026-12-28; wording drafted from the owner's answer, to be confirmed in PR review):** (a) The owner approved the implementation gate with the build plan in `docs/architecture/build-plan.md`. (b) The real OneDrive and Google Drive tests and the account setup they need move forward from just before the release to March 2027 (March 29 at the latest). They stay a release gate, as Amendment 7 says. (c) The two stop points in the build plan apply: Flutter must pass ST1 before other app work starts, and the drive tests must pass before a real drive holds a real list.
 
 ### Problem and approach
 
@@ -315,4 +317,4 @@ Every item below is a GitHub issue worked through the harness (Part A2). Labels:
 3. **Functionality gate:** owner reviews Part B; amendments land as PRs; owner flips the gate.
 4. **Architecture gate:** stack and packaging comparison (macOS, Windows, Android), OAuth scopes, owner-hosted sharing on OneDrive and Google Drive, sync mechanism against the synchronization acceptance requirements, reminders while closed, distribution and signing, operating cost. High-risk provider assumptions validated with spikes; the real OneDrive/Drive storage spikes may run after this gate but before the first release (Amendment 7). Decisions as ADRs.
 5. **Design gate:** workflows, screens, accessibility target, platform interactions, conflict/recovery UX.
-6. **Implementation gate:** CI wired to the chosen stack, release pipelines per platform, then features in increments with tests and cross-device/provider acceptance scenarios.
+6. **Implementation gate:** CI wired to the chosen stack, release pipelines per platform, then features in increments with tests and cross-device/provider acceptance scenarios. Epics, stories, tasks and their order are in [`docs/architecture/build-plan.md`](docs/architecture/build-plan.md).
