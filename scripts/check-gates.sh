@@ -52,7 +52,8 @@ stage = next((g for g in ORDER if cur[g] != "approved"), None)
 always = ("PLAN.md", "docs/gates.md", "docs/decisions/", "docs/evals/", ".claude/", ".github/",
           "scripts/", "CLAUDE.md", "README.md", ".gitignore", ".gitattributes", ".nvmrc", "CONTRIBUTING.md", "LICENSE", "spikes/README.md")
 extra = {"functionality": (), "architecture": ("docs/architecture/", "spikes/"),
-         "design": ("docs/architecture/", "spikes/", "docs/design/")}
+         "design": ("docs/architecture/", "spikes/", "docs/design/"),
+         "implementation": ("docs/architecture/", "spikes/", "docs/design/", "design/")}
 if stage is not None:
     allowed = always + extra.get(stage, ())
     bad = [f for f in changed if not f.startswith(allowed)]
