@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
+import '../probe/probe_page.dart';
 import 'announcer.dart';
 import 'focus_ring.dart';
 import 'note_editor.dart';
@@ -154,6 +155,12 @@ class _St1ScreenState extends State<St1Screen> {
           _open = _firstToShow(list);
         }),
       ),
+    FocusRing(
+      child: TextButton(
+        onPressed: () => Navigator.pushNamed(context, ProbePage.route),
+        child: const Text('System checks'),
+      ),
+    ),
   ];
 
   List<Widget> _tasks() => [
