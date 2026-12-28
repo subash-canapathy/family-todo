@@ -34,7 +34,7 @@ One page with groups; on phones each group is its own page. Changes apply at onc
 | Group | Setting | Default | For |
 |-------|---------|---------|-----|
 | **Accounts** | Each account, with its drive and space left; Add account; Sign out | | |
-| **Reminders and notifications** | What this device still needs (`onboarding.md`) | | Device |
+| **Notifications** | What this device still needs (`onboarding.md`) | | Device |
 | | Reminders | On | Device |
 | | Shared list activity: someone joins; adds, completes, reopens or deletes | On | You |
 | | Assigned to you. Still arrives from muted lists | On | You |
