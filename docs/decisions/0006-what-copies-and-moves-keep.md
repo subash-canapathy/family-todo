@@ -18,7 +18,7 @@ For a duplicated list, whether completed tasks come back open:
 
 | Field | Duplicate list | Copy task | Move task |
 |-------|----------------|-----------|-----------|
-| Title, note, steps, importance, category | Kept | Kept | Kept |
+| Title, note, steps, importance, category (if categories are kept) | Kept | Kept | Kept |
 | Completed tasks and ticked steps | Reopened | Reopened | Kept as they are |
 | Due date, repeat | Kept, as a new series | Kept, as a new series | Kept, same series |
 | Reminder | Not copied | Not copied | Follows the task, for people who can open the new list |
@@ -28,6 +28,10 @@ For a duplicated list, whether completed tasks come back open:
 | Members and sharing | Never copied | n/a | The new list's |
 | Completion and change history | Not copied | Not copied | Stays with the old list |
 
+- **New list from this task:** the list takes the task's title; steps become tasks and keep only their title and ticked state. The
+  original task stays unchanged. **Make a step a task:** a new task with the step's title in the same list; the step is removed.
+- A moved repeating task takes its rule and latest completion with it, so the next date is right. A completion made in
+  the old list while the move was under way is passed on to the new one.
 - A duplicate is a private list in the current user's own drive, also when a member duplicates someone else's list.
 - Moving out of a shared list takes the task away from its members, so the app asks first and says who loses it. Moving into a
   shared list says who will see it, once per list.

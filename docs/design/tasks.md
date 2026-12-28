@@ -17,7 +17,10 @@
   on/off, and whether the words stay in the title.
 - On shared lists, typing @ offers the members; picking one assigns the task.
 - Typing # offers hashtags already in use. Hashtags are ordinary text in titles, notes and steps; clicking one searches for it.
-- New tasks go to the top of the list (setting). In My Day, Important, Planned and Assigned to me they are saved to
+- Chips are reached with Tab and removed with Delete. The @ and # lists use the arrows; Enter picks a name without adding the
+  task, Esc closes the list, and the number of matches is announced.
+- A blank title adds nothing. Clearing an existing title brings the old one back.
+- New tasks go to the top of the list (setting). In My Day, Important, Planned and All they are saved to
   Tasks with the matching property, and the bar says so: "Saves to Tasks".
 
 ## A task in the list
@@ -26,7 +29,8 @@ Row layout and states are in [design-system.md](design-system.md). Clicking the 
 work directly in the row.
 
 - **Completing** ticks the box, plays the sound if it is on, and moves the task to Completed. A message with **Undo** stays
-  for 8 seconds, or until dismissed when a screen reader is on. A repeating task's message names the next date: "Done. Next: Mon, Jan 4."
+  for 8 seconds, stops counting while focused or pointed at, and stays until dismissed when a screen reader is on. Ctrl+Z also undoes
+  the last complete, move or delete anywhere outside a text field. A repeating task's message names the next date: "Done. Next: Mon, Jan 4."
 - **Reopening** puts the task back where it was. Steps keep their ticks either way.
 - **Starring** moves the task to the top when that setting is on.
 - Tasks can be dragged to reorder, onto a list in the sidebar to move, or onto My Day to add. Every drag has a menu
@@ -41,12 +45,12 @@ In this order; anything not set shows as a quiet row that adds it.
 | Row | Behaviour |
 |-----|-----------|
 | Title, checkbox, star | Title is edited in place and wraps |
-| Steps | Enter adds the next one. Drag or Alt+Up / Alt+Down reorders. Each step's menu: Make it a task, Delete. The row shows "1 of 3" |
+| Steps | Enter adds the next one. Drag reorders, or Alt+Up / Alt+Down while the step's row, not its text, has focus. Each step's menu: Make it a task, Delete. The row shows "1 of 3" |
 | Assigned to | Shared lists only. Members with edit access, "You" first |
 | My Day | Add or remove |
 | Reminder | Later today, Tomorrow, Next week, Pick a date and time. Says "Only you get this" on shared lists |
 | Due date | Today, Tomorrow, Next week, Pick a date, each with its real date beside it |
-| Repeat | Daily, Weekdays, Weekly, Monthly, Yearly, Custom. Custom shows the rule in a sentence with the next date before saving |
+| Repeat | Daily, Weekdays, Weekly, Monthly, Yearly, Custom. Custom shows the rule in a sentence with the next date before saving, and weekday buttons are read by full name |
 | Category | Only if the owner keeps categories (README question 4) |
 | Note | Bold, italic, underline, numbered list, links. Toolbar appears while editing; Ctrl+B, I, U |
 | Footer | Who added it and when; Delete |
@@ -64,20 +68,24 @@ Right-click, the Menu key or Shift+F10 on desktop; long-press then More on phone
 
 Add to My Day; Mark as important; Complete; Due today; Due tomorrow; Remove due date; New list from this task; Move to;
 Copy to; Delete. "Move to" and "Copy to" list the user's lists with their colours, then New list. "New list from this task" makes a
-list named after the task and turns its steps into tasks; the original stays. What each keeps is in ADR 0006.
+list named after the task and turns its steps into tasks; the original stays. What each keeps is in ADR 0006;
+moving removes the assignee, and moving in or out of a shared list first says who will see or lose the task.
 
 ## Selecting several
 
-- **Desktop:** Ctrl-click or Shift-click, Shift+Up / Shift+Down, or Ctrl+A in the list. **Phone:** long-press one, then tap others.
-- The header becomes a bar: "3 selected", Select all, Cancel, and Complete, My Day, Due, Move, Delete. More has Mark as
+- **Desktop:** Ctrl-click or Shift-click, Shift+Up / Shift+Down, Ctrl+Space for one row, or Ctrl+A in the list. **Phone:** long-press one, then tap others.
+- The header becomes a bar: "3 selected", Select all, Cancel, and Complete, My Day, Due, Move, Delete. The ... menu has Mark as
   important, Copy and, on shared lists, Assign.
-- Checkboxes turn into round selection marks, so selecting is never mistaken for completing. Rows don't open details meanwhile.
+- Checkboxes turn into round selection marks, so selecting is never mistaken for completing, and Space
+  selects instead of completing. Rows don't open details meanwhile.
 - One Undo reverses the whole action. Esc or Back leaves selection.
 
 ## Deleting
 
-With "Confirm before deleting" on (the default), one question names the task or the count. Either way Undo follows, and
-deleted tasks can be restored for 30 days (`sync-and-recovery.md`). On a shared list the question adds "for everyone".
+With "Confirm before deleting" on (the default), one question names the task or the count, and says when a
+repeating task will stop repeating. Either way Undo follows, and
+deleted tasks can be restored for a time (30 days is
+proposed in sync-design.md; settled with `sync-and-recovery.md`). On a shared list the question adds "for everyone".
 
 ## Read-only and problems
 
