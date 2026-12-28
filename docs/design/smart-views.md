@@ -1,9 +1,9 @@
 # Smart views
 
-- Gate: design, issue #49. Status: **proposed**, for the owner to review.
+- Gate: design, issue #49. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B sections 3 and 6; Amendment 6. Decision: [ADR 0005](../decisions/0005-recurring-tasks-and-my-day-dates.md) (proposed).
 - Compared with captures d19 to d24, d26b, m09 to m11 in the [reference walkthrough](reference-walkthrough.md).
-- [Mock-ups](screens/README.md#smart-views): "My Day", "Planned", "Assigned to me", "Important with nothing in it", "My Day suggestions", "Home-screen widget".
+- [Mock-ups](../../design/README.md#smart-views): "My Day", "Planned", "Assigned to me", "Important with nothing in it", "My Day suggestions", "Home-screen widget".
 
 Smart views show tasks from all lists of the active account. They never move or copy a task: each row names its home list in that list's colour, and
 completing or editing it there changes the one real task.

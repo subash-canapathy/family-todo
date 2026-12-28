@@ -1,6 +1,6 @@
 # Design gate
 
-Status: pending sign-off (issue #44). The design gate turns the approved functionality (PLAN.md Part B) and
+Status: **approved** by the owner, 2026-12-28 (issue #44). The design gate turns the approved functionality (PLAN.md Part B) and
 architecture (ADRs 0001-0004) into workflows, screens, an accessibility target and conflict/recovery UX.
 Approving it does not approve implementation.
 
@@ -38,26 +38,25 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 
 | Doc | Covers | Part B |
 |-----|--------|--------|
-| [`navigation.md`](navigation.md) (proposed) | App shell: sidebar (smart views, lists, groups), list pane, detail pane, desktop vs phone layout, tray/menu-bar presence | 2, 3, 6 |
-| [`tasks.md`](tasks.md) (proposed) | Add task, task row, detail pane (steps, My Day, reminder, due, repeat, notes; categories), complete/reopen, context menu, multi-select, move, delete | 1 |
-| [`lists.md`](lists.md) (proposed) | Create, rename, theme, icon, reorder, group, duplicate, print, delete; sort and group by | 2 |
-| [`smart-views.md`](smart-views.md) (proposed) | My Day and suggestions, Important, Planned buckets, All, Completed, Assigned to me, Tasks inbox; smart-list settings | 3 |
-| [`search-settings.md`](search-settings.md) (proposed) | Search and results, settings (including natural-language recognition), accounts and switching, appearance | 4 |
-| [`sharing.md`](sharing.md) (proposed) | Invite by email, accept, members from the drive's permission list, assign, leave, remove, stop sharing, activity notifications | 5 |
-| [`sync-and-recovery.md`](sync-and-recovery.md) (proposed) | Sync indicator, offline edits, conflicts under last-writer-wins, revoked access, quota, missing files, missed reminders | 7, Synchronization acceptance requirements, Amendments 5c, 6d |
-| [`onboarding.md`](onboarding.md) (proposed) | Sign-in, account setup, first-run permissions screen, Microsoft To Do import | 4, 6, 7, Amendments 3b, 6b |
-| [`accessibility.md`](accessibility.md) (proposed) | Accessibility target (proposed: WCAG 2.2 AA equivalent on each OS), keyboard map, screen-reader labels, test matrix | 4 |
-| [`design-system.md`](design-system.md) (proposed) | Our own tokens and components: colour (light and dark), type, spacing, icons, states | all |
+| [`navigation.md`](navigation.md) | App shell: sidebar (smart views, lists, groups), list pane, detail pane, desktop vs phone layout, tray/menu-bar presence | 2, 3, 6 |
+| [`tasks.md`](tasks.md) | Add task, task row, detail pane (steps, My Day, reminder, due, repeat, notes; categories), complete/reopen, context menu, multi-select, move, delete | 1 |
+| [`lists.md`](lists.md) | Create, rename, theme, icon, reorder, group, duplicate, print, delete; sort and group by | 2 |
+| [`smart-views.md`](smart-views.md) | My Day and suggestions, Important, Planned buckets, All, Completed, Assigned to me, Tasks inbox; smart-list settings | 3 |
+| [`search-settings.md`](search-settings.md) | Search and results, settings (including natural-language recognition), accounts and switching, appearance | 4 |
+| [`sharing.md`](sharing.md) | Invite by email, accept, members from the drive's permission list, assign, leave, remove, stop sharing, activity notifications | 5 |
+| [`sync-and-recovery.md`](sync-and-recovery.md) | Sync indicator, offline edits, conflicts under last-writer-wins, revoked access, quota, missing files, missed reminders | 7, Synchronization acceptance requirements, Amendments 5c, 6d |
+| [`onboarding.md`](onboarding.md) | Sign-in, account setup, first-run permissions screen, Microsoft To Do import | 4, 6, 7, Amendments 3b, 6b |
+| [`accessibility.md`](accessibility.md) | Accessibility target (proposed: WCAG 2.2 AA equivalent on each OS), keyboard map, screen-reader labels, test matrix | 4 |
+| [`design-system.md`](design-system.md) | Our own tokens and components: colour (light and dark), type, spacing, icons, states | all |
 
 The `eval-expert` subagent walks each doc through the evals as a customer; the `architect` subagent reviews
-anything that depends on provider or OS behaviour. After the owner approves this gate, the design views and
-design system are exported as PNGs to `/design` (issue #45).
+anything that depends on provider or OS behaviour. Pictures of every screen and the design
+system, light and dark, are in [`/design`](../../design/README.md) (issue #45).
 
-## Signing off
+## Sign-off
 
-All planned documents are written, and every screen is in [screens](screens/README.md), so the gate is `pending-signoff`. Each doc ends with
-open questions, and most carry a proposed answer. Signing off without changing an answer accepts the proposed one, and with it ADRs 0005 to 0010.
-Two questions need your own knowledge and don't block the gate: whether you know someone who could test with a screen
+The owner approved the gate on 2026-12-28. Each doc ends with the questions that were open; approval accepted the proposed answer wherever the
+owner didn't choose another, and with it ADRs 0005 to 0010. Two questions still need the owner's own knowledge: whether they know someone who could test with a screen
 reader, and which system versions the family uses.
 
 ## Open questions for the owner

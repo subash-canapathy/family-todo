@@ -1,10 +1,10 @@
 # Sync status and recovery
 
-- Gate: design, issue #52. Status: **proposed**, for the owner to review.
+- Gate: design, issue #52. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B section 7; synchronization acceptance requirements; Amendments 4, 5, 6. Decision:
   [ADR 0008](../decisions/0008-recovery-and-retention.md) (proposed).
 - Builds on [sync-design.md](../architecture/sync-design.md). To Do shows almost none of this, so there is no capture to compare with except d30 (delete for good).
-- [Mock-ups](screens/README.md#sync-and-recovery): "Offline with missed reminders", "A shared list waiting for its owner", "Recently deleted", "Missed reminders", "Access removed".
+- [Mock-ups](../../design/README.md#sync-and-recovery): "Offline with missed reminders", "A shared list waiting for its owner", "Recently deleted", "Missed reminders", "Access removed".
 
 The status line and its texts are in [navigation.md](navigation.md#sync-status). This doc covers what to do when something is wrong.
 

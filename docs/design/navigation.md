@@ -1,10 +1,10 @@
 # Navigation and app shell
 
-- Gate: design, issue #47. Status: **proposed**, for the owner to review.
+- Gate: design, issue #47. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B sections 2, 3, 4, 6; Amendments 1, 4, 5, 6.
 - Compared with captures d01, d03, d10, d19, d21, d28, m01, m02, m03, m09 in the [reference walkthrough](reference-walkthrough.md).
-- Looks and measurements: [design-system.md](design-system.md). [Mock-up screens](screens/README.md) are in this
-  folder, and are exported to `/design` after this gate is approved (issue #45).
+- Looks and measurements: [design-system.md](design-system.md). Pictures of every screen are
+  in [`/design`](../../design/README.md).
 
 The owner approved To Do's structure with our own look on 2026-12-28. Still a working assumption: we have not walked the
 native To Do apps (README question 2).
