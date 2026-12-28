@@ -24,6 +24,7 @@ To Do shares through a link that anyone with an account can use. We invite named
   the link" link. For Google it also carries what the file window needs to show only this list †.
 - Inviting needs a connection. Offline, the button is off and says why.
 - The built-in Tasks list can't be shared; Share isn't shown there.
+- Children's and other supervised accounts can't join (Amendment 3a). The note above says so, because the app can't tell from an address.
 
 | Problem | What it says |
 |---------|--------------|

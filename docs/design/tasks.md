@@ -45,7 +45,7 @@ In this order; anything not set shows as a quiet row that adds it.
 | Row | Behaviour |
 |-----|-----------|
 | Title, checkbox, star | Title is edited in place and wraps |
-| Steps | Enter adds the next one. Drag reorders, or Alt+Up / Alt+Down while the step's row, not its text, has focus. Each step's menu: Make it a task, Delete. The row shows "1 of 3" |
+| Steps | Enter adds the next one. Drag reorders, or Alt+Up / Alt+Down while the step's row, not its text, has focus. Each step's menu: Move up, Move down, Make it a task, Delete. The row shows "1 of 3" |
 | Assigned to | Shared lists only. Members with edit access, "You" first |
 | My Day | Add or remove |
 | Reminder | Later today, Tomorrow, Next week, Pick a date and time. Says "Only you get this" on shared lists |
@@ -64,9 +64,9 @@ In this order; anything not set shows as a quiet row that adds it.
 
 ## Task menu
 
-Right-click, the Menu key or Shift+F10 on desktop; long-press then More on phones.
+Right-click, the Menu key or Shift+F10 on desktop; long-press then More on phones. The same menu is behind the ... button at the top of the details, on every system.
 
-Add to My Day; Mark as important; Complete; Due today; Due tomorrow; Remove due date; New list from this task; Move to;
+Add to My Day; Mark as important; Complete; Due today; Due tomorrow; Remove due date; Move up; Move down; New list from this task; Move to;
 Copy to; Delete. "Move to" and "Copy to" list the user's lists with their colours, then New list. "New list from this task" makes a
 list named after the task and turns its steps into tasks; the original stays. What each keeps is in ADR 0006;
 moving removes the assignee, and moving in or out of a shared list first says who will see or lose the task.
@@ -82,7 +82,7 @@ moving removes the assignee, and moving in or out of a shared list first says wh
 
 ## Deleting
 
-With "Confirm before deleting" on (the default), one question names the task or the count, and says when a
+With "Ask before deleting tasks" on (the default), one question names the task or the count, and says when a
 repeating task will stop repeating. Either way Undo follows, and
 deleted tasks can be restored for a time (30 days is
 proposed in sync-design.md; settled with `sync-and-recovery.md`). On a shared list the question adds "for everyone".

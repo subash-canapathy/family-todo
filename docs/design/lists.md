@@ -25,7 +25,7 @@ So sorting never moves things for the rest of the family. The Edit list window s
 
 ## Sidebar order and groups
 
-- Drag lists and groups to order them, or drop a list on a group. The keyboard equal is Alt+Up / Alt+Down, and "Move to group" in the list's menu.
+- Drag lists and groups to order them, or drop a list on a group. The keyboard equal is Alt+Up / Alt+Down, and "Move up", "Move down" and "Move to group" in the list's menu; groups have the first two as well.
 - **New group** adds a named row. Groups fold, and folded groups show the total of open tasks. One level only.
 - A group's menu: Rename, Ungroup. Ungroup keeps every list. There is no way to delete lists by deleting a group.
 
@@ -34,7 +34,7 @@ So sorting never moves things for the rest of the family. The Edit list window s
 | Item | Notes |
 |------|-------|
 | Edit name, colour and icon; Background picture | |
-| Share; Move to group | Share is also in the header; see `sharing.md` |
+| Share; Move up; Move down; Move to group | Share is also in the header; see `sharing.md` |
 | Sort by | Importance, Due date, Added to My Day, A to Z, Date created. Choosing the same one again reverses it |
 | Group by | Category, if the owner keeps categories; otherwise this item is left out |
 | Show or hide completed tasks | Remembered for each list |

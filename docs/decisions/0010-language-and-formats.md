@@ -18,7 +18,8 @@ Section 4 asks for language, date and time preferences and leaves the amount of 
 - Dates are written with the month's name ("Thu, Dec 31"), never as numbers alone.
 - Lists and tasks can be written in any language, including right-to-left ones, whose text runs in its own direction inside the row.
 - Search ignores case and accents. Dates typed in plain words are English only.
+- A date typed as numbers ("5/6") is read in the system's order, and the chip shows the month's name, so a wrong guess is seen before saving.
 
 ## Consequences and tests that prove it
 - Someone who doesn't read English can't comfortably use the first release.
-- Tests: the same task shown under US, UK, German and Japanese system settings; Arabic and Hebrew titles; search for "creme" finds "crème".
+- Tests: "5/6" typed under US and UK settings; the same task shown under US, UK, German and Japanese system settings; Arabic and Hebrew titles; search for "creme" finds "crème".
