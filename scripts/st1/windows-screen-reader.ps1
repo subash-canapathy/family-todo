@@ -28,7 +28,7 @@ New-Item -ItemType Directory "$portable/userConfig" -Force | Out-Null
     synth = silence
 '@ | Set-Content "$portable/userConfig/nvda.ini"
 
-Add-Type -ReferencedAssemblies Accessibility, System.Collections, System.Runtime.InteropServices, System.Threading.Thread -TypeDefinition @'
+Add-Type -CompilerOptions '-nowarn:CS1701' -ReferencedAssemblies Accessibility, System.Collections, System.Runtime.InteropServices, System.Threading.Thread -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
