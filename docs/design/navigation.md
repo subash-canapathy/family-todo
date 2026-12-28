@@ -6,8 +6,8 @@
 - Looks and measurements: [design-system.md](design-system.md). Mock-up screens are on a design canvas shared with
   the owner; they are exported to the repo after this gate is approved (issue #45).
 
-Working assumptions, not owner decisions: we keep To Do's structure with our own look (README question 1), and we
-have not walked the native To Do apps (question 2).
+The owner approved To Do's structure with our own look on 2026-12-28. Still a working assumption: we have not walked the
+native To Do apps (README question 2).
 
 ## Structure
 

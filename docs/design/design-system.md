@@ -1,7 +1,7 @@
 # Design system
 
 - Gate: design (in progress), issue #47. Status: **proposed**, for the owner to review.
-- Spec: PLAN.md Part B sections 1, 2, 4. Assumption, not an owner decision: our own look on To Do's structure.
+- Spec: PLAN.md Part B sections 1, 2, 4. The owner approved the overall look and layout on 2026-12-28.
 - Compared with captures d10, d17, d27 and m09 in the [reference walkthrough](reference-walkthrough.md).
 - Values here are the source of truth. The mock-up canvas shows them in use.
 
@@ -9,8 +9,8 @@
 
 1. **The list's colour is the place.** A list's header is a solid field of its colour, and tasks carry that colour on
    their list name in My Day and Planned. The rest of the app stays quiet.
-2. **Squares are tasks, circles are people.** Checkboxes are rounded squares; the only circles are people's
-   initials. It keeps shared lists readable at a glance.
+2. **Squares are tasks, circles are people.** Checkboxes are rounded squares; circles are people's
+   initials. Round ticks appear only while selecting several tasks, so selecting can't be mistaken for completing. It keeps shared lists readable at a glance.
 3. **Say it in words.** Overdue, offline and shared are written out or have an icon. Colour never carries meaning alone.
 4. **Calm by default.** One picture (the My Day header), no gradients, shadows only on things that float.
 
@@ -133,5 +133,4 @@ as outlined squares.
 
 ## Open questions for the owner
 
-1. Are the overall look and the teal main colour right?
-2. Follow the system's light or dark setting by default (proposed), with a manual choice in Settings?
+1. Follow the system's light or dark setting by default (proposed), with a manual choice in Settings?
