@@ -87,7 +87,7 @@ A note is one value: text and formatting together, saved as a JSON array. The la
   the next time the note is edited. An address typed as
   plain text can be clicked, but isn't stored as a link, so a link whose text equals its address is saved as plain text (flutter_quill adds such links by itself). The real address is shown before opening when the text differs from it.
 - **Formatting we don't support** from the editor or a paste is removed before saving. **Formatting this version doesn't know in a saved note** (from a newer app) makes the note read-only, shown as its text with "Update the app to edit this note". The
-  rest of the task still works, and moves and copies carry the note unchanged. ADR 0011 (issue #38) settles the version rules as a whole.
+  rest of the task still works, and moves and copies carry the note unchanged. [ADR 0011](0011-mixed-app-versions.md) settles the version rules as a whole.
 - **The editor's own format never reaches the file.** One small converter sits between them, so the editor chosen in 1.2 can be replaced.
 - **While typing**, the text is saved on the device at once. It becomes one change for the drive when the user leaves the note, stops typing for 30 seconds or
   leaves the app; until then the status says "Saving...".
