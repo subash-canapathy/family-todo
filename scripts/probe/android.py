@@ -144,13 +144,14 @@ def main():
         tap('^Set an alarm')
         result('PR-8', find('^Exact alarms are not allowed yet')[0] and running(), 'the page says the permission is missing')
         tap('^Allow exact alarms')
-        time.sleep(2)
-        switch = [middle for _, middle, node in screen() if 'Switch' in node.get('class')]
-        if switch:
-            adb('input', 'tap', *map(str, switch[0]))
-        time.sleep(1)
+        tap('(?i)^allow setting alarms')
+        if 'allow' not in adb('appops', 'get', APP, 'SCHEDULE_EXACT_ALARM'):
+            print('  the switch in Settings was not found, so the permission is set from outside:',
+                  [words for words, _, _ in screen() if words])
+            adb('appops', 'set', APP, 'SCHEDULE_EXACT_ALARM', 'allow')
         print('  exact alarms:', adb('appops', 'get', APP, 'SCHEDULE_EXACT_ALARM'))
         adb('input', 'keyevent', 'BACK')
+        time.sleep(1)
     # Doze first: there, Android can hold back a second alarm that comes within nine minutes.
     alarm('PR-7', doze=True)
     alarm('PR-6', doze=False)
