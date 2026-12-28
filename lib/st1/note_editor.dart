@@ -1,21 +1,29 @@
 import 'package:flutter/foundation.dart';
+// The editor still takes one type from here.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart'
+    as flutter_material
+    show TextSelectionThemeData;
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/controls.dart';
+import '../design/icons.dart';
+import '../design/theme.dart';
+import '../design/tokens.dart';
 import 'announcer.dart';
-import 'focus_ring.dart';
 import 'note_format.dart';
 import 'note_semantics.dart';
 
 /// The four kinds of formatting a note can have (ADR 0012), with their keys.
 enum NoteFormat {
-  bold('Bold', Icons.format_bold, LogicalKeyboardKey.keyB),
-  italic('Italic', Icons.format_italic, LogicalKeyboardKey.keyI),
-  underline('Underline', Icons.format_underlined, LogicalKeyboardKey.keyU),
+  bold('Bold', AppIcons.bold, LogicalKeyboardKey.keyB),
+  italic('Italic', AppIcons.italic, LogicalKeyboardKey.keyI),
+  underline('Underline', AppIcons.underline, LogicalKeyboardKey.keyU),
   numberedList(
     'Numbered list',
-    Icons.format_list_numbered,
+    AppIcons.listOrdered,
     LogicalKeyboardKey.keyO,
     shift: true,
   );
@@ -156,7 +164,14 @@ class NoteEditorState extends State<NoteEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final colours = Theme.of(context).colorScheme;
+    final c = AppColours.of(context);
+    final lines = DefaultTextBlockStyle(
+      AppText.body.copyWith(color: c.text),
+      HorizontalSpacing.zero,
+      VerticalSpacing.zero,
+      VerticalSpacing.zero,
+      null,
+    );
     final text = controller.document.toPlainText();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,11 +193,12 @@ class NoteEditorState extends State<NoteEditor> {
         ),
         DecoratedBox(
           decoration: BoxDecoration(
+            color: c.surface,
             border: Border.all(
-              color: _focus.hasFocus ? colours.primary : colours.outline,
-              width: _focus.hasFocus ? 3 : 1,
-              strokeAlign: BorderSide.strokeAlignOutside,
+              color: _focus.hasFocus ? c.primary : c.controlEdge,
+              width: _focus.hasFocus ? 3 : 1.5,
             ),
+            borderRadius: BorderRadius.circular(Corner.card),
           ),
           child: NoteSemantics(
             label: 'Note',
@@ -201,6 +217,13 @@ class NoteEditorState extends State<NoteEditor> {
               config: QuillEditorConfig(
                 minHeight: 160,
                 padding: const EdgeInsets.all(12),
+                // The editor looks for these in flutter/material's theme, which isn't ours.
+                textSelectionThemeData: flutter_material.TextSelectionThemeData(
+                  cursorColor: c.primary,
+                  selectionColor: c.primary.withValues(alpha: 0.3),
+                  selectionHandleColor: c.primary,
+                ),
+                customStyles: DefaultStyles(paragraph: lines),
                 unknownEmbedBuilder: _NoPictures(),
                 // Marked experimental, but the only way to change the editor's keys.
                 // ignore: experimental_member_use
@@ -214,7 +237,6 @@ class NoteEditorState extends State<NoteEditor> {
   }
 }
 
-/// Said as an on/off switch: Flutter doesn't pass a button's pressed state on to Windows and macOS.
 class _FormatButton extends StatelessWidget {
   const _FormatButton({
     required this.format,
@@ -227,61 +249,13 @@ class _FormatButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => SwitchButton(
+  Widget build(BuildContext context) => AppToggle(
     label: format.label,
     tooltip: '${format.label} (${format.keys})',
     icon: format.icon,
     on: on,
     onPressed: onPressed,
   );
-}
-
-class SwitchButton extends StatelessWidget {
-  const SwitchButton({
-    required this.label,
-    required this.tooltip,
-    required this.icon,
-    required this.on,
-    required this.onPressed,
-    super.key,
-  });
-
-  final String label;
-  final String tooltip;
-  final IconData icon;
-  final bool on;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = Theme.of(context).colorScheme;
-    return MergeSemantics(
-      child: Semantics(
-        label: label,
-        toggled: on,
-        child: Tooltip(
-          message: tooltip,
-          excludeFromSemantics: true,
-          child: FocusRing(
-            child: InkWell(
-              onTap: onPressed,
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: on ? colours.primaryContainer : null,
-                  border: on
-                      ? Border.all(color: colours.primary, width: 2)
-                      : null,
-                ),
-                child: ExcludeSemantics(child: Icon(icon)),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Notes have no pictures (ADR 0012). A pasted one shows as this text and isn't saved.

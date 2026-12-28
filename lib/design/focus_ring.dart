@@ -1,0 +1,135 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'tokens.dart';
+
+/// Whether the focus should show: always, except right after a click or a touch.
+class _ShowFocus extends ValueNotifier<bool> {
+  _ShowFocus._() : super(true);
+
+  static final instance = _ShowFocus._();
+
+  @override
+  void addListener(VoidCallback listener) {
+    if (!hasListeners) {
+      value = true;
+      HardwareKeyboard.instance.addHandler(_onKey);
+      GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    }
+    super.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (!hasListeners) {
+      HardwareKeyboard.instance.removeHandler(_onKey);
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    }
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) value = true;
+    return false;
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) value = false;
+  }
+}
+
+/// Draws the 3 px ring of docs/design/design-system.md inside its child's edge while something in
+/// the child has the keyboard focus.
+class FocusRing extends StatefulWidget {
+  const FocusRing({
+    required this.child,
+    this.colour,
+    this.corner = Corner.button,
+    this.inset = 0,
+    super.key,
+  });
+
+  final Widget child;
+
+  /// `primary` when not given.
+  final Color? colour;
+  final double corner;
+
+  /// How far inside the edge, for rings that would vanish against what is around the child.
+  final double inset;
+
+  @override
+  State<FocusRing> createState() => _FocusRingState();
+}
+
+class _FocusRingState extends State<FocusRing> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    includeSemantics: false,
+    onFocusChange: (focused) => setState(() => _focused = focused),
+    child: RingBox(
+      on: _focused,
+      colour: widget.colour,
+      corner: widget.corner,
+      inset: widget.inset,
+      child: widget.child,
+    ),
+  );
+}
+
+/// The ring itself, for controls that know by themselves whether they have the focus.
+class RingBox extends StatelessWidget {
+  const RingBox({
+    required this.on,
+    required this.child,
+    this.colour,
+    this.corner = Corner.button,
+    this.inset = 0,
+    super.key,
+  });
+
+  final bool on;
+  final Color? colour;
+  final double corner;
+  final double inset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _ShowFocus.instance,
+    child: child,
+    builder: (context, show, child) => Stack(
+      fit: StackFit.passthrough,
+      children: [
+        child!,
+        if (on && show)
+          Positioned.fill(
+            left: inset,
+            top: inset,
+            right: inset,
+            bottom: inset,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                key: focusRingKey,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: colour ?? AppColours.of(context).primary,
+                    width: 3,
+                  ),
+                  borderRadius: BorderRadius.circular(corner - inset),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Finds the ring in tests.
+const focusRingKey = ValueKey('focus ring');
