@@ -1,7 +1,7 @@
 # Sharing
 
 - Gate: design (in progress), issue #52. Status: **proposed**, for the owner to review.
-- Spec: PLAN.md Part B section 5; Amendments 2, 3, 5d, 6. Decision: [ADR 0007](../decisions/0007-sharing-roles.md) (proposed).
+- Spec: PLAN.md Part B section 5; Amendments 2, 3, 5d, 6, 9. Decision: [ADR 0007](../decisions/0007-sharing-roles.md) (proposed).
 - Compared with captures d18, d22, m14 in the [reference walkthrough](reference-walkthrough.md).
 - Mock-ups: "Sharing a list", "Joining a list", "Changes while you were away", "Access removed".
 - **Not proven yet:** how each provider's invitations, links and permissions behave for real is checked by spikes SY3 to SY5 before release (Amendment 7).
@@ -51,10 +51,10 @@ Neither provider lets the app find out by itself what others have shared, so joi
 ## People
 
 Share becomes **People** for members. It shows the owner first, then members, then invitations. The owner's app reads the list from the drive each time, so changes made in the OneDrive or Google
-Drive website show here too. Members see the names-only copy the owner's app last wrote, with its date; that copy waits for the owner's OK (ADR 0007).
+Drive website show here too. Members see the names-only copy the owner's app last wrote, with its date (Amendment 9, ADR 0007).
 
 - "Invited" turns into a normal entry once that person's app has joined. A person added in the drive's website also shows as invited until then.
-- Names and pictures come from the provider. If there is no name, the email address is used.
+- Names and pictures come from the provider. If there is no name, the owner sees the email address and members see the part before the @.
 - Offline, the last known people are shown with "May be out of date".
 
 ## Assigning
