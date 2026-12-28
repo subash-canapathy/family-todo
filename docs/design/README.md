@@ -1,6 +1,6 @@
 # Design gate
 
-Status: in progress (issue #44). The design gate turns the approved functionality (PLAN.md Part B) and
+Status: pending sign-off (issue #44). The design gate turns the approved functionality (PLAN.md Part B) and
 architecture (ADRs 0001-0004) into workflows, screens, an accessibility target and conflict/recovery UX.
 Approving it does not approve implementation.
 
@@ -52,6 +52,13 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 The `eval-expert` subagent walks each doc through the evals as a customer; the `architect` subagent reviews
 anything that depends on provider or OS behaviour. After the owner approves this gate, the design views and
 design system are exported as PNGs to `/design` (issue #45).
+
+## Signing off
+
+All planned documents are written, and every screen is in [screens](screens/README.md), so the gate is `pending-signoff`. Each doc ends with
+open questions, and most carry a proposed answer. Signing off without changing an answer accepts the proposed one, and with it ADRs 0005 to 0010.
+Two questions need your own knowledge and don't block the gate: whether you know someone who could test with a screen
+reader, and which system versions the family uses.
 
 ## Open questions for the owner
 

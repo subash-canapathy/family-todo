@@ -1,9 +1,9 @@
 # First run and import
 
-- Gate: design (in progress), issue #54. Status: **proposed**, for the owner to review.
+- Gate: design, issue #54. Status: **proposed**, for the owner to review.
 - Spec: PLAN.md Part B sections 4, 6, 7; Amendments 3, 4, 6. Decision: [ADR 0009](../decisions/0009-import-from-microsoft-to-do.md) (proposed).
 - Builds on section 6 of [reminders-design.md](../architecture/reminders-design.md). There is no capture of To Do's own first run to compare with.
-- Mock-ups: "Welcome", "Setting up reminders", "Choosing what to import", "Import finished", and their phone versions.
+- [Mock-ups](screens/README.md#first-run-and-import): "Welcome", "Setting up reminders", "Choosing what to import", "Import finished", and their phone versions.
 - **Not proven yet:** the real sign-in pages, permissions and import run only at the release gate (Amendment 7). Each system screen we link to is
   checked by spike RM11 (Amendment 8).
 
