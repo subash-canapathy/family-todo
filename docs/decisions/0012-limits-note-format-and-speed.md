@@ -64,7 +64,7 @@ whose stored form passes 100 KB is also full. A repeating task's completed occur
 | HTML | To Do can send it | Many ways to write the same note; must be cleaned on every read; hard to compare |
 | Markdown | Readable in the raw file | No underline, which the spec asks for; ordinary `*` and `_` need escaping |
 | Our own JSON | Exactly what we need | A converter to write and test for every editor |
-| **Quill Delta, a small part of it** | Documented JSON [7][8]; the format of the Flutter editor we try first [9], of one alternative through an add-on [10], and of a web editor if we switch stack | Has to be limited and tidied before saving |
+| **Quill Delta, a small part of it** | Documented JSON [7][8]; the format of the Flutter editor we try first [9], of the main alternative, super_editor [10], and of a web editor if we switch stack | Has to be limited and tidied before saving |
 
 **Chosen: a small part of Quill Delta.**
 
@@ -145,7 +145,7 @@ There is no limit on tasks in all; 20,000 is the most we test. Lists come from a
 | Data in an hour with one list open, large size, nothing changing | 2 MB |
 | Download: Android APK / Windows zip / Mac app | 80 MB / 100 MB / 120 MB |
 
-Under 0.1 s feels immediate, and after 1 s people notice the wait [11]. Android calls a cold start of 5 s excessive [12]. The rest are our own
+Under 0.1 s feels immediate, and up to 1 s doesn't break someone's train of thought [11]. Android calls a cold start of 5 s excessive [12]. The rest are our own
 targets, not measurements. If a phase misses one, it is fixed or the owner changes the number here; a test is never loosened quietly.
 
 **How they are checked**
@@ -176,6 +176,6 @@ targets, not measurements. If a phase misses one, it is fixed or the owner chang
 - [7] https://quilljs.com/docs/delta/
 - [8] https://quilljs.com/docs/guides/designing-the-delta-format
 - [9] https://pub.dev/documentation/flutter_quill/latest/
-- [10] https://pub.dev/packages/super_editor_quill/changelog (a pre-release add-on for super_editor)
+- [10] https://pub.dev/documentation/super_editor_quill/latest (its page says this code has moved into super_editor)
 - [11] https://www.nngroup.com/articles/response-times-3-important-limits/
 - [12] https://developer.android.com/google/play/vitals/launch-time
