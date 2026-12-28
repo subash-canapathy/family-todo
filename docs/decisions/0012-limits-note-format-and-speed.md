@@ -1,6 +1,6 @@
 # 0012. Limits, note format and speed targets
 
-- Status: proposed
+- Status: accepted (owner, 2026-12-28), with the clean-up button
 - Gate: implementation (build plan task 0.2a, issue #75)
 - Spec references: PLAN.md Part B sections 1, 2, 4, 5, 7, 9; synchronization acceptance requirements 1, 3, 10, 12
 
@@ -51,8 +51,11 @@ its stored form reaches 100 KB, more formatting is refused with "This note has t
   no room for all, none is added, the message says why, and the text stays in the add bar.
 - A counter appears for the last tenth of the space, and screen readers announce it once when it appears and once at the limit.
 - **Names the app makes itself** ("New list from this task", "... copy") may be longer than the limit, like imported ones.
-- **A list nearly full** (4,500 tasks or 9 MB) shows one notice that suggests deleting old completed tasks and opens Completed. The app never deletes them itself (ADR 0008).
+- **A list nearly full** (4,500 tasks or 9 MB) shows one notice that offers the clean-up below. The app never deletes completed tasks by itself (ADR 0008).
   A move or copy into a list without room is refused before it starts.
+- **Clean-up button (owner, 2026-12-28):** "Delete completed tasks older than 6 months", in the list's menu and in the notice. It first says how many tasks go, and on a shared list that
+  they go for everyone. One Undo brings them all back, and they can be restored for 30 days like any deleted task. For a repeating task only its old completed occurrences go;
+  the open one, its next dates and the latest completion stay. Anyone who can edit the list can use it.
 - **Import from To Do and from a backup** keeps text that is longer than a limit, up to 100,000 characters in a note. Such text can be shortened but not lengthened. A list that
   is over 5,000 tasks or 10 MB is split into "Name", "Name (2)" and so on, open tasks first. What doesn't fit in the existing Tasks list goes to "Tasks (2)". Extra steps and categories are kept. The report names whatever was split or, beyond 100,000 characters, cut. Lists that
   would go past 200 can't be ticked.
@@ -166,13 +169,15 @@ targets, not measurements. If a phase misses one, it is fixed or the owner chang
 
 ## Consequences and tests that prove it
 - A busy shopping list can fill up: at ten ticked tasks a day it takes about 16 months. Raising the 5,000 later needs a list split over several files, which would be its own ADR.
-  Until then the only remedy is deleting old completed tasks by hand; a one-step "Delete completed tasks older than..." is a possible addition, not part of this decision.
+  Until then the clean-up button makes room. A list with 5,000 tasks from the last 6 months has to be emptied by hand.
 - Someone with more than 200 lists, or a very long note, meets a limit To Do may not have. Import keeps up to 100,000 characters of a note and reports what it cut.
 - An inbox still holds every saved version of a note for 30 days. The 30-second pause keeps that small.
 - `GoogleDriveStore` uses Google's resumable upload for files over 5 MB (12.5b).
 - Limit tests: each limit at one below, at, and one above, by typing and by pasting, with emoji and right-to-left text; two devices offline that together pass a limit, where both keep everything and agree;
   a full list where completing, undoing, restoring and a repeating task still work; an import with a long title, a 50,000-character note and 12,000 tasks, and one into a Tasks list that is nearly full; a list full by size, where deleting makes room at once; each way a paste
   of several lines can fail; a heavily formatted note.
+- Clean-up tests: tasks completed one day before and after the 6 months; the count; Undo; a repeating task keeps its next date; a task reopened offline on another device at the same time follows
+  "delete wins" and can be restored.
 - Note tests: the app killed while typing, then a newer edit from someone else, which wins; `recentOps` entries never blank a note; a typed address followed by a space; a note saved, opened and saved again is byte for byte the same; random notes through the editor and back; each row of the plain-text table; HTML samples with nested lists, scripts and
   a `javascript:` link; an unknown attribute, which survives while the rest of the task is edited.
 - Speed tests: the tables above.

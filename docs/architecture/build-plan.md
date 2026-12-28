@@ -295,6 +295,7 @@ Done when: a task added in one window appears in the other on the same computer,
 | 4.1b | Order of lists, and groups | 4.1a, 2.4c | M |
 | 4.1c | Sort, group by category, show or hide completed | 4.1a, 3.2, 5.1a | M |
 | 4.1d | Delete a list with undo, and duplicate it | 4.1a, 2.6 | M |
+| 4.1e | "Delete completed tasks older than 6 months", and the notice when a list is nearly full (ADR 0012) | 4.1c, 2.6b, 2.5a | S |
 
 #### 4.2 As a user, I can take a list with me on paper or as text
 *Phase 3 · section 2*
