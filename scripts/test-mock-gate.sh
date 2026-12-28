@@ -17,6 +17,7 @@ export PYTHONUTF8=1; unset SKIP_APP
 # The stand-in prints $RESULTS: one "result|test name" per line, result = success, failure or skipped.
 cat > "$tmp/bin/flutter" <<'SH'
 #!/usr/bin/env bash
+[[ "$1 $2" == "pub get" ]] && { touch "$SDK"; exit 0; }
 i=0; ok=true
 while IFS='|' read -r result name; do
   [[ -n "$name" ]] || continue
@@ -30,7 +31,9 @@ done <<<"$RESULTS"
 echo "{\"type\":\"done\",\"success\":$ok}"
 $ok
 SH
-chmod +x "$tmp/bin/flutter"; export PATH="$tmp/bin:$PATH"
+# On a new computer `dart pub get` fails in the app's workspace until flutter has fetched its own packages.
+printf '#!/usr/bin/env bash\n[[ "$1 $2" != "pub get" || -e "$SDK" ]] && exec "%s/bin/flutter" "$@"\nexit 1\n' "$tmp" > "$tmp/bin/dart"
+chmod +x "$tmp/bin/flutter" "$tmp/bin/dart"; export PATH="$tmp/bin:$PATH" SDK="$tmp/sdk-packages"
 
 # status <planned|active|retired> <scenario id> [more fields as JSON]
 status() {
@@ -84,6 +87,8 @@ esac
 status active REPEAT-01; check fail "active without an app" "no app with tests"; reset
 app; rm -r test; check fail "an app without tests" "no test folder"; reset
 app; RESULTS='success|starts' check pass "only planned scenarios"; reset
+app; mkdir -p packages/engine/test; printf 'name: engine\nresolution: workspace\n' > packages/engine/pubspec.yaml
+RESULTS='success|starts' check pass "a workspace package on a new computer"; reset
 app; RESULTS='failure|starts' check fail "any failing test" "tests failed"; reset
 app; RESULTS='failure|starts' CI='' SKIP_APP=1 check pass "app tests skipped on request, on a person's computer" "NOT run"
 RESULTS='failure|starts' CI=1 SKIP_APP=1 check fail "app tests can't be skipped in CI" "tests failed"; reset

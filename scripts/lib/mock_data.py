@@ -281,15 +281,18 @@ def packages():
 def run_tests(folder):
     """Runs one package's tests. Returns {test name: passed}, where a skipped test hasn't passed."""
     with open(os.path.join(folder, "pubspec.yaml"), encoding="utf-8") as f:
-        flutter = re.search(r"sdk:\s*flutter", f.read())
+        pubspec = f.read()
+    flutter = re.search(r"sdk:\s*flutter", pubspec)
     tool = "flutter" if flutter else "dart"
     exe = shutil.which(tool)
     if not exe:
         err(f"{folder}: {tool} isn't installed, so the app's tests can't run")
         return {}
     print(f"==> {tool} test ({folder})", flush=True)
-    if not flutter and subprocess.run([exe, "pub", "get"], cwd=folder, stdout=subprocess.DEVNULL).returncode:
-        err(f"{folder}: dart pub get failed")
+    # A package in the app's workspace shares its packages with the app, so only flutter can fetch them.
+    getter = "flutter" if "resolution: workspace" in pubspec else "dart"
+    if not flutter and subprocess.run([shutil.which(getter) or getter, "pub", "get"], cwd=folder, stdout=subprocess.DEVNULL).returncode:
+        err(f"{folder}: {getter} pub get failed")
         return {}
     cmd = [exe, "test", "--machine"] if flutter else [exe, "test", "--reporter", "json"]
     proc = subprocess.Popen(cmd, cwd=folder, stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
