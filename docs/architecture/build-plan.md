@@ -84,6 +84,8 @@ The usual three: engine and drives (E2, E12), screens (E3 to E6, E8 to E10), and
 |---|---|---|---|
 | H2a | Made-up sample household, scenarios as data, and the `mock-tests` check on every pull request | - | L |
 
+A story names the scenarios it covers (REPEAT, VIEW, REMIND, COPY, SYNC) in its issue and switches them from planned to active; each then needs a passing test.
+
 ---
 
 ## E0 Settle the open decisions
@@ -128,7 +130,7 @@ Documents only, so this can start before the implementation gate. PLAN.md sectio
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 1.1a | Flutter project with a separate pure-Dart engine package; versions pinned; `scripts/check.sh` and CI run format, analysis, tests and builds on Windows, macOS and Android, and keep the builds for download (the script only knows `package.json` today) | 0.4a | M |
+| 1.1a | Flutter project with a separate pure-Dart engine package and at least one test, so `mock-tests` has something to run; `pubspec.yaml` at the root with the exact Flutter version; `scripts/check.sh` and CI run format, analysis, tests and builds on Windows, macOS and Android, and keep the builds for download (the script only knows `package.json` today) | 0.4a | M |
 
 Done when: a new clone passes `scripts/check.sh`, and CI offers a test build for each system to download.
 
