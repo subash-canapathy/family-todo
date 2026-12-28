@@ -1,6 +1,6 @@
 # 0001. Cross-platform stack
 
-- Status: proposed (owner chose Flutter as the lead stack, 2026-12-07; ST1 and ST3 become automated functional tests during implementation, ST1 first, and ST4 is replaced by RS4: PLAN.md Amendment 8)
+- Status: accepted (owner, 2026-12-28, with the implementation gate; Flutter stays only if it passes ST1, stop point 1 in the [build plan](../architecture/build-plan.md)) (owner chose Flutter as the lead stack, 2026-12-07; ST1 and ST3 become automated functional tests during implementation, ST1 first, and ST4 is replaced by RS4: PLAN.md Amendment 8)
 - Gate: architecture
 - Spec references: PLAN.md Part B sections 4, 5, 6, 7, 9; synchronization acceptance requirements 1-12; Amendments 1-4
 
@@ -31,7 +31,7 @@ Proposed: **Option 1, Flutter**, for macOS, Windows and Android.
 - Distribution: MSIX (Store or signed download), notarized macOS app (Mac App Store per owner answer), Google Play. Builds and tests run on GitHub Actions.
 - **Fallback:** Option 3 (Electron + Capacitor, TS core) if spike ST1 fails. ADR 0002 and its test plan carry over with TS in place of Dart.
 
-This ADR can be accepted only after spikes ST1-ST4 pass and the owner answers the questions in stack-comparison.md. *Amendment 7 (2026-12-18): ST2's real-account legs (Microsoft and Google sign-in with two accounts, the Picker) move with the storage spikes to the release gate; see [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).* No package manifest or app code is added before the implementation gate.
+*Accepted on 2026-12-28 before the spikes ran (Amendments 8 and 11). ST1 decides whether Flutter stays, by the rule for stop point 1 in the build plan; the other spikes are tests during the build and before release.* *Amendment 7 (2026-12-18): ST2's real-account legs (Microsoft and Google sign-in with two accounts, the Picker) move with the storage spikes to the release gate; see [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).* No package manifest or app code is added before the implementation gate.
 
 ## Consequences and tests that prove it
 - The sync engine exists once. Its simulation suite (ADR 0002, requirements 1-12) runs as plain Dart tests on Linux CI; nightly provider tests run the same engine on Windows, macOS and Android.
