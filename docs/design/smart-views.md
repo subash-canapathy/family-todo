@@ -12,7 +12,7 @@ completing or editing it there changes the one real task.
 
 | View | Shows | Order | A task added here |
 |------|-------|-------|-------------------|
-| My Day | Tasks picked for today, plus those due today (setting) | Your own | Goes to Tasks, and is in My Day |
+| My Day | Tasks picked for today, plus those due today (setting) | Your own (personal) | Goes to Tasks, and is in My Day |
 | Important | Starred, open | Newest star first | Goes to Tasks, starred |
 | Planned | Open tasks with a due date | By date group | Goes to Tasks, due today unless another date is typed |
 | All | Every open task | Grouped by list | Goes to Tasks |
@@ -22,6 +22,9 @@ completing or editing it there changes the one real task.
 
 The star is shared with the list's members (sync-design.md), so Important includes tasks another member starred. My Day is
 always personal.
+
+My Day and Assigned to me also have a folded Completed section: for My Day today's, for Assigned to me the last 30 days. Every view can be
+printed. Sort is offered in My Day, Important and Tasks; dragging to reorder works only in My Day and Tasks.
 
 ## My Day
 
@@ -58,19 +61,23 @@ always there. Turning a view off never touches tasks. Assigned to me appears by 
 
 ## Android widget
 
-A home-screen widget (section 6) for My Day or any one list.
+A home-screen widget (section 6) for viewing My Day or any one list and adding tasks.
 
 - Shows the date or list name, the tasks with checkboxes, and a + that opens the app at the add bar for that view. Tapping a task opens it, the
   title switches list, and it can be resized. Light and dark follow the system.
-- Ticking a task in the widget works while the app is closed. The change is kept on the phone and sent with the next sync, best effort in the background (Amendment 6).
-- After sign-out it says "Sign in to see your tasks" and shows no task text. At midnight it moves to the new day.
+- **Ticking tasks in the widget is an optional extra**: section 6 lists it for evaluation. If built, it must respect the rule that Android code never
+  writes the task store: the tick, with its time and date, goes to a separate file that the app takes in once, and the widget shows it ticked
+  meanwhile. Without it, the boxes are left out and tapping opens the task.
+- After sign-out it says "Sign in to see your tasks" and shows no task text. It moves to the new day soon after midnight;
+  Android refreshes widgets about every 30 minutes, so it already holds the coming days' tasks.
 - Each account's widget says which account it belongs to when there is more than one.
 
 ## Keyboard and screen readers
 
 Groups are headings, so a screen reader can jump between them, and read as "Overdue, 1 task". + in Suggestions reads "Add Pick up drinks to My Day";
-focus stays on the next suggestion. The widget's rows have a label and a tick action.
+focus stays on the next suggestion. The widget's rows have a label.
 
 ## Open questions for the owner
 
 1. Should tasks due today appear in My Day by themselves (proposed), or only when you add them?
+2. Include ticking tasks from the Android widget in the first release, or view and add only? Proposed: include it.

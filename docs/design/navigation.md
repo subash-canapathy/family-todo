@@ -47,8 +47,7 @@ details to list to Lists, then leaves the app. In the wider layouts it closes th
 
 ## Opening the app
 
-- First launch goes to setup (`onboarding.md`). Later launches open **My Day**, or the last list if My Day is
-  hidden, or Tasks if there is none. Starting at sign-in (Amendment 6a) opens no window: the app goes straight to the tray
+- First launch goes to setup (`onboarding.md`). Later launches open **My Day**, which is always there. Starting at sign-in (Amendment 6a) opens no window: the app goes straight to the tray
   or menu bar, and missed reminders raise one summary notification. A reminder or activity notification opens its task directly; Back from there goes to the task's list.
 - Every cold start shows the cached tasks at once, then runs the full sync (Amendments 4, 6d). The user can work
   during the sync, and the status line says Syncing until it ends.
@@ -128,12 +127,13 @@ The Ctrl shortcuts come from section 6; the other keys are proposed. On macOS, C
 | Ctrl+1 | Show or hide the sidebar |
 | Ctrl+comma | Settings |
 | Cmd+W, Cmd+Q (macOS) | Close the window (the app stays in the menu bar), quit |
+| Ctrl+Z | Undo |
 | F6, Shift+F6 | Next or previous part: Lists, Tasks, Details. Tab also gets there, since Macs often need Fn for F6 |
 | Up, Down | Move between rows |
 | Left, Right | Collapse or expand a group in Lists |
 | Alt+Left (Cmd+[ on macOS) | Back, in the one-page layout |
 | Enter | Open the task's details |
-| Space | Complete or reopen the focused task |
+| Space | Complete or reopen the focused task (selects it while several are being selected) |
 | Delete (also Backspace on macOS) | Delete, with confirmation when that setting is on |
 | Esc | Close the menu, then details, then clear search |
 
