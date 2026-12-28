@@ -18,8 +18,8 @@ The in-app notice compares the running version with the latest release from `GET
 
 [`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. Windows and Android are built today; macOS is still to be added.
 
-1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks and tests run. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
-2. **package / windows:** `flutter build windows --release`, zipped with the Visual C++ runtime. The job unpacks the zip and starts the app.
+1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks, `flutter analyze`, `flutter test` and the mock-data suite (issue #69) run; a missing suite fails the release. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
+2. **package / windows:** `flutter build windows --release`, zipped with the Visual C++ runtime. The job unpacks the zip, checks the runtime files and starts the app. A clean PC is still a manual check (RS4).
 3. **package / android:** `flutter build apk --release`. This job has no key; the result carries only Flutter's debug signature.
 4. **sign-android:** the only job with the key. It uses the `release` environment, waits for the owner's approval, builds nothing, and signs with `apksigner`. It fails if the certificate is not the expected one or the APK is debuggable. Signing outside Gradle keeps the key away from app and plugin code, and the app scaffold needs no signing setup.
 5. **draft-release:** attests both files [C1] and creates a draft GitHub Release with checksums. The owner publishes it.
@@ -33,8 +33,8 @@ The in-app notice compares the running version with the latest release from `GET
 **To check a download:** `gh attestation verify <file> --repo subash-canapathy/family-todo`.
 
 ### Facts re-checked on 2026-12-28
-- **Windows Smart App Control** (V [W6]): on Windows 11 PCs where it is on, it blocks unsigned files that have no reputation. Unlike SmartScreen, "Run anyway" does not get past it (U). Those PCs need Smart App Control turned off or the Phase 2 Store build. Check each family PC under Windows Security > App & browser control.
-- **Android developer verification** (V [A4]): the free limited-distribution account now covers 50 devices, not 20, and needs no ID check. The global rollout starts in January 2027 and expands over several months to every install source. Register the app's package name and key there before the first family release.
+- **Windows Smart App Control** (V [W6]): on Windows 11 PCs where it is on, it blocks unsigned files that have no reputation. Unlike SmartScreen, it has no "Run anyway" for a single app [W7]. Those PCs need Smart App Control turned off or the Phase 2 Store build. Check each family PC under Windows Security > App & browser control.
+- **Android developer verification** (V [A4]): the free limited-distribution account now covers 50 devices, not 20, and needs no ID check. The global rollout starts in January 2027 and expands over several months to every install source. Register the app's package name and key there before the first family release. Each family phone also has to be authorized once, by a link or QR code [A5].
 
 ## Phase 2: store publishing (later)
 
@@ -96,6 +96,8 @@ RS4 needs no accounts and runs first. RS1-RS3 belong to Phase 2: RS1 needs the P
 - [A2] Play internal testing: https://support.google.com/googleplay/android-developer/answer/9845334
 - [A3] Android developer verification: https://developer.android.com/blog/posts/android-developer-verification-rolling-out-to-all-developers-on-play-console-and-android-developer-console
 - [W6] SmartScreen reputation and Smart App Control: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation
+- [W7] Smart App Control FAQ: https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003
+- [A5] Limited distribution: https://developer.android.com/developer-verification/guides/limited-distribution
 - [A4] Android developer verification in 2027: https://developer.android.com/blog/posts/android-developer-verification-2027 ; FAQ: https://developer.android.com/developer-verification/guides/faq
 - [U1] `auto_updater` (Sparkle / WinSparkle): https://pub.dev/packages/auto_updater
 - [C1] Artifact attestations: https://docs.github.com/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds

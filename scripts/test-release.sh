@@ -13,11 +13,15 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 # Signing key: opens with its password, matches its fingerprint, is never overwritten.
 scripts/release/make-android-key.sh "$tmp/key" || bad "make-android-key.sh"
-fp="$(openssl pkcs12 -in "$tmp/key/family-todo.p12" -nokeys -passin "file:$tmp/key/password.txt" 2>/dev/null \
-  | openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//' | tr -d ':\r\n' | tr 'A-F' 'a-f')"
+fp="$(scripts/release/key-fingerprint.sh "$tmp/key")"
 [[ "$fp" =~ ^[0-9a-f]{64}$ && "$fp" == "$(cat "$tmp/key/certificate-sha256.txt")" ]] || bad "key fingerprint"
 [[ ! -e "$tmp/key/key.tmp" ]] || bad "temporary private key left behind"
 scripts/release/make-android-key.sh "$tmp/key" 2>/dev/null && bad "an existing key was overwritten"
+mkdir "$tmp/bin" && printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/openssl" && chmod +x "$tmp/bin/openssl"
+PATH="$tmp/bin:$PATH" scripts/release/make-android-key.sh "$tmp/broken" 2>/dev/null && bad "openssl failure ignored"
+[[ -z "$(find "$tmp" -name 'broken*')" ]] || bad "a failed run left a partial key behind"
+printf 'wrong' > "$tmp/key/password.txt"
+scripts/release/key-fingerprint.sh "$tmp/key" >/dev/null 2>&1 && bad "accepted a key whose password is wrong"
 
 # Tag rules, in a throwaway repo.
 mkdir "$tmp/repo" && cd "$tmp/repo" || exit 1
