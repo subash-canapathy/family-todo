@@ -7,7 +7,7 @@ source scripts/lib/python.sh
 for f in CLAUDE.md .claude/settings.json .github/CODEOWNERS .github/pull_request_template.md \
          .github/workflows/ci.yml .github/workflows/claude-review.yml .github/workflows/codeql.yml \
          .github/workflows/pr-title.yml .github/SECURITY.md scripts/init.sh scripts/check.sh \
-         scripts/check-gates.sh scripts/test-hooks.sh docs/gates.md PLAN.md; do
+         scripts/check-gates.sh scripts/test-gates.sh scripts/test-hooks.sh docs/gates.md PLAN.md; do
   [[ -f "$f" ]] || { echo "missing: $f"; fail=1; }
 done
 "${PY[@]}" -c 'import json,sys; json.load(open(".claude/settings.json"))' || { echo "invalid JSON: .claude/settings.json"; fail=1; }
@@ -36,6 +36,7 @@ unpinned_actions .github/workflows/*.yml .github/workflows/*.yaml || fail=1
 tmp="$(mktemp)"; printf '    steps:\n      - uses: actions/checkout@v6\n' >"$tmp"
 unpinned_actions "$tmp" >/dev/null && { echo "pin check accepted an unpinned action"; fail=1; }
 rm -f "$tmp"
+scripts/test-gates.sh >/dev/null || { scripts/test-gates.sh; fail=1; }
 scripts/test-hooks.sh >/dev/null || { scripts/test-hooks.sh; fail=1; }
 [[ $fail -eq 0 ]] && echo "harness OK"
 exit $fail

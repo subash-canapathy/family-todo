@@ -22,7 +22,8 @@ Statuses: `not-started`, `in-progress`, `pending-signoff`, `approved`.
 | functionality | `PLAN.md`, `docs/evals/`, harness files | Amended spec, list of open questions |
 | architecture  | + `docs/architecture/`, `docs/decisions/`, throwaway feasibility code in `spikes/` | Stack/architecture comparison, OAuth scopes, sharing and sync design, cost model, spike results, ADRs |
 | design        | + `docs/design/` | Workflows, screens, accessibility target, conflict/recovery UX |
-| implementation| app code anywhere | Increments with tests and cross-device/provider acceptance scenarios |
+| implementation, before its approval | + `design/` (exported screens) | Go-ahead to build |
+| implementation, once approved | app code anywhere | Increments with tests and cross-device/provider acceptance scenarios |
 
 Rules
 - Approving one gate never approves the next.
