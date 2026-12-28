@@ -17,7 +17,7 @@ The status line and its texts are in [navigation.md](navigation.md#sync-status).
 ## Conflicts
 
 - Changes to different tasks, or to different parts of one task, are both kept. Nothing is shown.
-- Two changes to the same part: the latest wins on every device. The part that changed under an open task is highlighted for a few seconds with "Changed by Daniel". There is no
+- Two changes to the same part: the latest wins on every device. The part that changed under an open task is highlighted for a few seconds with "Changed by Daniel", which is also announced. There is no
   "choose a version" window, because the other value is not kept.
 - While you type in a field, a change from someone else waits. When you finish, yours is the latest and wins.
 - Deleting wins over editing. If you were editing a task someone deleted, a message says so and offers Restore, which brings it back with your edits.
@@ -35,18 +35,22 @@ The status line and its texts are in [navigation.md](navigation.md#sync-status).
 | List file damaged, you are a member | "This list can't be saved right now. Its file in Priya's OneDrive is damaged. It repairs itself the next time Priya's app opens." The list is read-only | None |
 | List file damaged, you are the owner | "We repaired New Year dinner. Its file had been changed outside the app. The damaged copy is kept in the list's archive folder." | OK |
 | List file missing, you are the owner | "New Year dinner was removed from your OneDrive outside the app." | Put it back; Delete the list |
-| List file missing, you are a member | "New Year dinner is missing from Maya's OneDrive." Read-only from this device's copy. If Google needs it, "Choose the list again" | None, or Choose again |
-| Access removed | See [sharing.md](sharing.md) | Copy my changes; Close |
+| List can't be found, you are a member | "Groceries can't be found in Priya's OneDrive. It may have been moved, or your access may have ended." Read-only from this device's copy, which is kept, as it may be the last good one | Try again; Choose the list again (Google); Remove from this device |
+| Access clearly removed | See [sharing.md](sharing.md) | Copy my changes; Close and delete them |
+| Access is now view-only | "You can now only view Groceries. 2 changes couldn't be saved." | Copy my changes |
+| The owner deleted the list | "Priya deleted Groceries." Unsaved changes are kept in case it is restored within 30 days | Copy my changes; Close |
+| Your edit was to a task already deleted for good | "Your change to Buy candles couldn't be used, because the task was deleted for good." | Copy my change |
 | Device clock more than a day ahead | "This device's date looks wrong. Changes could override newer ones until it is fixed." | Open date settings |
 | List last changed by a newer app version | Waits for issue #38, which decides the behaviour | Update |
 
+- An interrupted upload, or two apps saving at the same moment, needs no message: the change stays "waiting" until it is confirmed.
 - One notice at a time per list, the most serious first; the rest are in the status line's window. Notices don't cover the add bar.
 - Clicking the status line opens a small window: last successful sync, what is waiting for each list, any problem, and Sync now.
 - A new device, or one that was lost, needs only sign-in: everything saved comes back. Changes that only the lost device had are gone, and the first-run screen doesn't pretend otherwise.
 
 ## Recently deleted
 
-In the sidebar's Settings menu and in search results as "Deleted". Lists and tasks from the last 30 days, with who deleted them, days left, Restore, and Delete for good (which asks first).
+In the sidebar's Settings menu and in search results as "Deleted". Lists and tasks from the last 30 days, with who deleted them, days left, Restore, and, for the list's owner, Delete for good (which asks first).
 A member sees the deleted tasks of shared lists, but only the owner sees a deleted list. Right after deleting, the Undo message does the same in one step.
 
 ## Missed reminders
@@ -60,15 +64,17 @@ A member sees the deleted tasks of shared lists, but only the owner sees a delet
 ## Export and backup
 
 Settings, Your data: **Export everything** makes one file that this app can read back, and **Export as text** makes a readable version. Both cover every list of the active account, including shared lists the user
-can open. They leave out other people's email addresses. **Import a backup** adds the lists as new private ones and ends with a summary. Importing from Microsoft To Do is in `onboarding.md`.
+can open. They include the user's own reminders, My Day and groups, and leave out other people's reminders and email addresses. **Import a backup** adds the lists as new private ones and ends with a summary. Importing from Microsoft To Do is in `onboarding.md`.
 
 ## Screen readers and keyboard
 
 - Notices are announced once, politely; only "Sign in again", "drive is full" and "access removed" interrupt.
+- Buttons name their item: "Dismiss Renew car insurance". The access-removed message takes focus on its heading and returns it to the start view.
 - Restoring or dismissing moves focus to the next row, and the result is announced with how many are left.
 - A read-only list says so in its heading: "Groceries, shared by Priya, read-only for now".
 
 ## Open questions for the owner
 
-1. Are 30 days enough for getting deleted tasks and lists back?
-2. When someone else's change replaces yours in the same field, is a short "Changed by Daniel" highlight enough?
+1. While a deleted list can still be restored, members could open its raw file in the drive. OK (proposed), or end sharing at once and invite again after a restore?
+2. Are 30 days enough for getting deleted tasks and lists back?
+3. When someone else's change replaces yours in the same field, is a short "Changed by Daniel" highlight enough?
