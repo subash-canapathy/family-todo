@@ -1,8 +1,8 @@
 # 0007. Sharing roles
 
-- Status: proposed
+- Status: proposed (the owner has decided one part: names saved in the list, 2026-12-28)
 - Gate: design
-- Spec references: PLAN.md Part B sections 5, 9; Amendments 2, 5d; synchronization acceptance requirement 9
+- Spec references: PLAN.md Part B sections 5, 9; Amendments 2, 5d, 9; synchronization acceptance requirement 9
 
 ## Context
 Section 9 leaves sharing roles open. The provider's file permissions are the only access list (Amendment 2), so a role can only be something the
@@ -28,10 +28,10 @@ provider enforces. Section 5 lists viewer/editor variants, owner transfer and fi
 - If a member can re-share the file in the provider's website, those people appear in People like anyone else, and the owner can remove them. Where the provider
   lets the app switch re-sharing off, it does.
 - The app stores no roles. The owner's app reads them from the provider each time People opens and at each sync.
-- **What members can see needs the owner's OK.** Graph [1] and Drive [2] give the full permission list only to the owner, or on Drive to people who can
-  share, so a member's app can't read who else is in the list. Proposed: the owner's app writes a names-only copy (name, email, joined or not, "as of" date) into the
+- **What members can see (chosen by the owner, 2026-12-28; PLAN.md Amendment 9).** Graph [1] and Drive [2] give the full permission list only to the owner, or on Drive to people who can
+  share, so a member's app can't read who else is in the list. So the owner's app writes a names-only copy (name, joined or not, "as of" date) into the
   list file. It is for display and assigning only; it is never read to decide access, so the provider stays the one access list (Amendment 2).
-  If the owner says no, members see the owner, themselves and people who have made changes.
+  A person without a name in the provider's data shows as the part of their address before the @.
 - "Joined" and "left" come from a note that the member's app writes to its own inbox. They too are display only.
 
 ## Consequences and tests that prove it
