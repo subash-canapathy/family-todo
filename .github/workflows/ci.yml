@@ -14,15 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: hashFiles('package.json') != ''
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install dependencies
-        if: hashFiles('package-lock.json') != ''
-        run: npm ci
-      - name: Lint, type-check, test, build
+      - run: scripts/release/install-flutter.sh
+      - name: Format, analysis, tests and build
         env:
           SKIP_GATES: "1"
         run: scripts/check.sh

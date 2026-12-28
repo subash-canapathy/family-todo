@@ -1,6 +1,7 @@
 name: Package
-# Builds the Windows zip and the Android APK. Runs on PRs that touch the app or the packaging, and is
-# called by release.yml for a real release. Holds no secrets: PR APKs get a throwaway signature, and
+# Builds the Windows zip and the Android APK, and on PRs also a macOS test build (it joins the release
+# in story 1.4). Runs on PRs that touch the app or the packaging, and is called by release.yml for a
+# real release. Holds no secrets: PR APKs get a throwaway signature, and
 # the release APK is signed in release.yml.
 on:
   pull_request:
@@ -9,8 +10,11 @@ on:
       - scripts/release/**
       - pubspec.*
       - lib/**
+      - packages/**
       - assets/**
+      - test/**
       - android/**
+      - macos/**
       - windows/**
   workflow_call:
     inputs:
@@ -60,6 +64,14 @@ jobs:
           flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/app-to-sign.apk"
+      - name: Check the package name and the oldest Android version
+        run: |
+          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
+          "$aapt2" dump badging out/app-to-sign.apk > badging.txt
+          head -3 badging.txt
+          grep -q "^package: name='io.github.subashcanapathy.familytodo'" badging.txt
+          grep -Eq "^(minS|s)dkVersion:'29'" badging.txt
+          grep -q "^application-label:'Family ToDo'" badging.txt
       - name: Rehearse signing with a throwaway key
         if: github.event_name == 'pull_request'
         run: |
@@ -88,6 +100,8 @@ jobs:
       - run: scripts/release/install-flutter.sh
       - id: app
         run: scripts/release/prepare-app.sh "$ALLOW_SAMPLE"
+      - name: Test on Windows
+        run: flutter test && cd packages/engine && dart test
       - name: Build the Windows app
         working-directory: ${{ steps.app.outputs.app_dir }}
         run: flutter build windows --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
@@ -99,6 +113,36 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: 7
+  macos:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+      - name: Test on macOS
+        run: flutter test && cd packages/engine && dart test
+      - name: Build the macOS app
+        run: flutter build macos --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+      - name: Check it, start it and zip it
+        run: |
+          app="build/macos/Build/Products/Release/Family ToDo.app"
+          [[ "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" == 26.0 ]]
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/Family ToDo" & pid=$!
+          sleep 10
+          kill -0 "$pid" || { echo "::error::the app stopped within 10 seconds"; exit 1; }
+          kill "$pid"
+          mkdir -p out
+          ditto -c -k --keepParent "$app" "out/family-todo-$VERSION-macos.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
           path: out/*.zip
           if-no-files-found: error
           retention-days: 7

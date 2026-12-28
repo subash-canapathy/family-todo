@@ -28,6 +28,12 @@ claude                   # CLAUDE.md, skills, subagents, hooks and permissions l
 the harness before you touch anything. Claude Code cloud sessions skip it; they keep whatever
 `claude/*` branch the session pins.
 
+**Building the app:** install the [Flutter version](https://docs.flutter.dev/install/archive) named in
+[`pubspec.yaml`](pubspec.yaml), exactly. For Android you need Android Studio, for macOS Xcode 26, and for
+Windows Visual Studio with "Desktop development with C++"; `flutter doctor` tells you what is missing. Then
+`scripts/check.sh` checks everything, and `flutter run` starts the app. Every PR that touches the app also
+offers test builds for Windows, macOS and Android, under Artifacts in its Package run.
+
 **Windows:** install [Git for Windows](https://git-scm.com/downloads/win) (it provides Git Bash),
 Node.js and Python 3 from python.org or winget (the Microsoft Store `python3` alias does not count). Claude Code runs this
 repo's hooks with Git Bash; `scripts/init.ps1` checks all of this and runs `scripts/test-hooks.sh`.
