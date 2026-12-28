@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:family_todo/st1/print_list.dart';
@@ -19,7 +20,7 @@ Future<List<String>?> pagesOf(SampleList list, String name) async {
       '-layout',
       file.path,
       '-',
-    ], stdoutEncoding: const SystemEncoding());
+    ], stdoutEncoding: utf8);
     expect(result.exitCode, 0, reason: '${result.stderr}');
     final pages = (result.stdout as String).split('\f')..removeLast();
     return pages;
@@ -74,6 +75,13 @@ void main() {
       expect(text, contains(expected));
     }
     expect(text, isNot(contains('Eggs')), reason: 'Eggs is completed');
+
+    // Only fonts that were used are in the file.
+    final fonts = Process.runSync('pdffonts', [
+      'build/st1/groceries.pdf',
+    ]).stdout;
+    expect(fonts, contains('Next-Bold '), reason: 'bold');
+    expect(fonts, contains('Next-Italic '), reason: 'italic');
   });
 
   test(

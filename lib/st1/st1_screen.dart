@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import 'announcer.dart';
+import 'focus_ring.dart';
 import 'note_editor.dart';
 import 'print_list.dart';
 import 'sample_list.dart';
@@ -66,7 +67,11 @@ class _St1ScreenState extends State<St1Screen> {
     final next = now < 0
         ? (by > 0 ? 0 : _parts.length - 1)
         : (now + by) % _parts.length;
-    _parts[next].traversalDescendants.firstOrNull?.requestFocus();
+    final first = _parts[next].traversalDescendants.firstOrNull;
+    // Unlike requestFocus alone, this also scrolls to it.
+    if (first != null) {
+      FocusTraversalPolicy.defaultTraversalRequestFocusCallback(first);
+    }
   }
 
   Future<void> _print() async {
@@ -183,12 +188,14 @@ class _St1ScreenState extends State<St1Screen> {
     return [
       _Heading(open.title, level: 3),
       for (final step in open.steps)
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: step.done,
-          onChanged: (done) => setState(() => step.done = done!),
-          title: Text(step.title),
+        FocusRing(
+          child: CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: step.done,
+            onChanged: (done) => setState(() => step.done = done!),
+            title: Text(step.title),
+          ),
         ),
       NoteEditor(
         key: ObjectKey(open),
@@ -199,6 +206,16 @@ class _St1ScreenState extends State<St1Screen> {
           open.note = note;
           if (hadNote != (note != null)) setState(() {});
         },
+      ),
+      const SizedBox(height: 16),
+      // Flutter's own field: what goes wrong here too isn't the note editor's fault.
+      TextFormField(
+        key: ObjectKey((open, 'plain')),
+        initialValue: 'Plain field to compare',
+        decoration: const InputDecoration(
+          labelText: 'Plain text',
+          border: OutlineInputBorder(),
+        ),
       ),
     ];
   }
@@ -342,20 +359,22 @@ class _RowButton extends StatelessWidget {
         label: spoken,
         child: Material(
           color: selected ? theme.colorScheme.secondaryContainer : null,
-          child: InkWell(
-            onTap: onPressed,
-            child: ExcludeSemantics(
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title),
-                    if (detail.isNotEmpty)
-                      Text(detail, style: theme.textTheme.bodySmall),
-                  ],
+          child: FocusRing(
+            child: InkWell(
+              onTap: onPressed,
+              child: ExcludeSemantics(
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title),
+                      if (detail.isNotEmpty)
+                        Text(detail, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
                 ),
               ),
             ),

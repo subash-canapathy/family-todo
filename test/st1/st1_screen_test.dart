@@ -76,7 +76,7 @@ void main() {
       tester.state(find.byType(NoteEditor));
 
   SemanticsData note(WidgetTester tester) =>
-      data(tester).singleWhere((node) => node.flagsCollection.isTextField);
+      data(tester).singleWhere((node) => node.label == 'Note');
 
   List<String> announced(WidgetTester tester) => [
     for (final said in tester.takeAnnouncements()) said.message,
@@ -107,6 +107,32 @@ void main() {
       return !inside;
     });
     return inside;
+  }
+
+  /// On the screen, and with a ring or a field's own border around it.
+  void expectFocusIsVisible(WidgetTester tester) {
+    final context = FocusManager.instance.primaryFocus!.context!;
+    final box = context.findRenderObject()! as RenderBox;
+    final screen = Offset.zero & tester.view.physicalSize;
+    expect(screen.overlaps(box.localToGlobal(Offset.zero) & box.size), isTrue);
+    var ringed = false;
+    bool isRing(Element element) => switch (element.widget) {
+      DecoratedBox(decoration: BoxDecoration(border: Border(:final top))) =>
+        top.width == 3,
+      InputDecorator(:final isFocused) => isFocused,
+      _ => false,
+    };
+    context.visitAncestorElements((element) {
+      ringed = isRing(element);
+      return !ringed && element.widget is! St1Screen;
+    });
+    expect(
+      ringed,
+      isTrue,
+      reason:
+          'no ring around ${[for (final node in data(tester))
+            if (node.flagsCollection.isFocused == Tristate.isTrue) node.label]}',
+    );
   }
 
   testWidgets('three named regions in order, each with a heading', (
@@ -187,9 +213,7 @@ void main() {
     expect(note(tester).value, 'No nuts: allergies. #party');
     expect(note(tester).flagsCollection.isFocused, Tristate.isFalse);
 
-    final owner = allNodes(
-      tester,
-    ).firstWhere((node) => node.getSemanticsData().flagsCollection.isTextField);
+    final owner = allNodes(tester).firstWhere((node) => node.label == 'Note');
     void act(SemanticsAction action, [Object? argument]) =>
         tester.binding.performSemanticsAction(
           SemanticsActionEvent(
@@ -281,13 +305,10 @@ void main() {
           tester
               .widget<Focus>(
                 find
-                    .ancestor(
-                      of: find.byType(Scrollable).last,
-                      matching: find.byWidgetPredicate(
-                        (widget) =>
-                            widget is Focus &&
-                            widget.focusNode?.debugLabel == 'Note',
-                      ),
+                    .byWidgetPredicate(
+                      (widget) =>
+                          widget is Focus &&
+                          widget.focusNode?.debugLabel == 'Note',
                     )
                     .first,
               )
@@ -336,6 +357,56 @@ void main() {
       TargetPlatform.macOS,
     }),
   );
+
+  testWidgets('the buttons follow the cursor', (tester) async {
+    await show(tester);
+    final controller = editor(tester).controller;
+    List<String> on() => [
+      for (final node in data(tester))
+        if (NoteFormat.values.any((format) => format.label == node.label) &&
+            node.flagsCollection.isToggled == Tristate.isTrue)
+          node.label,
+    ];
+    Future<void> select(int from, int to) async {
+      controller.updateSelection(
+        TextSelection(baseOffset: from, extentOffset: to),
+        ChangeSource.local,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await select(3, 7);
+    editor(tester).toggle(NoteFormat.bold);
+    await select(12, 12);
+    expect(on(), isEmpty);
+    await select(5, 5);
+    expect(on(), ['Bold']);
+  });
+
+  testWidgets('F6 scrolls to where it goes on a phone, also from the note', (
+    tester,
+  ) async {
+    await show(tester, size: const Size(360, 780));
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.f6);
+      await tester.pumpAndSettle();
+      expectFocusIsVisible(tester);
+    }
+    for (
+      var i = 0;
+      note(tester).flagsCollection.isFocused != Tristate.isTrue;
+      i++
+    ) {
+      expect(i, lessThan(20));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.f6);
+    await tester.pumpAndSettle();
+    expect(note(tester).flagsCollection.isFocused, Tristate.isFalse);
+    expectFocusIsVisible(tester);
+    await tester.pump(const Duration(seconds: 1));
+  });
 
   testWidgets('keys for formatting that notes lack do nothing', (tester) async {
     await show(tester);
@@ -386,6 +457,7 @@ void main() {
             seen.add(node.label);
           }
         }
+        expectFocusIsVisible(tester);
       }
       return seen;
     }

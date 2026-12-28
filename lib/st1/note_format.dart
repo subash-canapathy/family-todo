@@ -89,6 +89,7 @@ NoteOp _allowed(Map<Object?, Object?> given) {
 }
 
 bool isAllowedLink(String link) =>
+    !_controlCharacters.hasMatch(link) &&
     _linkSchemes.contains(Uri.tryParse(link)?.scheme.toLowerCase());
 
 /// An address typed as text can be clicked anyway, so it isn't stored as a link. The text may be

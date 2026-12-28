@@ -4,6 +4,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'announcer.dart';
+import 'focus_ring.dart';
 import 'note_format.dart';
 import 'note_semantics.dart';
 
@@ -200,6 +201,7 @@ class NoteEditorState extends State<NoteEditor> {
               config: QuillEditorConfig(
                 minHeight: 160,
                 padding: const EdgeInsets.all(12),
+                unknownEmbedBuilder: _NoPictures(),
                 // Marked experimental, but the only way to change the editor's keys.
                 // ignore: experimental_member_use
                 onKeyPressed: _onKey,
@@ -260,22 +262,34 @@ class SwitchButton extends StatelessWidget {
         child: Tooltip(
           message: tooltip,
           excludeFromSemantics: true,
-          child: InkWell(
-            onTap: onPressed,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: on ? colours.primaryContainer : null,
-                border: on
-                    ? Border.all(color: colours.primary, width: 2)
-                    : null,
+          child: FocusRing(
+            child: InkWell(
+              onTap: onPressed,
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: on ? colours.primaryContainer : null,
+                  border: on
+                      ? Border.all(color: colours.primary, width: 2)
+                      : null,
+                ),
+                child: ExcludeSemantics(child: Icon(icon)),
               ),
-              child: ExcludeSemantics(child: Icon(icon)),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Notes have no pictures (ADR 0012). A pasted one shows as this text and isn't saved.
+class _NoPictures extends EmbedBuilder {
+  @override
+  String get key => 'unknown';
+
+  @override
+  Widget build(BuildContext context, EmbedContext embedContext) =>
+      const Text('[picture, not saved]');
 }

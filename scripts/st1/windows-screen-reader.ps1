@@ -28,7 +28,61 @@ New-Item -ItemType Directory "$portable/userConfig" -Force | Out-Null
     synth = silence
 '@ | Set-Content "$portable/userConfig/nvda.ini"
 
-Add-Type -AssemblyName System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+Add-Type -ReferencedAssemblies Accessibility, System.Collections, System.Runtime.InteropServices, System.Threading.Thread -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using Accessibility;
+public static class St1 {
+  [StructLayout(LayoutKind.Sequential)] struct Input { public int Type; public KeyInput Key; public long Padding; }
+  [StructLayout(LayoutKind.Sequential)] struct KeyInput { public ushort Vk; public ushort Scan; public uint Flags; public uint Time; public IntPtr Extra; }
+  [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
+  [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
+  [DllImport("user32.dll")] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+  [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr window, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object result);
+  [DllImport("oleacc.dll")] static extern int AccessibleChildren(IAccessible parent, int start, int count, [Out] object[] children, out int found);
+  [DllImport("oleacc.dll", CharSet = CharSet.Unicode)] static extern uint GetRoleText(uint role, StringBuilder text, uint size);
+
+  static void Key(ushort vk, bool up) {
+    // Arrows, Home and End share their scan codes with the number pad unless marked as extended.
+    uint flags = (up ? 2u : 0u) | (vk >= 0x21 && vk <= 0x2E ? 1u : 0u);
+    var input = new Input { Type = 1, Key = new KeyInput { Vk = vk, Scan = (ushort)MapVirtualKey(vk, 0), Flags = flags } };
+    if (SendInput(1, new[] { input }, Marshal.SizeOf<Input>()) != 1) throw new Exception("SendInput failed: " + Marshal.GetLastWin32Error());
+    Thread.Sleep(30);
+  }
+  // Presses the keys together, as a person does: down in order, up in reverse.
+  public static void Press(ushort[] keys) {
+    foreach (var key in keys) Key(key, false);
+    Array.Reverse(keys);
+    foreach (var key in keys) Key(key, true);
+  }
+
+  public static List<string> Tree(IntPtr window) {
+    var view = FindWindowEx(window, IntPtr.Zero, null, "FLUTTERVIEW");
+    var iid = typeof(IAccessible).GUID;
+    object root;
+    Marshal.ThrowExceptionForHR(AccessibleObjectFromWindow(view, 0xFFFFFFFC, ref iid, out root));
+    var lines = new List<string>();
+    Walk((IAccessible)root, 0, lines);
+    return lines;
+  }
+  static void Walk(IAccessible node, int depth, List<string> lines) {
+    var role = new StringBuilder(80);
+    GetRoleText(Convert.ToUInt32(node.get_accRole(0)), role, 80);
+    var state = Convert.ToInt32(node.get_accState(0));
+    lines.Add(new string(' ', depth * 2) + role + " \"" + node.get_accName(0) + "\""
+      + (string.IsNullOrEmpty(node.get_accValue(0)) ? "" : " value=\"" + node.get_accValue(0).Replace("\n", "\\n") + "\"")
+      + ((state & 0x10) != 0 ? " checked" : "") + ((state & 0x2) != 0 ? " selected" : "") + ((state & 0x4) != 0 ? " focused" : ""));
+    var children = new object[node.accChildCount];
+    int found;
+    if (children.Length == 0) return;
+    AccessibleChildren(node, 0, children.Length, children, out found);
+    for (var i = 0; i < found; i++) if (children[i] is IAccessible) Walk((IAccessible)children[i], depth + 1, lines);
+  }
+}
+'@
 $log = Join-Path $Out 'nvda.log'
 $report = Join-Path $Out 'report.txt'
 "NVDA $version, $((Get-CimInstance Win32_OperatingSystem).Caption)" | Tee-Object $report
@@ -47,10 +101,19 @@ function Read-Speech([int]$from) {
   @{ Lines = $lines.Count; Said = @($said) }
 }
 
+# 'Ctrl+Shift+Right' or, for typing, one key after the other: 'C a n d l e s'.
+$vk = @{ Ctrl = 0x11; Shift = 0x10; Tab = 9; Enter = 13; Esc = 27; Space = 32; End = 0x23; Home = 0x24; Left = 0x25; Up = 0x26; Right = 0x27; Down = 0x28; F6 = 0x75 }
+function Send-Keys([string]$keys) {
+  foreach ($chord in $keys -split ' ') {
+    $codes = foreach ($key in $chord -split '\+') { if ($vk.ContainsKey($key)) { $vk[$key] } else { [int][char]$key.ToUpper() } }
+    [St1]::Press([uint16[]]@($codes))
+  }
+}
+
 $missing = @()
 function Step([string]$what, [string]$keys, [string[]]$expect = @(), [int]$wait = 1500) {
   $from = (Read-Speech 0).Lines - 1
-  if ($keys) { [System.Windows.Forms.SendKeys]::SendWait($keys) }
+  if ($keys) { Send-Keys $keys }
   Start-Sleep -Milliseconds $wait
   $said = (Read-Speech $from).Said
   Write-Report "$what [$keys]"
@@ -61,15 +124,9 @@ function Step([string]$what, [string]$keys, [string[]]$expect = @(), [int]$wait 
   }
 }
 
-function Write-Tree($element, [int]$depth) {
-  $now = $element.Current
-  $state = ''
-  $pattern = $null
-  if ($element.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $state += " toggle=$($pattern.Current.ToggleState)" }
-  if ($element.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $state += " value='$($pattern.Current.Value)'" }
-  Write-Report ('{0}{1} ({2}) "{3}" heading={4}{5}' -f ('  ' * $depth), $now.ControlType.ProgrammaticName, $now.LocalizedControlType, $now.Name, $now.HeadingLevel, $state)
-  $walker = [Windows.Automation.TreeWalker]::RawViewWalker
-  for ($child = $walker.GetFirstChild($element); $child; $child = $walker.GetNextSibling($child)) { Write-Tree $child ($depth + 1) }
+# The note or the plain field as Windows is told, to see what a key did when NVDA is silent.
+function Write-Value([string]$name) {
+  [St1]::Tree($process.MainWindowHandle) | Where-Object { $_ -like "*`"$name`"*" } | ForEach-Object { Write-Report "    now: $($_.Trim())" }
 }
 
 $nvda = Start-Process "$portable/nvda.exe" "--log-level=12 --log-file=`"$log`" --disable-addons" -PassThru
@@ -83,47 +140,58 @@ try {
   Step 'The app starts' '' @() 6000
 
   Write-Report "`nWhat Windows is told"
-  Write-Tree ([Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)) 0
+  [St1]::Tree($process.MainWindowHandle) | ForEach-Object { Write-Report "  $_" }
 
   Write-Report "`nWhat NVDA says"
-  Step 'To the lists' '{F6}' 'Lists', 'open tasks'
-  Step 'To the tasks' '{F6}' 'Groceries', 'Print or save as PDF'
-  Step 'To the first checkbox' '{TAB}' 'Oat milk', 'not checked'
-  Step 'Tick it' ' ' 'checked'
-  Step 'Untick it' ' ' 'not checked'
-  Step 'To the row' '{TAB}' 'Oat milk, not completed'
-  Step 'To the star' '{TAB}' 'Important'
-  Step 'Star it' ' ' 'pressed'
-  Step 'To the details' '{F6}' 'Task details', 'Order it'
-  Step 'To the next step' '{TAB}' 'Pick it up'
-  Step 'To Bold' '{TAB}' 'Bold', 'not pressed'
-  Step 'Bold on' ' ' 'Bold on'
-  Step 'Bold off' ' ' 'Bold off'
-  Step 'To Italic' '{TAB}' 'Italic'
-  Step 'To Underline' '{TAB}' 'Underline'
-  Step 'To Numbered list' '{TAB}' 'Numbered list'
-  Step 'To the note' '{TAB}' 'Note', 'No nuts'
-  Step 'To the start' '^{HOME}'
-  Step 'Next letter' '{RIGHT}' 'o'
-  Step 'Next word' '^{RIGHT}' 'nuts'
-  Step 'Select a word' '^+{RIGHT}' 'selected'
-  Step 'Bold by keyboard' '^b' 'Bold on'
-  Step 'Italic by keyboard' '^i' 'Italic on'
-  Step 'Underline by keyboard' '^u' 'Underline on'
-  Step 'Numbered list by keyboard' '^+o' 'Numbered list on'
-  Step 'To the end' '^{END}'
-  Step 'New line' '{ENTER}'
-  Step 'Type' 'Candles '
-  Step 'Line up' '{UP}' 'No nuts'
-  Step 'Line down' '{DOWN}' 'Candles'
-  Step 'Numbered list off' '^+o' 'Numbered list off'
-  Step 'Leave the note' '{TAB}'
+  Step 'To the lists' 'F6' 'Lists', 'open tasks'
+  Step 'To the tasks' 'F6' 'Groceries', 'Print or save as PDF'
+  Step 'To the first checkbox' 'Tab' 'Oat milk', 'not checked'
+  Step 'Tick it' 'Space' 'checked'
+  Step 'Untick it' 'Space' 'not checked'
+  Step 'To the row' 'Tab' 'Oat milk, not completed'
+  Step 'To the star' 'Tab' 'Important', 'not checked'
+  Step 'Star it' 'Space' 'checked'
+  Step 'To the details' 'F6' 'Task details', 'Order it'
+  Step 'To the next step' 'Tab' 'Pick it up'
+  Step 'To Bold' 'Tab' 'Bold', 'not checked'
+  Step 'Bold on' 'Space' 'Bold on', 'checked'
+  Step 'Bold off' 'Space' 'Bold off', 'not checked'
+  Step 'To Italic' 'Tab' 'Italic'
+  Step 'To Underline' 'Tab' 'Underline'
+  Step 'To Numbered list' 'Tab' 'Numbered list'
+  Step 'To the note' 'Tab' 'Note', 'No nuts'
+
+  # The same keys in the note and in Flutter's own text field, to tell our mistakes from Flutter's.
+  foreach ($field in 'Note', 'Plain text') {
+    Write-Report "`nMoving and typing in: $field"
+    if ($field -eq 'Plain text') { Step 'To the plain field' 'Tab' 'Plain text' }
+    Step 'To the start' 'Ctrl+Home'
+    Step 'Next letter' 'Right'
+    Step 'Next word' 'Ctrl+Right'
+    Step 'Select a word' 'Ctrl+Shift+Right'
+    if ($field -eq 'Note') {
+      Step 'Bold by keyboard' 'Ctrl+B' 'Bold on'
+      Step 'Italic by keyboard' 'Ctrl+I' 'Italic on'
+      Step 'Underline by keyboard' 'Ctrl+U' 'Underline on'
+      Step 'Numbered list by keyboard' 'Ctrl+Shift+O' 'Numbered list on'
+      Step 'Numbered list off' 'Ctrl+Shift+O' 'Numbered list off'
+    }
+    Step 'To the end' 'Ctrl+End'
+    if ($field -eq 'Note') { Step 'New line' 'Enter' }
+    Step 'Type' 'M i l k'
+    Write-Value $field
+    Step 'Letter back' 'Left'
+    Step 'Line up' 'Up'
+    Step 'Line down' 'Down'
+    Step 'Type in the middle' 'Home x'
+    Write-Value $field
+  }
 
   Write-Report "`nPrinting"
-  Step 'To the lists' '{F6}'
-  Step 'To the tasks' '{F6}'
-  Step 'Open the print window' '{ENTER}' @() 8000
-  Step 'Close it' '{ESC}' @() 3000
+  Step 'To the lists' 'F6' 'Lists'
+  Step 'To the tasks' 'F6' 'Print or save as PDF'
+  Step 'Open the print window' 'Enter' @() 8000
+  Step 'Close it' 'Esc' @() 3000
 }
 finally {
   if ($process -and -not $process.HasExited) { Stop-Process $process -Force }
