@@ -43,8 +43,8 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 | [`lists.md`](lists.md) (proposed) | Create, rename, theme, icon, reorder, group, duplicate, print, delete; sort and group by | 2 |
 | [`smart-views.md`](smart-views.md) (proposed) | My Day and suggestions, Important, Planned buckets, All, Completed, Assigned to me, Tasks inbox; smart-list settings | 3 |
 | `search-settings.md` | Search and results, settings (including natural-language recognition), accounts and switching, appearance | 4 |
-| `sharing.md` | Invite by email, accept, members from the drive's permission list, assign, leave, remove, stop sharing, activity notifications | 5 |
-| `sync-and-recovery.md` | Sync indicator, offline edits, conflicts under last-writer-wins, revoked access, quota, missing files, missed reminders | 7, Synchronization acceptance requirements, Amendments 5c, 6d |
+| [`sharing.md`](sharing.md) (proposed) | Invite by email, accept, members from the drive's permission list, assign, leave, remove, stop sharing, activity notifications | 5 |
+| [`sync-and-recovery.md`](sync-and-recovery.md) (proposed) | Sync indicator, offline edits, conflicts under last-writer-wins, revoked access, quota, missing files, missed reminders | 7, Synchronization acceptance requirements, Amendments 5c, 6d |
 | `onboarding.md` | Sign-in, account setup, first-run permissions screen, Microsoft To Do import | 4, 6, 7, Amendments 3b, 6b |
 | `accessibility.md` | Accessibility target (proposed: WCAG 2.2 AA equivalent on each OS), keyboard map, screen-reader labels, test matrix | 4 |
 | [`design-system.md`](design-system.md) (proposed) | Our own tokens and components: colour (light and dark), type, spacing, icons, states | all |
