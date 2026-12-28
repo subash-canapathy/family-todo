@@ -315,7 +315,12 @@ class _TaskRow extends StatelessWidget {
       children: [
         Semantics(
           label: 'Completed: ${task.title}',
-          child: Checkbox(value: task.done, onChanged: (done) => onDone(done!)),
+          child: FocusRing(
+            child: Checkbox(
+              value: task.done,
+              onChanged: (done) => onDone(done!),
+            ),
+          ),
         ),
         Expanded(
           child: _RowButton(
