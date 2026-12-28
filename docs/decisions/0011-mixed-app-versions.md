@@ -50,6 +50,8 @@ so these rules have to be in version 1.0.
 - Removing content for good, and the other clean-up, works by shape too. It removes the unknown fields and child items of a deleted task with it, so no text stays behind.
 - **A value the app can't fully interpret in a field it knows** (a new repeat unit, for example) makes that one task read-only in the older app. It can be
   deleted, but not edited, completed, moved or copied. The rest of the list works as usual.
+  A note is the exception: unknown formatting makes only the note read-only, and it is moved and copied whole (ADR 0012).
+- Limits on length and number (ADR 0012) apply when typing or adding. Reading and joining never refuse or cut data, so a later version can raise a limit.
 - A move takes unknown fields and child items along. A copy or duplicate takes only what the app knows, because the table in ADR 0006 can't say whether an unknown field may be copied. The original keeps everything.
 - After an update, the app reads every file and its own stored copy again, so data it kept without knowing it now shows.
 
