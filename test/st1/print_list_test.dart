@@ -7,30 +7,31 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-/// The text of each page, read back by a separate program. Null where that program is missing.
-Future<List<String>?> pagesOf(SampleList list, String name) async {
-  final bytes = await listAsPdf(list, printFonts());
-  expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
-  final file = File('build/st1/$name.pdf')..createSync(recursive: true);
-  file.writeAsBytesSync(bytes);
+/// What a separate program reads back from a PDF, or null where that program is missing.
+String? read(String program, List<String> arguments) {
   try {
-    final result = Process.runSync('pdftotext', [
-      '-enc',
-      'UTF-8',
-      '-layout',
-      file.path,
-      '-',
-    ], stdoutEncoding: utf8);
+    final result = Process.runSync(program, arguments, stdoutEncoding: utf8);
     expect(result.exitCode, 0, reason: '${result.stderr}');
-    final pages = (result.stdout as String).split('\f')..removeLast();
-    return pages;
+    return result.stdout as String;
   } on ProcessException {
     // CI's Linux jobs install it, so there a missing program is a mistake.
     if (Platform.isLinux && Platform.environment.containsKey('CI')) rethrow;
-    markTestSkipped('pdftotext is not installed; $file was made but not read');
+    markTestSkipped('$program is not installed: the PDF was not checked fully');
     return null;
   }
 }
+
+Future<File> makePdf(SampleList list, String name) async {
+  final bytes = await listAsPdf(list, printFonts());
+  expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  final file = File('build/st1/$name.pdf')..createSync(recursive: true);
+  return file..writeAsBytesSync(bytes);
+}
+
+/// The text of each page.
+List<String>? pagesOf(File pdf) =>
+    read('pdftotext', ['-enc', 'UTF-8', '-layout', pdf.path, '-'])?.split('\f')
+      ?..removeLast();
 
 void main() {
   test('open tasks, steps and formatted notes are in the PDF', () async {
@@ -57,7 +58,8 @@ void main() {
       },
       {'insert': 'Thanks\n'},
     ];
-    final pages = await pagesOf(list, 'groceries');
+    final pdf = await makePdf(list, 'groceries');
+    final pages = pagesOf(pdf);
     if (pages == null) return;
     final text = pages.single;
     for (final expected in [
@@ -77,9 +79,8 @@ void main() {
     expect(text, isNot(contains('Eggs')), reason: 'Eggs is completed');
 
     // Only fonts that were used are in the file.
-    final fonts = Process.runSync('pdffonts', [
-      'build/st1/groceries.pdf',
-    ]).stdout;
+    final fonts = read('pdffonts', [pdf.path]);
+    if (fonts == null) return;
     expect(fonts, contains('Next-Bold '), reason: 'bold');
     expect(fonts, contains('Next-Italic '), reason: 'italic');
   });
@@ -104,7 +105,7 @@ void main() {
           ),
         ],
       );
-      final pages = await pagesOf(list, 'long');
+      final pages = pagesOf(await makePdf(list, 'long'));
       if (pages == null) return;
       expect(pages.length, greaterThan(4));
       final words = pages.join(' ').split(RegExp(r'\s+')).toSet();

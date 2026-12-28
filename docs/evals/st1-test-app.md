@@ -1,6 +1,6 @@
 # Evals: ST1 test app
 
-- Issue #79, story 1.2, tasks 1.2a, 1.2b and 1.2c in the [build plan](../architecture/build-plan.md). Written on 2026-12-28; no results yet.
+- Issue #79, story 1.2, tasks 1.2a, 1.2b and 1.2c in the [build plan](../architecture/build-plan.md). Written on 2026-12-28; results so far are at the end.
 - Spec: PLAN.md Part B sections 1, 2, 4; Amendment 8; [ADR 0001](../decisions/0001-cross-platform-stack.md); [ADR 0012](../decisions/0012-limits-note-format-and-speed.md) part 2 (notes);
   [accessibility.md](../design/accessibility.md); [navigation.md](../design/navigation.md#screen-readers); [lists.md](../design/lists.md) (Print).
 - Under test: a temporary one-screen app with the Groceries list from [household.json](mock-data/household.json). "Birthday cake for Priya's mum" has steps and a note. The sample notes are plain text, so the tester or test adds the formatting.
@@ -43,11 +43,35 @@ so first repeat the failed step on a second computer or after a restart, and rul
 
 **Out of scope:** the probe (1.2d), a separate pull request; print options and preview; the final look; saving, sync, sharing and time zones, since the test app stores nothing.
 
+## Results, 2026-12-28
+
+**ST1-1 to ST1-9** pass in CI on Linux, except that no test measures the printed colours and boxes; those were looked at in the rendered pages.
+
+**NVDA 2026.3.3 on Windows Server 2025**, run by [`windows-screen-reader.ps1`](../../scripts/st1/windows-screen-reader.ps1) in CI, which writes down each word NVDA says. It stands in for part of the hand pass on Windows 11, not for all of it.
+
+| Id | Heard | Result |
+|---|---|---|
+| ST1-10 | "Lists, grouping", "Groceries, grouping", "Task details, grouping" when the focus enters. Headings are also "grouping", never "heading" | Regions yes, **headings no** |
+| ST1-11 | "Oat milk, not completed, button"; "Completed: Oat milk, check box, not checked", then "checked"; the star likewise | Passes |
+| ST1-12 | With keys only: "Bold on", "Italic on", "Underline on", "Numbered list on" and "off", each followed by "alert" | Passes, but after each typed letter NVDA reads the whole note again |
+| ST1-13 | The whole note on entering it, and each button with its state. **Silence** when moving by letter, word or line, and when selecting | **Fails** |
+| ST1-14 | "Print Setup, dialog"; after Esc "Print or save as PDF, button" and "Printing cancelled" | The window opens and closes; nothing was printed |
+
+**Why.** Flutter's own text field, on the same screen, is just as silent and repeats itself in the same way, so another note editor can't help. Flutter 3.50.4 gives Windows only the old
+accessibility interface (MSAA), which has no text cursor; the newer one (UI Automation) is in its source but switched off
+([flutter_window.cc](https://github.com/flutter/flutter/blob/3.50.4/engine/src/flutter/shell/platform/windows/flutter_window.cc)). Windows and macOS both turn a heading into a plain group
+([accessibility_bridge.cc](https://github.com/flutter/flutter/blob/3.50.4/engine/src/flutter/shell/platform/common/accessibility_bridge.cc), unchanged on the main branch on this day). Android does get headings.
+
+**Not run:** Narrator, VoiceOver, TalkBack, paper, a saved PDF in another app, and Android's print service.
+
+**For the hand pass:** the note's text leaves out list numbers, so "1. Candles" is heard as "Candles". The field "Plain text" under the note is Flutter's own, to compare with.
+For story 3.2: when a typed web address is edited in the middle, flutter_quill keeps a link to the old address.
+
 ## Open questions
 
 1. Does "announced" include hearing that existing text is bold while reading it? ST1-13 doesn't require it; screen readers often leave that off by default. Note what is heard.
 2. Does an Android-only failure of ST1-10 to ST1-13 also mean another editor or a stack switch? The build plan says "each screen reader", so these evals assume yes; accessibility.md names only the desktop ones for rows, headings and regions.
 3. If the second editor or printing package also fails, what then? accessibility.md says fallback stack for the editor; nothing says it for printing.
-4. No design doc sets the keys for formatting. Ctrl/Cmd+B, I and U are usual; the numbered-list key needs choosing.
+4. No design doc sets the keys for formatting. The test app uses Ctrl/Cmd+B, I and U, and Ctrl/Cmd+Shift+O for the numbered list, flutter_quill's own key.
 5. Are completed tasks printed? lists.md only says "empty boxes". ST1-7 judges open tasks only.
 6. Must a saved PDF be readable by a screen reader (tagged)? No spec says so, so it isn't judged.
