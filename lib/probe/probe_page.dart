@@ -24,7 +24,7 @@ class _ProbePageState extends State<ProbePage> {
       'Save a made-up secret': probe.saveSecrets,
       'Read the secret': probe.readSecrets,
       if (android) ...{
-        'Set an alarm in 20 seconds': probe.setAlarm,
+        'Set an alarm in 60 seconds': probe.setAlarm,
         'Allow exact alarms': probe.openAlarmSettings,
         'Show the last alarm': probe.lastAlarm,
         'Add the widget': probe.addWidget,

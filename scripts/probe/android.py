@@ -100,7 +100,7 @@ def alarm(name, doze):
         print(' ', adb('dumpsys', 'deviceidle', 'force-idle'))
     early = 'buy oat milk' in adb('dumpsys', 'notification', '--noredact')
     shown = False
-    for _ in range(100):
+    for _ in range(150):
         shown = 'buy oat milk' in adb('dumpsys', 'notification', '--noredact')
         if shown:
             break
@@ -148,8 +148,9 @@ def main():
         time.sleep(1)
         print('  exact alarms:', adb('appops', 'get', APP, 'SCHEDULE_EXACT_ALARM'))
         adb('input', 'keyevent', 'BACK')
-    alarm('PR-6', doze=False)
+    # Doze first: there, Android can hold back a second alarm that comes within nine minutes.
     alarm('PR-7', doze=True)
+    alarm('PR-6', doze=False)
 
     open_checks()
     tap('^Add the widget')

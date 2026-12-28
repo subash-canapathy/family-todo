@@ -40,10 +40,16 @@ $run.Process.Refresh()
 $hidden = -not $run.Process.HasExited -and $run.Process.MainWindowHandle -eq 0
 Result 'PR-4' $hidden 'the app runs on without a window'
 $said = Complete-Check $run 60
-$late = [regex]::Match($said, 'sent (\d+) ms late, window closed: True', 'IgnoreCase').Groups[1].Value
-Result 'PR-4' ($late -and [int]$late -lt 60000) "notification sent with the window closed, $late ms late"
+$late = [regex]::Match($said, 'due, (\d+) ms late, window closed: true').Groups[1].Value
+Result 'PR-4' ($late -and [int]$late -lt 60000) "the app was still running, $late ms late, when the notification was due"
 
-# What Windows itself keeps in Notification Center.
+# RM9: the app has no installer, so the package itself must register the notification's sender.
+$sender = Get-ItemProperty 'HKCU:/Software/Classes/AppUserModelId/SubashCanapathy.FamilyToDo.Probe' -ErrorAction SilentlyContinue
+$server = Get-ItemProperty "HKCU:/Software/Classes/CLSID/$($sender.CustomActivator)/LocalServer32" -ErrorAction SilentlyContinue
+Write-Host "registered: name '$($sender.DisplayName)', activator '$($sender.CustomActivator)', started by '$($server.'(default)')'"
+Result 'PR-4' ($sender.DisplayName -eq 'Family ToDo' -and "$($server.'(default)')" -like "*$App*") 'the sender is registered with Windows'
+
+# What Windows itself keeps in Notification Center. The package never reports a failure, so only this proves it.
 $python = Join-Path ([IO.Path]::GetTempPath()) 'toasts.py'
 @'
 import os, pathlib, shutil, sqlite3, tempfile
@@ -57,7 +63,7 @@ for app, payload in rows:
     if 'FamilyToDo' in app:
         print(app, payload.decode('utf-8', 'replace') if isinstance(payload, bytes) else payload)
 '@ | Set-Content $python
-$kept = (python $python | Out-String).Trim()
+Wait-Until 15 { $script:kept = (python $python | Out-String).Trim(); $script:kept } | Out-Null
 Write-Host "Windows keeps: $kept"
 Result 'PR-4' ($kept -match 'buy oat milk') 'Windows took the notification'
 exit $failed

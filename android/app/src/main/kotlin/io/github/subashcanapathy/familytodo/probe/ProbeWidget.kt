@@ -16,6 +16,7 @@ class ProbeWidget : AppWidgetProvider() {
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         val views = RemoteViews(context.packageName, R.layout.probe_widget)
+        views.setTextViewText(R.id.probe_widget_task, "Made-up task: oat milk")
         views.setOnClickPendingIntent(R.id.probe_widget, open)
         manager.updateAppWidget(ids, views)
     }

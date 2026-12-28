@@ -53,8 +53,8 @@ void main() {
       },
     );
     await open(tester);
-    await press(tester, 'Set an alarm in 20 seconds');
-    expect(find.text('answer after 20 s'), findsOneWidget);
+    await press(tester, 'Set an alarm in 60 seconds');
+    expect(find.text('answer after 60 s'), findsOneWidget);
     await press(tester, 'Add the widget');
     expect(find.text('addWidget failed: refused'), findsOneWidget);
     expect(find.text('Notify in 20 seconds'), findsNothing);

@@ -14,10 +14,9 @@ import 'windows_window.dart';
 /// What the free builds allow (issue #79, task 1.2d): each call tries one thing and writes down
 /// what the system answered. Throwaway: the real code comes with stories 7.1 to 7.3, 11.1 and 12.3.
 class Probe extends ChangeNotifier {
-  Probe({this.wait = const Duration(seconds: 20)});
-
   /// Time to close the app before the notification or alarm is due.
-  final Duration wait;
+  static const wait = Duration(seconds: 20);
+  static const alarmWait = Duration(seconds: 60);
 
   static const channel = MethodChannel('family_todo/probe');
 
@@ -33,10 +32,11 @@ class Probe extends ChangeNotifier {
   Map<String, FlutterSecureStorage> get _stores =>
       defaultTargetPlatform == TargetPlatform.macOS
       ? const {
+          // The login keychain comes last: it can open a password window and wait for ever.
+          'data protection keychain': FlutterSecureStorage(),
           'login keychain': FlutterSecureStorage(
             mOptions: MacOsOptions(usesDataProtectionKeychain: false),
           ),
-          'data protection keychain': FlutterSecureStorage(),
         }
       : const {'safe store': FlutterSecureStorage()};
 
@@ -110,6 +110,8 @@ class Probe extends ChangeNotifier {
     }
 
     await Future<void>.delayed(due.difference(DateTime.now()));
+    final late = DateTime.now().difference(due).inMilliseconds;
+    _log('due, $late ms late, window closed: $closed');
     try {
       await plugin.show(
         id: 1,
@@ -120,10 +122,10 @@ class Probe extends ChangeNotifier {
           windows: WindowsNotificationDetails(),
         ),
       );
-      final late = DateTime.now().difference(due).inMilliseconds;
-      _log('notification sent $late ms late, window closed: $closed');
+      _log('notification handed over');
+      // On Windows a background thread sends it, and never reports a failure.
+      await Future<void>.delayed(const Duration(seconds: 3));
       if (mac != null) {
-        await Future<void>.delayed(const Duration(seconds: 2));
         final options = await mac.checkPermissions();
         final shown = await plugin.getActiveNotifications();
         _log(
@@ -142,7 +144,7 @@ class Probe extends ChangeNotifier {
   }
 
   /// Android: our own Kotlin alarm, which needs no running app.
-  Future<void> setAlarm() => _askAndroid('setAlarm', wait.inSeconds);
+  Future<void> setAlarm() => _askAndroid('setAlarm', alarmWait.inSeconds);
   Future<void> openAlarmSettings() => _askAndroid('openAlarmSettings');
   Future<void> addWidget() => _askAndroid('addWidget');
   Future<void> lastAlarm() => _askAndroid('lastAlarm');
