@@ -26,6 +26,10 @@ check() {
   [[ "$got" == "$want" ]] || { echo "FAIL (want $want, got $got): $path"; fail=1; }
 }
 
+set_gates in-progress not-started not-started not-started
+check allow workledger-reports/dashboard.html
+check block workledger-reportsx/a.html
+
 set_gates approved approved in-progress not-started
 check allow docs/design/tasks.md
 check block design/README.md
