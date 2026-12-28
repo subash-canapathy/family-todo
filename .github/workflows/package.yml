@@ -1,0 +1,90 @@
+name: Package
+# Builds the Windows zip and the Android APK. Runs on PRs that touch the app or the packaging, and is
+# called by release.yml for a real release. Holds no secrets: PR APKs get a throwaway signature, and
+# the release APK is signed in release.yml.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/package.yml
+      - scripts/release/**
+      - pubspec.*
+      - lib/**
+      - assets/**
+      - android/**
+      - windows/**
+  workflow_call:
+    inputs:
+      version: { type: string, required: true }
+      build_number: { type: string, required: true }
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+env:
+  VERSION: ${{ inputs.version || '0.0.0' }}
+  BUILD_NUMBER: ${{ inputs.build_number || '1' }}
+  # Only PR runs may fall back to the throwaway sample app.
+  ALLOW_SAMPLE: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+      - id: app
+        run: scripts/release/prepare-app.sh "$ALLOW_SAMPLE"
+      - name: Build the APK
+        working-directory: ${{ steps.app.outputs.app_dir }}
+        run: |
+          flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/app-to-sign.apk"
+      - name: Rehearse signing with a throwaway key
+        if: github.event_name == 'pull_request'
+        run: |
+          key="$RUNNER_TEMP/throwaway-key"
+          scripts/release/make-android-key.sh "$key"
+          KEYSTORE_PASSWORD="$(cat "$key/password.txt")"
+          export KEYSTORE_PASSWORD KEYSTORE_FILE="$key/family-todo.p12"
+          EXPECTED_CERT_SHA256="$(cat "$key/certificate-sha256.txt")" scripts/release/sign-apk.sh out/app-to-sign.apk out/family-todo-test.apk
+          echo "A wrong certificate must be refused:"
+          if EXPECTED_CERT_SHA256="$(printf '0%.0s' {1..64})" scripts/release/sign-apk.sh out/app-to-sign.apk out/wrong.apk; then exit 1; fi
+          [[ ! -e out/wrong.apk ]]
+          rm out/app-to-sign.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+      - id: app
+        run: scripts/release/prepare-app.sh "$ALLOW_SAMPLE"
+      - name: Build the Windows app
+        working-directory: ${{ steps.app.outputs.app_dir }}
+        run: flutter build windows --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+      - name: Zip it and start it from the zip
+        shell: pwsh
+        env:
+          APP_DIR: ${{ steps.app.outputs.app_dir }}
+        run: scripts/release/package-windows.ps1 -AppDir $env:APP_DIR -ZipPath "out/family-todo-$env:VERSION-windows-x64.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: 7
