@@ -326,6 +326,9 @@ def check_tests(scenarios):
                 err(f"{sid} is active, but there is no app with tests yet")
         print("No app yet (no pubspec.yaml): sample data checked, no app tests to run.")
         return
+    if os.environ.get("SKIP_APP") and not os.environ.get("CI"):
+        print("SKIP_APP is set: sample data checked, the app's tests were NOT run.")
+        return
     claimed = {}
     for folder in folders:
         if not os.path.isdir(os.path.join(folder, "test")):

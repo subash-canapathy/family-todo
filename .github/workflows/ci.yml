@@ -70,10 +70,8 @@ jobs:
         with:
           fetch-depth: 0 # compares active scenarios with the base branch
           persist-credentials: false
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      - run: scripts/release/install-flutter.sh
         if: hashFiles('pubspec.yaml') != ''
-        with:
-          flutter-version-file: pubspec.yaml
       - name: Run the tests on sample data
         env:
           BASE: origin/${{ github.base_ref || 'main' }}

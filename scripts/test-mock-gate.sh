@@ -12,7 +12,7 @@ git config user.name test && git config user.email test@example.com && git confi
 cp -r "$root/scripts" scripts && cp -r "$root/docs/evals/mock-data" docs/evals/mock-data
 cp "$root/PLAN.md" . && cp "$root"/docs/decisions/*.md docs/decisions/
 data=docs/evals/mock-data
-export PYTHONUTF8=1
+export PYTHONUTF8=1; unset SKIP_APP
 
 # The stand-in prints $RESULTS: one "result|test name" per line, result = success, failure or skipped.
 cat > "$tmp/bin/flutter" <<'SH'
@@ -85,6 +85,8 @@ status active REPEAT-01; check fail "active without an app" "no app with tests";
 app; rm -r test; check fail "an app without tests" "no test folder"; reset
 app; RESULTS='success|starts' check pass "only planned scenarios"; reset
 app; RESULTS='failure|starts' check fail "any failing test" "tests failed"; reset
+app; RESULTS='failure|starts' CI='' SKIP_APP=1 check pass "app tests skipped on request, on a person's computer" "NOT run"
+RESULTS='failure|starts' CI=1 SKIP_APP=1 check fail "app tests can't be skipped in CI" "tests failed"; reset
 app; RESULTS='success|starts' CRASH=1 check fail "a test run that stops early" "tests failed"; reset
 app; status active REPEAT-01
 RESULTS='success|repeats [REPEAT-01] daily' check pass "active with a passing test"
