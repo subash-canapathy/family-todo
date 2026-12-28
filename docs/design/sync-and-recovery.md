@@ -44,6 +44,7 @@ The status line and its texts are in [navigation.md](navigation.md#sync-status).
 | The list needs a newer app to be changed ([ADR 0011](../decisions/0011-mixed-app-versions.md)) | "Update Family ToDo to change Groceries. Your 2 changes are safe on this device." The list is read-only | Update; Copy my changes |
 | The list needs a newer app to be shown | "Update Family ToDo to see the latest Groceries. This is how it looked on December 28." Read-only | Update; Copy my changes |
 | One task uses something this version doesn't know | In the task: "Update Family ToDo to change this task." It can still be deleted; the rest of the list works | Update |
+| This device is too old for your personal data | "Update Family ToDo on this phone to change My Day, groups and settings. Reminders still work." | Update |
 | You own the list, and a new feature would make it read-only for someone | "Daniel's app needs an update first. If you go on, Daniel can only read Groceries until then." | Not now; Go on |
 | You are a member, and a new feature waits for the owner | "Priya needs to update and turn this on for Groceries." | OK |
 
