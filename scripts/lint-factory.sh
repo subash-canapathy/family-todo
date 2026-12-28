@@ -34,6 +34,10 @@ done
 grep -q "github.actor == github.repository_owner" .github/workflows/claude.yml \
   || { echo ".github/workflows/claude.yml must restrict @claude to the repo owner (github.actor == github.repository_owner)"; fail=1; }
 grep -q "COLLABORATOR" .github/workflows/claude.yml && { echo ".github/workflows/claude.yml still lets collaborators trigger @claude"; fail=1; }
+# GitHub is often short of macOS runners, and a job that gets none fails the PR (issue #84).
+# ci.yml runs on every PR, so it must not need one; macos.yml runs only when the scripts it tests change.
+grep -nE '^[^#]*macos-' .github/workflows/ci.yml \
+  && { echo ".github/workflows/ci.yml must not use a macOS runner (often unavailable); use macos.yml"; fail=1; }
 # Dependabot PRs get no Actions secrets; the review job must skip them instead of failing
 grep -q "dependabot\[bot\]" .github/workflows/claude-review.yml \
   || { echo ".github/workflows/claude-review.yml must skip Dependabot PRs (they get no Actions secrets)"; fail=1; }

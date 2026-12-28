@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for .claude/hooks/guard-bash.sh. CI runs it on Windows (Git Bash) and macOS in the `hooks`
-# job, and on Linux through scripts/validate-harness.sh in the `harness` job.
+# Tests for .claude/hooks/guard-bash.sh. CI runs it on Windows (Git Bash) in the `hooks`
+# job, on macOS in macos.yml when the hooks change, and on Linux through scripts/validate-harness.sh in the `harness` job.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 guard="$PWD/.claude/hooks/guard-bash.sh"
