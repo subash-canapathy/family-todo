@@ -39,7 +39,7 @@ is recorded as an ADR in `docs/decisions/` and the design doc links it; design d
 | Doc | Covers | Part B |
 |-----|--------|--------|
 | [`navigation.md`](navigation.md) (proposed) | App shell: sidebar (smart views, lists, groups), list pane, detail pane, desktop vs phone layout, tray/menu-bar presence | 2, 3, 6 |
-| [`tasks.md`](tasks.md) (proposed) | Add task, task row, detail pane (steps, My Day, reminder, due, repeat, notes; categories only if the owner keeps them, question 4), complete/reopen, context menu, multi-select, move, delete | 1 |
+| [`tasks.md`](tasks.md) (proposed) | Add task, task row, detail pane (steps, My Day, reminder, due, repeat, notes; categories), complete/reopen, context menu, multi-select, move, delete | 1 |
 | [`lists.md`](lists.md) (proposed) | Create, rename, theme, icon, reorder, group, duplicate, print, delete; sort and group by | 2 |
 | [`smart-views.md`](smart-views.md) (proposed) | My Day and suggestions, Important, Planned buckets, All, Completed, Assigned to me, Tasks inbox; smart-list settings | 3 |
 | [`search-settings.md`](search-settings.md) (proposed) | Search and results, settings (including natural-language recognition), accounts and switching, appearance | 4 |
@@ -63,9 +63,8 @@ reader, and which system versions the family uses.
 ## Open questions for the owner
 
 Question 1 is answered: on 2026-12-28 the owner chose to build on To Do's structure with our own colours, type and square
-checkboxes. The rest are not answered yet. So that work can go on, the docs written so far assume: 2, not for now; 3, the
-order below, except that a first design system came with navigation so screens could be shown; 4, keep categories as our
-own labels, with no Outlook link. These are assumptions, not owner decisions, and the owner's answer replaces them.
+checkboxes. Question 4 was answered the same day: keep them as our own labels (Amendment 10a). Question 3 no longer matters, as all docs are written.
+Question 2 is not answered; the docs assume "not for now". That is an assumption, not an owner decision.
 
 1. Is "same structure, our own look" the right line for visual design? (Answered: yes.)
 2. Should we also walk the native To Do apps (Windows, Mac, Android) before designing those platforms? The
@@ -73,4 +72,4 @@ own labels, with no Outlook link. These are assumptions, not owner decisions, an
 3. Order of the design docs. Proposed: navigation, tasks, lists, smart views, then sharing, sync and recovery,
    onboarding, accessibility, design system.
 4. Keep colour categories? To Do's categories come from Outlook, which section 8 puts out of scope, and Part B
-   section 1 doesn't list them. Options: drop them, or keep them as our own task labels.
+   section 1 doesn't list them. Options: drop them, or keep them as our own task labels. (Answered: keep them as our own labels.)

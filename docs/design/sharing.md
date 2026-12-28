@@ -85,7 +85,7 @@ Drive website show here too. Members see the names-only copy the owner's app las
 - What: someone joined, added, completed, reopened or deleted a task, or assigned one to you. Never your own changes. More than three at once become one: "Daniel
   made 5 changes in New Year dinner".
 - Desktop shows them while the app runs, also from the tray or menu bar. Android does its best in the background, which can be late (Amendment 6). Settings says so.
-- Settings has one switch for all of them, and each shared list has its own Mute in its menu. "Assigned to you" is separate, so a muted list can still tell you about your own tasks.
+- Only "Assigned to you" is on from the start (Amendment 10c). Settings has one switch for all the others, and each shared list has its own Mute in its menu. "Assigned to you" is separate, so a muted list can still tell you about your own tasks.
 - Opening the app after a break shows **While you were away** once: changes grouped by list, newest first, then never again. It is left out if there is nothing to say, and stays
   reachable from a shared list's menu as "Recent changes" for 30 days.
 
@@ -96,5 +96,5 @@ address. Buttons are read with the name: "Remove Daniel", "Cancel invitation for
 
 ## Open questions for the owner
 
-1. Everyone you invite can edit, with no view-only choice (proposed in ADR 0007). Fine for your family?
-2. Should activity notifications start switched on (proposed), or only "Assigned to you"?
+1. Everyone you invite can edit, with no view-only choice (ADR 0007). Fine for your family? (Answered on 2026-12-28: yes.)
+2. Should activity notifications start switched on or only "Assigned to you"? (Answered on 2026-12-28: only "Assigned to you".)

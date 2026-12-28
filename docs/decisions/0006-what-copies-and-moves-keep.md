@@ -18,7 +18,7 @@ For a duplicated list, whether completed tasks come back open:
 
 | Field | Duplicate list | Copy task | Move task |
 |-------|----------------|-----------|-----------|
-| Title, note, steps, importance, category (if categories are kept) | Kept | Kept | Kept |
+| Title, note, steps, importance, category | Kept | Kept | Kept |
 | Completed tasks and ticked steps | Reopened | Reopened | Kept as they are |
 | Due date, repeat | Kept, as a new series | Kept, as a new series | Kept, same series |
 | Reminder | Not copied | Not copied | Follows the task, for people who can open the new list |

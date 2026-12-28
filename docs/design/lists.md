@@ -36,7 +36,7 @@ So sorting never moves things for the rest of the family. The Edit list window s
 | Edit name, colour and icon; Background picture | |
 | Share; Move up; Move down; Move to group | Share is also in the header; see `sharing.md` |
 | Sort by | Importance, Due date, Added to My Day, A to Z, Date created. Choosing the same one again reverses it |
-| Group by | Category, if the owner keeps categories; otherwise this item is left out |
+| Group by | Category. Tasks without one come last; a task with several appears under the first |
 | Show or hide completed tasks | Remembered for each list |
 | Duplicate list | Makes "New Year dinner copy", private, with everything open again (ADR 0006), and opens it |
 | Print or save as PDF | See below |

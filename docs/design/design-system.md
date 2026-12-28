@@ -49,7 +49,7 @@ name and square on dark surfaces.
 
 The spec
 also asks for background images on lists (section 2); those are designed in `lists.md`, with a dark layer behind the text so it
-stays readable. Categories, if the owner keeps them, use the same eight colours as a small square plus the category's name.
+stays readable. Categories (Amendment 10a) use the same eight colours as a small square plus the category's name.
 
 ### Contrast
 
@@ -118,7 +118,7 @@ other icon stays outlined. Icon-only buttons always have a tooltip and a screen-
 | Completed | Checked box, title struck through in `textQuiet`, moved to Completed |
 | Disabled (read-only list) | Controls in `textQuiet` with no fill; a notice says why |
 
-Detail line order: list name (smart views only), My Day, date with repeat, reminder, steps, note, category (if kept), then
+Detail line order: list name (smart views only), My Day, date with repeat, reminder, steps, note, category, then
 "Waiting to sync". The assignee's initials sit beside the star. Items that are not set take no space.
 
 With Windows contrast themes on, the app uses the system's colours instead of these tokens, and list colours show only

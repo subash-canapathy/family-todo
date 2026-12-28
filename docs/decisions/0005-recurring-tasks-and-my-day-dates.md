@@ -41,7 +41,7 @@ answer to both halves.
 - If two devices complete the same occurrence, the later `d` is kept, then the earliest `c`. This is a deliberate exception to
   "latest change wins" (Amendment 5c): the two people did the same thing, and the earliest date skips the fewest occurrences.
 - The completed occurrence keeps its ticked and unticked steps. The next one starts with the same title, note, steps
-  (all unticked), importance, assignee and category (if categories are kept). It is not in My Day.
+  (all unticked), importance, assignee and category. It is not in My Day.
 - **Undo**, or reopening the latest completed occurrence, removes the completion records that device has seen, so completing it
   again later starts fresh. Reopening an older one detaches it as a single task; the series still counts it as passed.
 

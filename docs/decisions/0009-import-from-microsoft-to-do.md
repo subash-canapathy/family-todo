@@ -25,7 +25,7 @@ The API's task and list fields [3][4] decide what can come over:
 | Date created | Same |
 | Reminder | The person's own reminder, as a local time. A passed reminder on a one-time task is not brought over, so nothing goes off all at once. On a repeating task the reminder is kept and only the passed occurrence stays silent |
 | Repeat | Same when our rules can express it (ADR 0005). Otherwise the task arrives with its due date, without the repeat, and is named in the report |
-| Categories | Our labels, only if the owner keeps categories |
+| Categories | Our labels, by name. Their colours are not part of a task in the API, so each gets one of ours, which can be changed |
 | Links to other apps | Added at the end of the note |
 | Shared lists | A private copy. Who was in it, and who had which task, is not in the API |
 | Attached files | Not brought over (Amendment 5e). The report names each task that had files |
