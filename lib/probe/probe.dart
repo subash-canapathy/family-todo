@@ -87,7 +87,8 @@ class Probe extends ChangeNotifier {
       return _log('notifications could not start: $error');
     }
     _log('notifications ready: $ready');
-    if (ready != true) return;
+    // On macOS the answer is about the permission, which comes later.
+    if (ready != true && !Platform.isMacOS) return;
 
     var closed = false;
     final listener = AppLifecycleListener(

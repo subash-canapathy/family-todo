@@ -9,24 +9,25 @@ work="$(mktemp -d)"
 failed=0
 result() { echo "$1 $2 $3"; if [[ "$1" == FAIL ]]; then failed=1; fi; }
 windows() { osascript -e 'tell application "System Events" to get {name, name of windows} of (processes whose visible is true)' 2>&1 || true; }
+password_window() { osascript -e 'tell application "System Events" to get value of static texts of windows of process "SecurityAgent"' 2>&1 || true; }
 
 # Runs one check for at most 40 seconds: a password window would wait for ever.
 check() { # <check> <log>
   "$binary" "--probe=$1" >"$2" 2>&1 & local pid=$!
   for _ in {1..80}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
   if kill -0 "$pid" 2>/dev/null; then
-    echo "still waiting after 40 seconds; windows: $(windows)"
+    echo "still waiting after 40 seconds; windows: $(windows); password window: $(password_window)"
     kill -9 "$pid"
   fi
   wait "$pid" 2>/dev/null || true
   grep '^probe:' "$2" || cat "$2"
 }
 secret() { sed -nE "s/^probe: $1 $2: (made-up-[0-9]+)$/\1/p" "$3"; }
-compare() { # <id> <log of the reading>
+compare() { # <id> <log of the saving> <log of the reading>
   local any=FAIL keychain saved read
   for keychain in 'login keychain' 'data protection keychain'; do
-    saved="$(secret 'saved in' "$keychain" "$work/save")"
-    read="$(secret 'read from' "$keychain" "$2")"
+    saved="$(secret 'saved in' "$keychain" "$2")"
+    read="$(secret 'read from' "$keychain" "$3")"
     echo "$1 $keychain: saved '$saved', read '$read'"
     if [[ -n "$saved" && "$saved" == "$read" ]]; then any=PASS; fi
   done
@@ -37,15 +38,50 @@ sw_vers
 codesign -dv "$app" 2>&1 | grep -E 'Signature|CDHash'
 check save "$work/save"
 check read "$work/read"
-compare PR-2 "$work/read"
+compare PR-2 "$work/save" "$work/read"
 
+new_version() { # <build number> <signed by> [codesign options]
+  plutil -replace CFBundleVersion -string "$1" "$app/Contents/Info.plist"
+  codesign --force --sign "$2" "${@:3}" --preserve-metadata=entitlements "$app"
+  codesign -d -r- -vv "$app" 2>&1 | grep -E 'Signature|Authority|designated' || true
+}
 echo 'The same app as a new version, signed ad hoc again:'
-plutil -replace CFBundleVersion -string 999 "$app/Contents/Info.plist"
-codesign --force --sign - --preserve-metadata=entitlements,flags "$app"
-codesign -dv "$app" 2>&1 | grep -E 'Signature|CDHash'
+new_version 999 -
 check read "$work/updated"
 # Known to be able to fail, and a question for the owner, so it doesn't turn the job red.
-( compare PR-3 "$work/updated" )
+( compare PR-3 "$work/save" "$work/updated" )
+
+echo 'The same, with both versions signed by one free certificate that we made ourselves:'
+# Would that spare people the password window after an update? A trial, so it can't fail the job.
+own_certificate() (
+  set -e
+  [[ -n "${GITHUB_ACTIONS:-}" ]] || { echo 'skipped: this changes the keychains, so it runs on GitHub only'; exit 0; }
+  name='Family ToDo probe' password="$(uuidgen)" keychain="$work/probe.keychain-db"
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$work/key.pem" -out "$work/cert.pem" -config /dev/stdin 2>/dev/null <<EOF
+[req]
+distinguished_name = subject
+x509_extensions = usage
+prompt = no
+[subject]
+CN = $name
+[usage]
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, codeSigning
+EOF
+  /usr/bin/openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -out "$work/cert.p12" -passout "pass:$password"
+  security create-keychain -p "$password" "$keychain"
+  security unlock-keychain -p "$password" "$keychain"
+  security import "$work/cert.p12" -k "$keychain" -P "$password" -T /usr/bin/codesign
+  security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+  security list-keychains -d user -s "$keychain" login.keychain-db
+  security delete-generic-password -a 'probe login keychain' >/dev/null
+  new_version 1000 "$name" --keychain "$keychain"
+  check save "$work/save-own"
+  new_version 1001 "$name" --keychain "$keychain"
+  check read "$work/updated-own"
+  compare 'PR-3 (own certificate)' "$work/save-own" "$work/updated-own"
+)
+own_certificate || echo 'the trial with our own certificate did not run to the end'
 
 echo 'Notification with the window closed:'
 open -n --stdout "$work/notify" --stderr "$work/notify-errors" "$app" --args --probe=notify
