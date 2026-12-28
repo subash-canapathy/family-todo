@@ -187,7 +187,7 @@ class AppToggle extends StatelessWidget {
         child: _IconTarget(
           tooltip: tooltip,
           onPressed: onPressed,
-          decoration: on && !_star
+          decoration: on && !_star && onPressed != null
               ? BoxDecoration(
                   color: c.selected,
                   border: Border.all(color: c.primary),
@@ -329,6 +329,7 @@ class _AppCheckboxState extends State<AppCheckbox> {
             onTap: enabled ? () => onChanged(!value) : null,
             onFocusChange: (focused) => setState(() => _focused = focused),
             borderRadius: BorderRadius.circular(Corner.button),
+            overlayColor: _hover(c.text),
             child: ExcludeSemantics(
               child: text == null
                   ? box
@@ -457,6 +458,26 @@ class AppNotice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One line of a menu, inside a [MenuAnchor].
+class AppMenuItem extends StatelessWidget {
+  const AppMenuItem(this.text, {this.onPressed, this.icon, super.key});
+
+  final String text;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => FocusRing(
+    child: MenuItemButton(
+      onPressed: onPressed,
+      // The ring is for the keyboard, not for the mouse.
+      requestFocusOnHover: false,
+      leadingIcon: icon == null ? null : Icon(icon),
+      child: Text(text),
+    ),
+  );
 }
 
 /// Asks before doing something. Gives true when [action] was pressed.

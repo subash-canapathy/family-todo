@@ -99,6 +99,7 @@ class _TaskRowState extends State<TaskRow> {
   Widget _open(BuildContext context, AppColours c) => MergeSemantics(
     child: Semantics(
       button: true,
+      enabled: widget.onOpen != null,
       selected: widget.selected,
       label: widget.spoken,
       child: FocusRing(
@@ -109,10 +110,7 @@ class _TaskRowState extends State<TaskRow> {
             child: Container(
               constraints: const BoxConstraints(minHeight: 56),
               alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: Space.s,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -130,7 +128,8 @@ class _TaskRowState extends State<TaskRow> {
                                   : null,
                             ),
                   ),
-                  if (widget.details.isNotEmpty)
+                  if (widget.details.isNotEmpty) ...[
+                    const SizedBox(height: 3),
                     Wrap(
                       spacing: Space.m,
                       children: [
@@ -138,6 +137,7 @@ class _TaskRowState extends State<TaskRow> {
                           _Detail(detail: detail),
                       ],
                     ),
+                  ],
                 ],
               ),
             ),
@@ -267,65 +267,68 @@ class SidebarRow extends StatelessWidget {
         button: true,
         selected: selected,
         label: spoken,
-        child: FocusRing(
-          child: Material(
-            color: selected ? c.selected : Colors.transparent,
-            borderRadius: corners,
-            child: InkWell(
-              onTap: onPressed,
+        child: Tooltip(
+          message: title, // names that are cut short
+          excludeFromSemantics: true,
+          child: FocusRing(
+            child: Material(
+              color: selected ? c.selected : Colors.transparent,
               borderRadius: corners,
-              hoverColor: c.selected.withValues(alpha: 0.5),
-              child: ExcludeSemantics(
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: sidebarRowHeight(context),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: AppIconSize.normal,
-                        child: Center(
-                          child: switch ((emoji, icon)) {
-                            (final emoji?, _) => Text(
-                              emoji,
-                              textScaler: TextScaler.noScaling,
-                              style: AppText.label.copyWith(height: 1),
-                            ),
-                            (_, final icon?) => Icon(icon),
-                            _ => _Square(
-                              colour: colour.mark(context),
-                              size: 14,
-                            ),
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: Space.m),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.label.copyWith(
-                            color: c.text,
-                            fontWeight: selected ? FontWeight.w700 : null,
+              child: InkWell(
+                onTap: onPressed,
+                borderRadius: corners,
+                hoverColor: c.selected.withValues(alpha: 0.5),
+                child: ExcludeSemantics(
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minHeight: sidebarRowHeight(context),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.m),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: AppIconSize.normal,
+                          child: Center(
+                            child: switch ((emoji, icon)) {
+                              (final emoji?, _) => Text(
+                                emoji,
+                                textScaler: TextScaler.noScaling,
+                                style: AppText.label.copyWith(height: 1),
+                              ),
+                              (_, final icon?) => Icon(icon),
+                              _ => _Square(
+                                colour: colour.mark(context),
+                                size: 14,
+                              ),
+                            },
                           ),
                         ),
-                      ),
-                      if (trailing != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: Space.s),
-                          child: Icon(trailing, size: 16, color: c.textQuiet),
-                        ),
-                      if (count != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: Space.m),
+                        const SizedBox(width: Space.m),
+                        Expanded(
                           child: Text(
-                            '$count',
-                            style: AppText.detail.copyWith(color: c.textQuiet),
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.label.copyWith(color: c.text),
                           ),
                         ),
-                    ],
+                        if (trailing != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: Space.s),
+                            child: Icon(trailing, size: 16, color: c.textQuiet),
+                          ),
+                        if (count != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: Space.m),
+                            child: Text(
+                              '$count',
+                              style: AppText.detail.copyWith(
+                                color: c.textQuiet,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

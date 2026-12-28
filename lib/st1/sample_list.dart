@@ -53,7 +53,7 @@ class SampleTask {
     title,
     done ? 'completed' : 'not completed',
     if (important) 'important',
-    if (due case final due?) dueText(due, today),
+    if (due case final due?) dueText(due, today, done: done),
     if (steps.isNotEmpty)
       '${steps.where((step) => step.done).length} of ${steps.length} steps done',
     if (note != null) 'has a note',
@@ -77,18 +77,19 @@ const _months = [
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// For the row as a sentence.
-String dueText(DateTime due, DateTime today) => due.isBefore(today)
+String dueText(DateTime due, DateTime today, {bool done = false}) =>
+    due.isBefore(today) && !done
     ? 'overdue, ${_withWeekday(due)}'
     : 'due ${_withWeekday(due)}';
 
-/// For the detail line (docs/design/design-system.md).
-String dueLabel(DateTime due, DateTime today) {
+/// For the detail line (docs/design/design-system.md). What is done is never overdue.
+String dueLabel(DateTime due, DateTime today, {bool done = false}) {
   int day(DateTime date) =>
       DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
       Duration.millisecondsPerDay;
   return switch (day(due) - day(today)) {
-    -1 => 'Overdue, yesterday',
-    < 0 => 'Overdue, ${_months[due.month - 1]} ${due.day}',
+    -1 => done ? 'Yesterday' : 'Overdue, yesterday',
+    < 0 when !done => 'Overdue, ${_months[due.month - 1]} ${due.day}',
     0 => 'Today',
     1 => 'Tomorrow',
     _ => _withWeekday(due),

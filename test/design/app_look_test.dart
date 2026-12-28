@@ -1,10 +1,12 @@
+import 'dart:ui' show Tristate;
+
 import 'package:family_todo/design/rows.dart';
 import 'package:family_todo/design/tokens.dart';
 import 'package:family_todo/main.dart';
 import 'package:family_todo/st1/sample_list.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' show TextFormField;
 
 import '../st1/support.dart';
 import 'support.dart';
@@ -64,8 +66,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(groceries().count, 3);
     expect(
-      tester.getTopLeft(find.text('Oat milk')).dy,
-      greaterThan(tester.getTopLeft(find.text('Completed')).dy),
+      find.descendant(
+        of: find.byType(RowCard).last,
+        matching: find.text('Oat milk'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.bySemanticsLabel(RegExp('^New Year dinner, ')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ListHeader>(find.byType(ListHeader)).colour,
+      ListColour.plum,
+    );
+  });
+
+  testWidgets('a task keeps the keyboard focus when it is ticked', (
+    tester,
+  ) async {
+    await start(tester, const Size(1280, 800));
+    final box = find.bySemanticsLabel('Completed: Oat milk');
+    bool focused() =>
+        tester.getSemantics(box).getSemanticsData().flagsCollection.isFocused ==
+        Tristate.isTrue;
+    for (var i = 0; !focused(); i++) {
+      expect(i, lessThan(30));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    for (final done in [true, false]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      final row = tester
+          .widgetList<TaskRow>(find.byType(TaskRow))
+          .singleWhere((row) => row.title == 'Oat milk');
+      expect(row.done, done);
+      expect(focused(), isTrue);
+    }
+  });
+
+  testWidgets('a finished task is not overdue', (tester) async {
+    await start(tester, const Size(1280, 800));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Tasks, 4 ')));
+    await tester.pumpAndSettle();
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('Overdue, yesterday'), findsNothing);
+    expect(
+      find.bySemanticsLabel('Return library books, completed, due Tue, Jan 5'),
+      findsOneWidget,
     );
   });
 

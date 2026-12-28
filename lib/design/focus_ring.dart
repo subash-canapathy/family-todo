@@ -13,7 +13,6 @@ class _ShowFocus extends ValueNotifier<bool> {
   @override
   void addListener(VoidCallback listener) {
     if (!hasListeners) {
-      value = true;
       HardwareKeyboard.instance.addHandler(_onKey);
       GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     }
@@ -26,6 +25,7 @@ class _ShowFocus extends ValueNotifier<bool> {
     if (!hasListeners) {
       HardwareKeyboard.instance.removeHandler(_onKey);
       GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+      value = true;
     }
   }
 

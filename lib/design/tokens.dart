@@ -132,8 +132,12 @@ abstract final class PaneWidth {
   static const twoPanes = 720.0;
 }
 
+/// Large text counts as less width (docs/design/navigation.md).
+double layoutWidth(BuildContext context, double width) =>
+    width * 16 / MediaQuery.textScalerOf(context).scale(16);
+
 bool isPhoneWidth(BuildContext context) =>
-    MediaQuery.sizeOf(context).width < PaneWidth.twoPanes;
+    layoutWidth(context, MediaQuery.sizeOf(context).width) < PaneWidth.twoPanes;
 
 /// The smallest size of anything to press: 48 on Android, 44 on desktop.
 double targetSize(BuildContext context) => _isAndroid(context) ? 48 : 44;

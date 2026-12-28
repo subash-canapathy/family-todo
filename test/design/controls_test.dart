@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:family_todo/design/controls.dart';
 import 'package:family_todo/design/focus_ring.dart';
 import 'package:family_todo/design/gallery.dart';
@@ -5,6 +7,7 @@ import 'package:family_todo/design/icons.dart';
 import 'package:family_todo/design/rows.dart';
 import 'package:family_todo/design/theme.dart';
 import 'package:family_todo/design/tokens.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +17,16 @@ import 'support.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  Future<Color> ringAfterTab(WidgetTester tester, Widget control) async {
-    await showInApp(tester, Scaffold(body: Center(child: control)));
+  Future<Color> ringAfterTab(
+    WidgetTester tester,
+    Widget control,
+    Brightness brightness,
+  ) async {
+    await showInApp(
+      tester,
+      Scaffold(body: Center(child: control)),
+      brightness: brightness,
+    );
     expect(find.byKey(focusRingKey), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
@@ -37,27 +48,43 @@ void main() {
   testWidgets('DS-7: the ring has the colour that shows on each control', (
     tester,
   ) async {
-    const c = AppColours.light;
-    for (final (control, colour) in [
-      (AppButton.filled('Share list', onPressed: () {}), c.onPrimary),
-      (AppButton.outlined('Cancel', onPressed: () {}), c.primary),
-      (AppButton.destructive('Delete list', onPressed: () {}), c.primary),
-      (AppButton.onHeader('Sort', onPressed: () {}), onListColour),
-      (
-        AppIconButton(
-          icon: AppIcons.arrowLeft,
-          label: 'Back',
-          colour: onListColour,
-          onPressed: () {},
-        ),
-        onListColour,
-      ),
-      (AppCheckbox(label: 'A', value: true, onChanged: (_) {}), c.onPrimary),
-      (AppCheckbox(label: 'A', value: false, onChanged: (_) {}), c.primary),
-      (AppToggle.star(label: 'A', on: true, onPressed: () {}), c.primary),
+    for (final (brightness, c) in [
+      (Brightness.light, AppColours.light),
+      (Brightness.dark, AppColours.dark),
     ]) {
-      expect(await ringAfterTab(tester, control), colour, reason: '$control');
-      await tester.pumpWidget(const SizedBox());
+      for (final (control, colour) in [
+        (AppButton.filled('Share list', onPressed: () {}), c.onPrimary),
+        (AppButton.outlined('Cancel', onPressed: () {}), c.primary),
+        (AppButton.destructive('Delete list', onPressed: () {}), c.primary),
+        (AppButton.onHeader('Sort', onPressed: () {}), onListColour),
+        (
+          AppIconButton(
+            icon: AppIcons.arrowLeft,
+            label: 'Back',
+            colour: onListColour,
+            onPressed: () {},
+          ),
+          onListColour,
+        ),
+        (AppCheckbox(label: 'A', value: true, onChanged: (_) {}), c.onPrimary),
+        (AppCheckbox(label: 'A', value: false, onChanged: (_) {}), c.primary),
+        (AppToggle.star(label: 'A', on: true, onPressed: () {}), c.primary),
+        (AppButton.quiet('New list', onPressed: () {}), c.primary),
+        (
+          AppCheckbox.step(title: 'A', value: true, onChanged: (_) {}),
+          c.onPrimary,
+        ),
+        (TaskRow(title: 'A', spoken: 'A', onOpen: () {}), c.primary),
+        (SidebarRow(title: 'A', spoken: 'A', onPressed: () {}), c.primary),
+        (AppMenuItem('A', onPressed: () {}), c.primary),
+      ]) {
+        expect(
+          await ringAfterTab(tester, control, brightness),
+          colour,
+          reason: '$control',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
     }
   });
 
@@ -148,7 +175,10 @@ void main() {
     expect(find.text('Delete New Year dinner?'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
     expect(find.text('You chose Delete list'), findsNothing);
+    expect(find.text('Delete New Year dinner?'), findsOneWidget);
     await tester.tap(find.text('Delete list').last);
     await tester.pumpAndSettle();
     expect(find.text('You chose Delete list'), findsOneWidget);
@@ -158,6 +188,88 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Cancelled'), findsOneWidget);
+  });
+
+  testWidgets('DS-6: the controls work by keys, and the focus comes back', (
+    tester,
+  ) async {
+    await showInApp(
+      tester,
+      const DesignGallery(),
+      size: const Size(1280, 1800),
+    );
+    String focused() {
+      final names = <String>[];
+      void visit(SemanticsNode node) {
+        final data = node.getSemanticsData();
+        if (data.flagsCollection.isFocused == Tristate.isTrue) {
+          names.add(data.label);
+        }
+        node.visitChildren((child) {
+          visit(child);
+          return true;
+        });
+      }
+
+      visit(tester.getSemantics(find.byType(MaterialApp)));
+      return names.lastOrNull ?? '';
+    }
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tabTo(String name) async {
+      for (var i = 0; focused() != name; i++) {
+        expect(i, lessThan(60), reason: 'Tab never reaches $name');
+        await press(LogicalKeyboardKey.tab);
+      }
+    }
+
+    TaskRow row() => tester.widget<TaskRow>(find.byType(TaskRow).first);
+    await tabTo('Completed: Try this one');
+    await press(LogicalKeyboardKey.space);
+    expect(row().done, isTrue);
+    await tabTo('Important: Try this one');
+    await press(LogicalKeyboardKey.enter);
+    expect(row().important, isTrue);
+
+    await tabTo('Delete list');
+    await press(LogicalKeyboardKey.enter);
+    expect(find.text('Delete New Year dinner?'), findsOneWidget);
+    await press(LogicalKeyboardKey.escape);
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(focused(), 'Delete list');
+
+    await tabTo('More actions');
+    await press(LogicalKeyboardKey.enter);
+    expect(find.text('Add to My Day'), findsOneWidget);
+    await press(LogicalKeyboardKey.escape);
+    expect(find.text('Add to My Day'), findsNothing);
+    expect(focused(), 'More actions');
+  });
+
+  testWidgets('DS-10: dialog and menu at 360 px and 200% text', (tester) async {
+    await showInApp(
+      tester,
+      const DesignGallery(),
+      size: const Size(360, 780),
+      text: 2,
+    );
+    for (final (open, inside) in [
+      (find.text('Delete list'), 'Delete New Year dinner?'),
+      (find.bySemanticsLabel('More actions'), 'Add to My Day'),
+    ]) {
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text(inside), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('DS-6: a read-only row has nothing to press but its title', (
@@ -184,6 +296,7 @@ void main() {
       (const Size(1280, 1800), 1.0),
       (const Size(360, 6000), 1.0),
       (const Size(360, 12000), 2.0),
+      (const Size(1280, 6000), 2.0),
     ]) {
       testWidgets(
         'DS-2, DS-10: the controls at ${size.width.round()} px, ${brightness.name}, text x$text',

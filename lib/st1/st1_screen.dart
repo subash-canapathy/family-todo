@@ -133,9 +133,7 @@ class _St1ScreenState extends State<St1Screen> {
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, size) {
-                final textScale =
-                    MediaQuery.textScalerOf(context).scale(16) / 16;
-                final width = size.maxWidth / textScale;
+                final width = layoutWidth(context, size.maxWidth);
                 final surfaced = ColoredBox(
                   color: colours.surface,
                   child: details,
@@ -254,13 +252,14 @@ class _St1ScreenState extends State<St1Screen> {
   }
 
   Widget _row(SampleTask task) => TaskRow(
-    key: ObjectKey(task),
+    // Keeps the keyboard focus when the row moves to the other card.
+    key: GlobalObjectKey(task),
     title: task.title,
     spoken: task.spoken(_list.today),
     details: [
       if (task.due case final due?)
         RowDetail(
-          dueLabel(due, _list.today),
+          dueLabel(due, _list.today, done: task.done),
           icon: AppIcons.calendarDays,
           overdue: due.isBefore(_list.today) && !task.done,
         ),

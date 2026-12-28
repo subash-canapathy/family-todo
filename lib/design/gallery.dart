@@ -53,8 +53,7 @@ class _DesignGalleryState extends State<DesignGallery> {
                     _notices(),
                     _sidebar(),
                   ]);
-                  final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-                  if (size.maxWidth < 900 * scale) {
+                  if (layoutWidth(context, size.maxWidth) < 900) {
                     return _column([first, second]);
                   }
                   return Row(
@@ -296,16 +295,8 @@ class _DesignGalleryState extends State<DesignGallery> {
         ),
         MenuAnchor(
           menuChildren: [
-            MenuItemButton(
-              leadingIcon: const Icon(AppIcons.sun),
-              onPressed: () {},
-              child: const Text('Add to My Day'),
-            ),
-            MenuItemButton(
-              leadingIcon: const Icon(AppIcons.trash2),
-              onPressed: () {},
-              child: const Text('Delete task'),
-            ),
+            AppMenuItem('Add to My Day', icon: AppIcons.sun, onPressed: () {}),
+            AppMenuItem('Delete task', icon: AppIcons.trash2, onPressed: () {}),
           ],
           builder: (context, menu, _) => AppIconButton(
             icon: AppIcons.ellipsis,
@@ -344,6 +335,10 @@ class _DesignGalleryState extends State<DesignGallery> {
   ]);
 
   Widget _notices() => _Section('Notices', [
+    const AppNotice(
+      'You can look at this list but not change it. Ask Priya if you need to.',
+    ),
+    const SizedBox(height: Space.m),
     const AppNotice(
       "You're offline. Your changes are safe on this device and will sync when you're back.",
       icon: AppIcons.cloudOff,

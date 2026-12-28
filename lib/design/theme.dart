@@ -171,11 +171,6 @@ ThemeData _theme(Brightness brightness, AppColours c) {
         overlayColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.hovered) ? c.ground : null,
         ),
-        side: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.focused)
-              ? BorderSide(color: c.primary, width: 3)
-              : null,
-        ),
       ),
     ),
     dialogTheme: DialogThemeData(
