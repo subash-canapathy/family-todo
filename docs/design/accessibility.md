@@ -62,7 +62,7 @@ failure of either of the first two means the stack fallback in ADR 0001, and tha
 The oldest supported systems are Windows 11, macOS 26 and Android 10 (owner, 2026-12-28; ADR 0001).
 
 - **In CI, on every change:** each screen has names and roles for all controls, targets are large enough, contrast holds in both themes, and nothing overflows at 200% text and at 360 px width.
-- **By hand, before the first release and after big changes:** the twelve tasks below, on each row of the matrix (Amendment 8b). A person who uses a screen reader daily should do them at least once.
+- **By hand, before the first release and after big changes:** the twelve tasks below, on each row of the matrix (Amendment 8b). No daily screen-reader user is available to test (owner, 2026-12-28), so the owner or a helper follows written steps, and the results say so.
 
 1. Sign in and finish setup. 2. Add a task with a date in plain words. 3. Complete it and undo. 4. Add and tick a step. 5. Set a reminder and answer it when it goes off. 6. Reorder two tasks.
 7. Move a task to another list. 8. Share a list, and join one. 9. Search for a word in a note. 10. Work offline, and tell when everything is saved.
@@ -73,5 +73,5 @@ The oldest supported systems are Windows 11, macOS 26 and Android 10 (owner, 202
 ## Open questions for the owner
 
 1. Is WCAG 2.2 AA the right target (proposed)?
-2. Do you know someone who uses a screen reader every day and could try the app before the first release?
+2. Do you know someone who uses a screen reader every day and could try the app before the first release? (Answered on 2026-12-28: no.)
 3. Which is the oldest Windows, macOS and Android version your family uses? (Answered on 2026-12-28: Windows 11, macOS 26, Android 10.)
