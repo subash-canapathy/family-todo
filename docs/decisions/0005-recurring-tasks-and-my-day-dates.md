@@ -1,6 +1,6 @@
 # 0005. Recurring tasks and My Day dates
 
-- Status: proposed
+- Status: proposed (the owner has decided one part: missed dates are skipped, 2026-12-28)
 - Gate: design
 - Spec references: PLAN.md Part B sections 1, 3, 9; synchronization acceptance requirements 3, 6, 7, 11; Amendments 5b, 5c, 6c
 
@@ -15,7 +15,7 @@ answer to both halves.
 **After completing a late task, what comes next?**
 1. The next date in the rule, even if it has passed. Simple, but a daily task missed for ten days must be ticked ten times.
 2. The first date in the rule that is after the completed one and not before the day it was completed. Missed dates in
-   between are skipped. **Proposed.**
+   between are skipped. **Chosen by the owner, 2026-12-28.**
 3. Count from the day it was completed ("every 3 days after I do it"). Useful, but a second kind of rule. Later, if asked for.
 
 **While a task is overdue, do more copies pile up?** Proposed: no. A series has exactly one open task at a time.

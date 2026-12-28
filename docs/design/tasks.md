@@ -102,7 +102,8 @@ proposed in sync-design.md; settled with `sync-and-recovery.md`). On a shared li
 - Highlighted date words are announced once typing pauses: "Due Thursday December 31, reminder 6 PM, repeats weekly".
 - Undo messages are announced and reachable with F6. Selecting announces the count. Moving a task announces its new place, "3 of 5".
 
+Answered on 2026-12-28: a repeating task finished late skips the dates it missed (ADR 0005).
+
 ## Open questions for the owner
 
-1. A repeating task finished late skips the dates it missed (proposed in ADR 0005), or do you want each missed one kept?
-2. Is English-only for plain-words dates fine for the first release?
+1. Is English-only for plain-words dates fine for the first release?
