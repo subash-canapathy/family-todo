@@ -1,9 +1,9 @@
 # Sharing
 
-- Gate: design, issue #52. Status: **proposed**, for the owner to review.
+- Gate: design, issue #52. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B section 5; Amendments 2, 3, 5d, 6, 9. Decision: [ADR 0007](../decisions/0007-sharing-roles.md) (proposed).
 - Compared with captures d18, d22, m14 in the [reference walkthrough](reference-walkthrough.md).
-- [Mock-ups](screens/README.md#sharing): "Sharing a list", "Joining a list", "Changes while you were away", "Access removed".
+- [Mock-ups](../../design/README.md#sharing): "Sharing a list", "Joining a list", "Changes while you were away", "Access removed".
 - **Not proven yet:** how each provider's invitations, links and permissions behave for real is checked by spikes SY3 to SY5 before release (Amendment 7).
   Steps that depend on them are marked †.
 

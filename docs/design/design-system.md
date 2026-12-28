@@ -1,9 +1,9 @@
 # Design system
 
-- Gate: design, issue #47. Status: **proposed**, for the owner to review.
+- Gate: design, issue #47. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B sections 1, 2, 4. The owner approved the overall look and layout on 2026-12-28.
 - Compared with captures d10, d17, d27 and m09 in the [reference walkthrough](reference-walkthrough.md).
-- Values here are the source of truth. The [mock-up screens](screens/README.md#design-system) show them in use.
+- Values here are the source of truth. The [mock-up screens](../../design/README.md#design-system) show them in use.
 
 ## Principles
 

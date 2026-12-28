@@ -1,10 +1,10 @@
 # Accessibility
 
-- Gate: design, issue #54. Status: **proposed**, for the owner to review.
+- Gate: design, issue #54. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B section 4; Amendment 8.
 - Gathers the target, the rules for every screen and the test matrix. Keys are in [navigation.md](navigation.md#keyboard), contrast in [design-system.md](design-system.md#contrast), and
   each doc has its own screen-reader notes.
-- [Mock-ups](screens/README.md#accessibility): "Text at 200%, phone", "Design system".
+- [Mock-ups](../../design/README.md#accessibility): "Text at 200%, phone", "Design system".
 
 ## Target
 

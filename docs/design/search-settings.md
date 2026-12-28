@@ -1,9 +1,9 @@
 # Search and settings
 
-- Gate: design, issue #54. Status: **proposed**, for the owner to review.
+- Gate: design, issue #54. Status: **approved** by the owner, 2026-12-28.
 - Spec: PLAN.md Part B sections 4, 7; Amendments 5, 6. Decision: [ADR 0010](../decisions/0010-language-and-formats.md) (proposed).
 - Compared with captures d25 to d27, m12, m13 in the [reference walkthrough](reference-walkthrough.md).
-- [Mock-ups](screens/README.md#search-and-settings): "Search", "Settings", and their phone versions.
+- [Mock-ups](../../design/README.md#search-and-settings): "Search", "Settings", and their phone versions.
 
 ## Search
 
