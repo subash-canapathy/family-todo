@@ -56,10 +56,10 @@ failure of either of the first two means the stack fallback in ADR 0001, and tha
 | System | Screen reader | Input | Also |
 |--------|---------------|-------|------|
 | Windows 11 | NVDA, Narrator | Keyboard, voice access | Contrast theme, 200% display scale, 200% text |
-| macOS, current and previous | VoiceOver | Keyboard, with and without full keyboard access; Voice Control | Increase contrast, reduce motion, 200% in Settings |
-| Android, oldest supported and current | TalkBack | Hardware keyboard, Switch Access | Largest font and display size, reduce motion |
+| macOS 26 and current | VoiceOver | Keyboard, with and without full keyboard access; Voice Control | Increase contrast, reduce motion, 200% in Settings |
+| Android 10 and current | TalkBack | Hardware keyboard, Switch Access | Largest font and display size, reduce motion |
 
-The system versions are an assumption: no decision sets the oldest ones we support yet (question 3).
+The oldest supported systems are Windows 11, macOS 26 and Android 10 (owner, 2026-12-28; ADR 0001).
 
 - **In CI, on every change:** each screen has names and roles for all controls, targets are large enough, contrast holds in both themes, and nothing overflows at 200% text and at 360 px width.
 - **By hand, before the first release and after big changes:** the twelve tasks below, on each row of the matrix (Amendment 8b). A person who uses a screen reader daily should do them at least once.
@@ -74,4 +74,4 @@ The system versions are an assumption: no decision sets the oldest ones we suppo
 
 1. Is WCAG 2.2 AA the right target (proposed)?
 2. Do you know someone who uses a screen reader every day and could try the app before the first release?
-3. Which is the oldest Windows, macOS and Android version your family uses? Proposed: Windows 11, the current and previous macOS, Android 10 and newer.
+3. Which is the oldest Windows, macOS and Android version your family uses? (Answered on 2026-12-28: Windows 11, macOS 26, Android 10.)

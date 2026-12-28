@@ -38,6 +38,7 @@ Proposed: **Option 1, Flutter**, for macOS, Windows and Android.
 - Two languages: Dart plus a small Kotlin layer, with Android instrumented tests on CI for the widget and the `AuthorizationClient` channel.
 - Rich text, printing/PDF, secure storage, notifications, SQLite and time zones depend on community packages, each wrapped behind an interface and pinned; ST1 and ST2 must pass first.
 - Desktop controls are drawn by Flutter, not native. The native menu bar exists only on macOS; Windows uses in-app menus. Keyboard shortcuts (PLAN.md section 6) are tested per OS.
+- **Oldest supported systems (owner, 2026-12-28):** Windows 11, macOS 26 and Android 10 (API 29). Older ones are not supported or tested. The project setup sets these as the minimum versions; Flutter itself supports all three.
 - Accessibility: the design gate defines the screen-reader matrix (NVDA/Narrator, VoiceOver, TalkBack); ST1 sets the minimum bar.
 - No hosting cost. Store accounts and signing certificates are the only operating costs.
 - Background reminders after the app closes (a later release item) would need native Android alarm and desktop scheduling work; this ADR does not cover that.

@@ -1,8 +1,8 @@
 # Reminders and notifications design (issue #11)
 
-- Gate: architecture (in progress). Proposed decision: [ADR 0004](../decisions/0004-reminders-and-notifications.md).
+- Gate: architecture (approved 2026-12-18). Decision, accepted 2026-12-28: [ADR 0004](../decisions/0004-reminders-and-notifications.md).
 - Spec: PLAN.md Part B sections 1, 3, 4, 5, 6, 9; synchronization acceptance requirements 3, 6, 11, 12; Amendments 4, 5 and **6**.
-- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (Flutter, thin Kotlin on Android), [ADR 0002](../decisions/0002-sync-mechanism.md) / [sync-design.md](sync-design.md) (`recentOps`, personal doc, HLC) and proposed ADR 0003 in PR #39, not yet merged (Phase 1 distribution: unsigned Windows zip, sideloaded Android APK, ad-hoc signed macOS app; stores in Phase 2).
+- Builds on [ADR 0001](../decisions/0001-cross-platform-stack.md) (Flutter, thin Kotlin on Android), [ADR 0002](../decisions/0002-sync-mechanism.md) / [sync-design.md](sync-design.md) (`recentOps`, personal doc, HLC) and [ADR 0003](../decisions/0003-distribution-signing-release.md) (Phase 1 distribution: unsigned Windows zip, sideloaded Android APK, ad-hoc signed macOS app; stores in Phase 2).
 - Evidence checked 2026-12-07/08. **V** = an official doc says so. **C** = community source or known API not re-read. **U** = unverified, spike named.
 
 ## Settled inputs
@@ -22,7 +22,7 @@
 | OS | Platform facts | Mechanism chosen |
 |---|---|---|
 | **Android** | A process that leaves the screen is *cached* and can be killed at any time [A1] V; on Android 14+ it is frozen 10 s later [A2] V. Doze defers ordinary alarms and jobs [A3] V. | **OS alarms fired by a Kotlin receiver** (section 2). No Flutter engine needed to show a reminder. |
-| **macOS** | App Nap throttles timers of a hidden app without an activity assertion [M1][M2] V. Flutter's template quits when the last window closes [F1] V. | **Same process stays alive** after the window closes: `applicationShouldTerminateAfterLastWindowClosed` → `false`, menu bar `NSStatusItem`, Dock icon hidden with the accessory activation policy while the window is closed (C; open question 5). Scoped `beginActivity` from ~2 min before a reminder [M2] V. Start at login with `SMAppService.mainApp` (macOS 13+) [M5] V. |
+| **macOS** | App Nap throttles timers of a hidden app without an activity assertion [M1][M2] V. Flutter's template quits when the last window closes [F1] V. | **Same process stays alive** after the window closes: `applicationShouldTerminateAfterLastWindowClosed` → `false`, menu bar `NSStatusItem`, Dock icon hidden with the accessory activation policy while the window is closed (C; owner answer 5). Scoped `beginActivity` from ~2 min before a reminder [M2] V. Start at login with `SMAppService.mainApp` (macOS 13+) [M5] V. |
 | **Windows** | Hidden windows run at low QoS on battery [W1] V. A Windows Service runs in session 0 and cannot show UI or toasts; Microsoft recommends a hidden app in the user's session [W5] V. | **Same process stays alive hidden** with a tray icon (`Shell_NotifyIcon`), single-instance mutex. Start at sign-in via the `HKCU\…\Run` key with `--background` in Phase 1 (C); MSIX `StartupTask` in Phase 2. |
 
 **Why one process on desktop, not a helper:** a separate login-item or service would be a second sync engine and a second writer to the local SQLite store. Keeping the app itself alive keeps one engine, one store and one scheduler.
@@ -42,7 +42,7 @@
 
 ### 3. Showing notifications
 - **Android:** `POST_NOTIFICATIONS` runtime permission on 13+; denial blocks all channels [A8] V. Two channels: "Reminders" (high importance) and "Shared list activity".
-- **Windows (Phase 1, unpackaged):** a toast needs a registered AUMID with display name, icon and a COM activator GUID; clicks arrive through `INotificationActivationCallback`, even when the app is not running [W2] V. `flutter_local_notifications` accepts the AUMID and GUID [F2] V; whether it registers them itself is U (RM9). **Unpackaged, toasts cannot be cancelled or listed** [F2] V, so a reminder acknowledged on another device stays in Notification Center until it expires. Possible mitigation: a short toast expiry (open question 4); the in-app list is the record. Phase 2 MSIX fixes this.
+- **Windows (Phase 1, unpackaged):** a toast needs a registered AUMID with display name, icon and a COM activator GUID; clicks arrive through `INotificationActivationCallback`, even when the app is not running [W2] V. `flutter_local_notifications` accepts the AUMID and GUID [F2] V; whether it registers them itself is U (RM9). **Unpackaged, toasts cannot be cancelled or listed** [F2] V, so a reminder acknowledged on another device stays in Notification Center until it expires. Possible mitigation: a short toast expiry (owner answer 4); the in-app list is the record. Phase 2 MSIX fixes this.
 - **macOS:** `requestAuthorization` in context [M4] V; `willPresent` must allow banners while frontmost [M4] V. Behaviour with an ad-hoc signature is U (RM10).
 - The 2-device withdrawal rule (section 5) works on Android and macOS; on Windows only from Phase 2.
 
@@ -53,10 +53,10 @@
 
 ### 5. Per-user reminders and deduplication
 - **Where reminders live (Amendment 6c):** reminder time, snooze-until and acknowledgement are registers in **each user's personal doc**, keyed by `taskId` (list as a hint), for personal and shared lists alike. A repeating task has one reminder for the whole series (ADR 0005): days before or after the due date and a local time. Snooze and acknowledgement belong to one occurrence. Last-writer-wins by HLC across that user's devices. Matches To Do, where assignees don't get the setter's reminder [T2][T3] (C). sync-design.md's per-field table is updated to match.
-- **Following the task:** a cross-list move (copy with `movedFrom`, then tombstone `movedTo`) re-keys the reminder to the new task once the copy is saved. Under a tombstone the reminder is suppressed but kept, so a restore brings it back. After purge (90 days), the next compaction of the personal doc drops it. If the user loses access to the list, the reminder stops firing and is dropped at compaction (open question 6).
+- **Following the task:** a cross-list move (copy with `movedFrom`, then tombstone `movedTo`) re-keys the reminder to the new task once the copy is saved. Under a tombstone the reminder is suppressed but kept, so a restore brings it back. After purge (90 days), the next compaction of the personal doc drops it. If the user loses access to the list, the reminder stops firing and is dropped at compaction, without a message (owner answer 6).
 - **Import (section 7):** an imported To Do task's `isReminderOn`/`reminderDateTime` [T4] maps to the importer's personal doc. A passed reminder on a one-time task is left out; on a repeating task the series reminder is kept and only the passed occurrence stays silent ([ADR 0009](../decisions/0009-import-from-microsoft-to-do.md)).
 - **Reminder key:** `(taskId, reminderRev, snoozeRev, occurrence)`. Snoozing or reaching the next occurrence of a recurring task makes a new key that fires again; nothing else does.
-- **Same user, several devices:** every device fires (none can tell whether another was seen; open question 7). Dismiss, snooze or complete writes the acknowledgement to the personal doc; other devices withdraw their notification at their next sync (not possible on Windows Phase 1, section 3) and leave it out of their missed-reminders list. Completing the task also suppresses it.
+- **Same user, several devices:** every device fires (none can tell whether another was seen; owner answer 7). Dismiss, snooze or complete writes the acknowledgement to the personal doc; other devices withdraw their notification at their next sync (not possible on Windows Phase 1, section 3) and leave it out of their missed-reminders list. Completing the task also suppresses it.
 - **Activity notifications** from other members' `recentOps` after a pull (foreground, desktop background, or Android background sync): only "assigned to you" is on from the start (Amendment 10c); own ops excluded; dedupe by `opId`; joins from permission-list changes on the owner's devices, and from the names-only copy (Amendment 9) on members' devices, who can't read the permission list; baseline on first join; more than 3 new ops coalesced into one; after a cold start, an in-app "changes since you were away" summary instead of a burst of OS notifications.
 
 ### 6. First-time setup screen (requirements for the design gate)
@@ -115,16 +115,18 @@ Shown at first run and reachable from Settings. It lists each item with a live s
 - **RM11:** every setup-screen deep link on each OS and on Samsung, Xiaomi and Pixel.
 - RM2 (foreground service) is dropped because no foreground service is used; RM4 (MSIX) is replaced by RM9 because Phase 1 ships an unpackaged zip.
 
-## Open questions for the owner
-1. **Android late fallback:** if the user denies exact alarms, is a late reminder acceptable, usually by up to about 10 minutes but longer in Doze (recommended), or should the app only warn and not schedule?
-2. **Android background sync:** OK that shared-list activity and other members' changes arrive in the background only best effort (15 minutes at best, sometimes hours)? Reminders themselves don't depend on it.
-3. **Start at sign-in:** on by default after setup (recommended), or opt-in? (Answered by the design approval, 2026-12-28: on, with a switch in setup.)
-4. **Windows Phase 1:** accept that a reminder dismissed on another device stays in Windows Notification Center until it expires, until the Store (MSIX) build in Phase 2?
-5. **macOS Dock icon:** hide it while the window is closed, leaving only the menu bar icon (recommended), or keep it?
-6. **Losing access:** when someone is removed from a shared list, drop their reminders on its tasks silently (recommended) or show them once in the missed-reminders list?
-7. **Several devices:** fire a reminder on every device of the user and withdraw it elsewhere when acknowledged (recommended), or only on one device?
-8. Snooze presets and reminder carry-over for recurring tasks. (Settled in ADR 0005, accepted 2026-12-28.)
-9. Amendment 6's wording in PLAN.md was drafted from your answers: please confirm it in review.
+## Owner answers
+All questions are answered. 4 to 7 were answered on 2026-12-28 on a decision card.
+
+1. **Android without exact alarms:** the reminder still comes, but late: usually by up to about 10 minutes, longer in Doze. The setup list says so. (Approved with the design, 2026-12-28: `onboarding.md`.)
+2. **Android background sync:** best effort for shared-list activity and other members' changes. Reminders don't depend on it. (Amendment 6a.)
+3. **Start at sign-in:** on, with a switch in setup. (Approved with the design, 2026-12-28.)
+4. **Windows Phase 1:** a reminder handled on another device may stay in Windows Notification Center until it expires. Accepted until the Store (MSIX) build in Phase 2.
+5. **macOS Dock icon:** hidden while the window is closed; the menu bar icon stays.
+6. **Losing access to a list:** its reminders are dropped without a message.
+7. **Several devices:** a reminder fires on every device of the user, and is withdrawn elsewhere once acknowledged, where the system allows it.
+8. **Snooze choices and reminders on repeating tasks:** ADR 0005.
+9. **Amendment 6's wording:** confirmed when the owner merged it (PR #40).
 
 ## Sources
 - [A1] https://developer.android.com/guide/components/activities/process-lifecycle

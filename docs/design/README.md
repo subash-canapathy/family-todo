@@ -7,7 +7,7 @@ Approving it does not approve implementation.
 ## Inputs
 
 1. **PLAN.md Part B**: what the app must do. Every design doc traces its screens and flows to Part B sections.
-2. **ADRs 0001-0004** (the architecture gate's record; each still shows `Status: proposed` until the owner updates it): Flutter on macOS, Windows and Android; owner-drive sync with last-writer-wins by UTC
+2. **ADRs 0001-0004** (the architecture gate's record; accepted on 2026-12-28, 0003 for its Phase 1): Flutter on macOS, Windows and Android; owner-drive sync with last-writer-wins by UTC
    timestamp; GitHub Release distribution; reminders with a tray/menu-bar background part and a first-run
    permissions screen.
 3. **Microsoft To Do reference walkthrough** ([reference-walkthrough.md](reference-walkthrough.md)): what the

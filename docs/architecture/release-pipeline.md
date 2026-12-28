@@ -69,7 +69,8 @@ Phase 2 changes to the workflow: Android builds an AAB and uploads it with `r0ad
 
 Fallback costs, only if chosen: Windows direct download $120-300 a year for signing [W2]; nothing extra for the Mac Developer ID path.
 
-## Spikes needed before acceptance
+## Spikes
+ADR 0003 Phase 1 was accepted on 2026-12-28, before RS4 ran. RS4 is tested during the build, with a check by hand before the first release (Amendment 8).
 
 | # | Question | Method | Pass |
 |---|---|---|---|

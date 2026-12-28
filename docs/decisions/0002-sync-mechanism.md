@@ -1,11 +1,11 @@
 # 0002. Serverless sync mechanism
 
-- Status: proposed (owner may accept before the real-provider spikes run; they become a release gate, PLAN.md Amendment 7)
+- Status: accepted (owner, 2026-12-28, before the real-drive tests SY1-SY8; they run in March 2027 and stay a release gate, PLAN.md Amendments 7 and 11)
 - Gate: architecture
-- Spec references: PLAN.md Part B synchronization acceptance requirements 1-12; sections 3, 5, 7, 9; Amendments 1-5, 7
+- Spec references: PLAN.md Part B synchronization acceptance requirements 1-12; sections 3, 5, 7, 9; Amendments 1-7, 9, 11
 
 ## Context
-Family ToDo has no server, and a shared list's only source of truth is its owner's drive (CLAUDE.md, Part B section 5). Provider permissions are the only access control (Amendment 2). Both OneDrive and Google Drive ship in the first release. The sync engine is pure Dart over SQLite (ADR 0001, proposed).
+Family ToDo has no server, and a shared list's only source of truth is its owner's drive (CLAUDE.md, Part B section 5). Provider permissions are the only access control (Amendment 2). Both OneDrive and Google Drive ship in the first release. The sync engine is pure Dart over SQLite (ADR 0001).
 
 Provider facts that shape the decision (details and URLs in [sync-design.md](../architecture/sync-design.md)):
 - Graph documents `if-match` / 412 on upload sessions and PATCH, but not on simple `PUT /content`.
@@ -21,7 +21,7 @@ Provider facts that shape the decision (details and URLs in [sync-design.md](../
 4. **(D) Owner-created files only.** A domain-specific CRDT state file per list, joined by any authorized device, plus per-member inboxes that act as retained sources and give attribution the provider enforces.
 
 ## Decision
-Proposed: **(D)**.
+**(D)**.
 - **Files.** Each list folder in the owner's drive holds `list.json` (canonical CRDT state) and one `inbox-<memberKey>.json` per member (writable only by that member). Attachments are deferred past the first release (Amendment 5e). The owner's devices create all of them. Member lists come from provider permissions; inboxes grant nothing.
 - **Ops.** Every change is an op with a random `opId`, `(deviceId, seq)`, a hybrid logical clock (HLC) and per-field `base`.
 - **Conflict policy.**
@@ -47,7 +47,7 @@ Proposed: **(D)**.
   - `OneDriveStore` and `GoogleDriveStore`: written once the provider spikes pass. They must pass the same contract tests as the mock, so anything the mock allows and a real provider refuses shows up as a failing contract test.
 - **Mock data is never a source of truth for a real list.** The mock backend is a development and test tool; a release build only offers the real backends.
 
-Spikes SY1-SY8 (issues #8 and #9) must pass before the first release and before a real backend is used for shared lists (PLAN.md Amendment 7), in particular SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement). The owner may accept this ADR before they run. The plan for running them is in [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).
+Spikes SY1-SY8 (issues #8 and #9) must pass before the first release and before a real backend is used for shared lists (PLAN.md Amendment 7). They run in March 2027, March 29 at the latest (Amendment 11), and are stop point 2 in the [build plan](../architecture/build-plan.md). The ones that matter most are SY3 (Picker picks `list.json` and the member's inbox in one step), SY4 (per-item write permission on OneDrive personal) and SY7 (atomic content replacement). The plan for running them is in [spikes/8-9-drive-storage](../../spikes/8-9-drive-storage/README.md).
 
 If SY4 fails, OneDrive members get write access to the list folder, and attribution falls back to the owner audit using `lastModifiedBy`. Reminders fire at the device's current local time (Amendment 5b). Recurrence semantics, other date/time rules and retention periods are separate section 9 ADRs. This ADR fixes only the sync guarantees they rely on.
 
