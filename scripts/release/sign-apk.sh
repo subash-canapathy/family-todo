@@ -13,6 +13,7 @@ tools="$(find "${ANDROID_HOME:?ANDROID_HOME is not set}/build-tools" -mindepth 1
 "$tools/apksigner" sign --ks "$KEYSTORE_FILE" --ks-type PKCS12 --ks-key-alias family-todo \
   --ks-pass env:KEYSTORE_PASSWORD --out "$out" "$in"
 rm -f "$out.idsig"
+"$tools/zipalign" -c -P 16 4 "$out" >/dev/null || { rm -f "$out"; echo "::error::signing broke the alignment"; exit 1; }
 certs="$("$tools/apksigner" verify --print-certs "$out")"
 found="$(sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]{64}).*/\1/p' <<<"$certs" | sort -u)"
 want="$(tr -d ':[:space:]' <<<"$EXPECTED_CERT_SHA256" | tr 'A-F' 'a-f')"

@@ -39,9 +39,14 @@ if grep -qx ANDROID_SIGNING_KEYSTORE <<<"$secrets" && [[ ! -e "$key_dir" ]]; the
   echo "ok: a signing key is already stored on GitHub; left alone"
 else
   if [[ -e "$key_dir" ]]; then echo "Using the existing key in $key_dir"; else scripts/release/make-android-key.sh "$key_dir"; fi
+  fingerprint="$(scripts/release/key-fingerprint.sh "$key_dir")"
+  live="$(gh api "repos/$repo/environments/release/variables" --jq '.variables[] | select(.name == "ANDROID_CERT_SHA256") | .value')"
+  if [[ -n "$live" && "$live" != "$fingerprint" ]]; then
+    echo "STOP: $key_dir holds a different key from the one already used for releases. Nothing was changed." >&2; exit 1
+  fi
   openssl base64 -A -in "$key_dir/family-todo.p12" | gh secret set ANDROID_SIGNING_KEYSTORE --env release --repo "$repo"
   gh secret set ANDROID_KEYSTORE_PASSWORD --env release --repo "$repo" < "$key_dir/password.txt"
-  gh variable set ANDROID_CERT_SHA256 --env release --repo "$repo" --body "$(cat "$key_dir/certificate-sha256.txt")"
+  gh variable set ANDROID_CERT_SHA256 --env release --repo "$repo" --body "$fingerprint"
   echo "ok: signing key stored as secrets of the release environment"
   echo
   echo "BACK UP NOW: copy the folder $key_dir to your password manager or an offline drive."

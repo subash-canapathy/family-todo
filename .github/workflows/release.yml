@@ -35,7 +35,11 @@ jobs:
           SKIP_GATES: "1"
         run: |
           scripts/check.sh
-          if [[ -f scripts/test-mock-data.sh ]]; then scripts/test-mock-data.sh --release; fi
+          flutter pub get --enforce-lockfile
+          flutter analyze
+          flutter test
+          # The mock-data suite (issue #69). A release fails without it.
+          scripts/test-mock-data.sh --release
   package:
     needs: verify
     permissions:
