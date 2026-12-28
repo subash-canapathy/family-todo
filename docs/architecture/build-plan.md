@@ -93,7 +93,7 @@ A story names the scenarios it covers (REPEAT, VIEW, REMIND, COPY, SYNC) in its 
 Documents only, so this can start before the implementation gate. PLAN.md section 9 says these are settled before implementation.
 
 #### 0.1 As a family on different app versions, we never damage each other's list
-*Phase 0 · issue #38 · ADR 0003*
+*Phase 0 · issue #38 · ADRs 0003, 0011*
 
 | Task | What | After | Size |
 |---|---|---|---|

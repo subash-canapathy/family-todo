@@ -41,7 +41,11 @@ The status line and its texts are in [navigation.md](navigation.md#sync-status).
 | The owner deleted the list | "Priya deleted Groceries." Unsaved changes are kept in case it is restored within 30 days | Copy my changes; Close |
 | Your edit was to a task already deleted for good | "Your change to Buy candles couldn't be used, because the task was deleted for good." | Copy my change |
 | Device clock more than a day ahead | "This device's date looks wrong. Changes could override newer ones until it is fixed." | Open date settings |
-| List last changed by a newer app version | Waits for issue #38, which decides the behaviour | Update |
+| The list needs a newer app to be changed ([ADR 0011](../decisions/0011-mixed-app-versions.md)) | "Update Family ToDo to change Groceries. Your 2 changes are safe on this device." The list is read-only | Update; Copy my changes |
+| The list needs a newer app to be shown | "Update Family ToDo to see the latest Groceries. This is how it looked on December 28." Read-only | Update; Copy my changes |
+| One task uses something this version doesn't know | In the task: "Update Family ToDo to change this task." It can still be deleted; the rest of the list works | Update |
+| You own the list, and a new feature would make it read-only for someone | "Daniel's app needs an update first. If you go on, Daniel can only read Groceries until then." | Not now; Go on |
+| You are a member, and a new feature waits for the owner | "Priya needs to update and turn this on for Groceries." | OK |
 
 - An interrupted upload, or two apps saving at the same moment, needs no message: the change stays "waiting" until it is confirmed.
 - One notice at a time per list, the most serious first; the rest are in the status line's window. Notices don't cover the add bar.
