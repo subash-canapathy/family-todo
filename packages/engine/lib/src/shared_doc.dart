@@ -1,10 +1,16 @@
 import 'dart:collection';
 
+import 'file_envelope.dart';
+import 'format.dart';
 import 'hlc.dart';
+import 'json_value.dart';
 import 'op.dart';
+import 'op_json.dart';
 import 'rules.dart';
 import 'shapes.dart';
 import 'version_vector.dart';
+
+part 'shared_doc_json.dart';
 
 /// What became of a change.
 enum OpResult {
@@ -48,6 +54,28 @@ class SharedDoc {
   /// The highest time of anything in the document, for [HlcClock.observe].
   Hlc get latest => _latest;
   Hlc _latest = Hlc.zero;
+
+  /// The highest version numbers of any copy joined so far (ADR 0011).
+  FormatNumbers get numbers => _numbers;
+  FormatNumbers _numbers = const FormatNumbers();
+
+  /// What a newer app put in the file's header, by name. Such a value never changes: a newer app that
+  /// needs another one uses a new name, as of two values all devices keep the larger.
+  Map<String, Object?> get moreInHeader => UnmodifiableMapView(_moreInHeader);
+  final Map<String, Object?> _moreInHeader = {};
+
+  /// What happens to newer fields and items in a move, a copy and a series. Use [Marks.of].
+  Map<String, Object?> get marks => UnmodifiableMapView(_marks);
+  final Map<String, Object?> _marks = {};
+
+  /// The changes since [recentFrom], by ID, for telling what others did. A note's text isn't in
+  /// them. The state doesn't depend on them.
+  Map<String, Op> get recentChanges => UnmodifiableMapView(_recent);
+  final Map<String, Op> _recent = {};
+
+  /// Older changes aren't kept in [recentChanges]. Goes only up.
+  int get recentFrom => _recentFrom;
+  int _recentFrom = 0;
 
   Item get list => _items[id]!;
 
@@ -110,7 +138,7 @@ class SharedDoc {
           item._set(name).add(op.id, write.value);
         case RemoveEntries():
           item._set(name).remove(write.opIds);
-        case UnknownWrite():
+        case UnknownWrite() || OmittedValue():
           throw StateError('handled above');
       }
     });
@@ -122,21 +150,43 @@ class SharedDoc {
     (i) => _removed.containsKey(i) || (_items[i]?.isDeletedForGood ?? false),
   );
 
-  /// The clean-up: removes the content of a deleted item and of everything inside it, and leaves a
-  /// marker so that no late change or old copy brings it back.
+  /// The clean-up: removes the content of deleted items and of everything inside them, and leaves
+  /// markers so that no late change or old copy brings it back.
   ///
   /// Only for the owner's devices, after they have read all inboxes (sync-design.md, Deletion).
-  void removeContent(String itemId, Stamp stamp) {
-    final item = _items[itemId];
-    if (itemId == id || item == null) {
-      throw ArgumentError.value(itemId, 'itemId', 'has no content to remove');
+  void removeContent(Iterable<String> itemIds, Stamp stamp) {
+    final ids = itemIds.toSet();
+    for (final itemId in ids) {
+      final item = _items[itemId];
+      if (itemId == id || item == null) {
+        throw ArgumentError.value(
+          itemId,
+          'itemIds',
+          'has no content to remove',
+        );
+      }
+      if (!item.isDeleted && !isGone(itemId)) {
+        throw StateError('$itemId is not deleted');
+      }
     }
-    if (!item.isDeleted && !isGone(itemId)) {
-      throw StateError('$itemId is not deleted');
+    for (final itemId in ids) {
+      _remove(itemId)._joinMarker(Register(true, stamp, by: ownerKey));
     }
-    _remove(itemId)._joinMarker(Register(true, stamp, by: ownerKey));
     _removeContentInside();
     if (stamp.hlc > _latest) _latest = stamp.hlc;
+  }
+
+  /// Drops [recentChanges] before [millis]. Only for the owner's devices.
+  void dropRecentBefore(int millis) {
+    if (millis <= _recentFrom) return;
+    _recentFrom = millis;
+    _recent.removeWhere((_, op) => op.hlc.millis < millis);
+  }
+
+  void _addRecent(Op op) {
+    if (op.hlc.millis < _recentFrom) return;
+    final mine = _recent[op.id];
+    _recent[op.id] = mine == null ? op : sameOp(mine, op);
   }
 
   /// Applies [ops] in whatever order works, and returns those that still have to wait.
@@ -207,6 +257,11 @@ class SharedDoc {
       }
     });
     _removeContentInside();
+    _numbers = _numbers.join(other._numbers);
+    _joinLarger(_moreInHeader, other._moreInHeader);
+    _joinLarger(_marks, other._marks);
+    dropRecentBefore(other._recentFrom);
+    other._recent.values.where(_isAllowed).forEach(_addRecent);
     if (complete) _seen.joinFrom(other._seen);
     if (other._latest > _latest) _latest = other._latest;
     return complete;
@@ -215,7 +270,24 @@ class SharedDoc {
   OpResult _done(Op op, OpResult result) {
     _seen.add(op.deviceId, op.seq);
     if (op.hlc > _latest) _latest = op.hlc;
+    if (result != .notAllowed) {
+      _addRecent(op.forRecentChanges());
+      _joinLarger(_marks, op.marks);
+      _numbers = _numbers.join(FormatNumbers(format: op.format));
+    }
     return result;
+  }
+
+  /// For values that every correct app writes the same. If they differ, all devices pick the same.
+  static void _joinLarger(
+    Map<String, Object?> mine,
+    Map<String, Object?> theirs,
+  ) {
+    theirs.forEach((key, value) {
+      if (!mine.containsKey(key) || compareJson(value, mine[key]) > 0) {
+        mine[key] = value;
+      }
+    });
   }
 
   /// Decided by what is written, never by the change's kind (ADR 0011).
