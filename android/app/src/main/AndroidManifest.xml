@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Reminders with the app closed (ADR 0004). Android 12 and later ask the person for the first one, 13 and later for both. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Family ToDo"
         android:name="${applicationName}"
@@ -27,6 +30,14 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Throwaway probe (issue #79, task 1.2d). Goes away with lib/probe. -->
+        <receiver android:name=".probe.ProbeAlarm" android:exported="false"/>
+        <receiver android:name=".probe.ProbeWidget" android:exported="false" android:label="Family ToDo test">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/probe_widget"/>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
