@@ -1,18 +1,14 @@
 name: Probe of the free builds
 # Tries on real systems what the free builds allow: a stored secret, a notification with the window closed,
 # an Android alarm and a widget (issue #79, task 1.2d; docs/evals/probe-free-builds.md). Goes away with lib/probe.
+# Runs only when the probe itself changes: package.yml already builds the app for every system.
 on:
   pull_request:
     paths:
       - .github/workflows/probe.yml
       - scripts/probe/**
-      - scripts/release/install-flutter.sh
-      - lib/main.dart
       - lib/probe/**
-      - android/**
-      - macos/**
-      - windows/**
-      - pubspec.*
+  workflow_dispatch:
 concurrency:
   group: probe-${{ github.ref }}
   cancel-in-progress: true

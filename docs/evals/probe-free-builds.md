@@ -1,6 +1,6 @@
 # Evals: probe of what the free builds allow
 
-- Issue #79, story 1.2, task 1.2d in the [build plan](../architecture/build-plan.md). Written on 2026-12-28, before the probe was run.
+- Issue #79, story 1.2, task 1.2d in the [build plan](../architecture/build-plan.md). Written on 2026-12-28, before the probe was run; the results were added the same day.
 - Spec: PLAN.md Part B sections 1, 3, 4 and 5; Amendments 6 and 8; [ADR 0003](../decisions/0003-distribution-signing-release.md) (RS4); [reminders-design.md](../architecture/reminders-design.md) sections 1 to 3 (RM7, RM9, RM10);
   [stack-comparison.md](../architecture/stack-comparison.md) (ST3).
 - Under test: the temporary page "System checks" in `lib/probe/`, opened by a button in the test app. All its data is made up.
@@ -14,16 +14,16 @@ The runners are Windows, macOS (ad-hoc signed app) and Android emulators with AP
 
 | Id | Where | Steps | Pass when | Result |
 |---|---|---|---|---|
-| PR-1 | Windows, both Androids | Press "Save a made-up secret"; end the app fully; start it again | The new process reads back exactly the same secret | not run |
-| PR-2 | macOS, ad hoc | The same, once with the data protection keychain and once with the login keychain | At least one keychain gives back the same secret, with no password window. The result or error code of each is noted | not run |
-| PR-3 | macOS, ad hoc | After PR-2, replace the app with the same app under a new version number, signed again ad hoc; start it | A keychain that passed PR-2 still gives back the same secret, with no password window | not run |
-| PR-4 | Windows, unpackaged | Press the notification button; close the window; wait | The process is still running with no window, and Windows accepts the notification without an error, 20 to 80 seconds after the press. This doesn't show that a banner was seen | not run |
-| PR-5 | macOS, ad hoc | The same | The same, and macOS lists the notification as delivered. If permission can't be given on the runner, the answer macOS gave is noted and the result stays "not run" | not run |
-| PR-6 | Both Androids | Allow notifications and exact alarms where the system asks; set the alarm; kill the process, without a force-stop; wait | The process is gone before the alarm is due. The notification is posted within 1 minute of the due time | not run |
-| PR-7 | Both Androids | The same, with Doze forced before the alarm is due and kept on | The same, and the phone is still in Doze when the notification is posted | not run |
-| PR-8 | Recent API | Take away the exact alarm permission; open the page; press the alarm button | The page says in words that the permission is missing. Nothing crashes, and the page doesn't claim that an exact alarm is set | not run |
-| PR-9 | Both Androids | Add the widget through the system's "add widget" dialog; kill the process, without a force-stop; look at the home screen | The widget still shows the made-up task while the process is gone | not run |
-| PR-10 | Both Androids | After PR-9, tap the widget | The app opens without a crash | not run |
+| PR-1 | Windows, both Androids | Press "Save a made-up secret"; end the app fully; start it again | The new process reads back exactly the same secret | passes on Windows, Android 10 and Android 16 |
+| PR-2 | macOS, ad hoc | The same, once with the data protection keychain and once with the login keychain | At least one keychain gives back the same secret, with no password window. The result or error code of each is noted | passes with the login keychain. The data protection keychain refuses: -34018, "a required entitlement isn't present" |
+| PR-3 | macOS, ad hoc | After PR-2, replace the app with the same app under a new version number, signed again ad hoc; start it | A keychain that passed PR-2 still gives back the same secret, with no password window | **fails:** reading from the login keychain never came back within 40 seconds |
+| PR-4 | Windows, unpackaged | Press the notification button; close the window; wait | The process is still running with no window, and 20 to 80 seconds after the press Windows has the notification in its own list (the package never reports a failure). This doesn't show that a banner was seen | passes |
+| PR-5 | macOS, ad hoc | The same | The same, and macOS lists the notification as delivered. If permission can't be given on the runner, the answer macOS gave is noted and the result stays "not run" | not run: the one Mac run so far stopped early through a fault in the probe, fixed since |
+| PR-6 | Both Androids | Allow notifications and exact alarms where the system asks; set the alarm; kill the process, without a force-stop; wait | The process is gone before the alarm is due. The notification is posted within 1 minute of the due time | passes: 39 ms late on Android 10, 57 ms on Android 16 |
+| PR-7 | Both Androids | The same, with Doze forced before the alarm is due and kept on | The same, and the phone is still in Doze when the notification is posted | passes: 34 ms late on Android 10, 63 ms on Android 16 |
+| PR-8 | Recent API | Take away the exact alarm permission; open the page; press the alarm button | The page says in words that the permission is missing. Nothing crashes, and the page doesn't claim that an exact alarm is set | passes on Android 16 |
+| PR-9 | Both Androids | Add the widget through the system's "add widget" dialog; kill the process, without a force-stop; look at the home screen | The widget still shows the made-up task while the process is gone | passes on both |
+| PR-10 | Both Androids | After PR-9, tap the widget | The app opens without a crash | passes on both |
 
 ## Checked only by hand, by the owner or a helper, on a build from CI
 
@@ -32,8 +32,21 @@ The runners are Windows, macOS (ad-hoc signed app) and Android emulators with AP
 | PR-11 | A real phone, Android 14 or later, APK installed by hand | Do PR-1 and PR-6 to PR-10, swiping the app away in PR-6. For PR-7, force Doze from a computer | Each passes as written above. The phone's maker and model are noted | not run |
 | PR-12 | Windows 11, from the unpacked zip | Do PR-4 and watch the screen, with "Do not disturb" off | A banner is seen within 80 seconds of the press, with the app's name and the right text | not run |
 | PR-13 | macOS 26 or later, ad hoc, downloaded | Press the notification button for the first time; allow notifications; close the window; wait | The permission prompt appears once and names the app. A banner is seen within 80 seconds of the press | not run |
-| PR-14 | The same Mac | Do PR-2 and PR-3 | They pass as written above, and no keychain password window is seen | not run |
+| PR-14 | The same Mac | Do PR-2 and PR-3, with a local build: `scripts/probe/macos.sh "build/macos/Build/Products/Release/Family ToDo.app"` | They pass as written above, and no keychain password window is seen | not run |
 | PR-15 | A real phone with TalkBack | Move to the widget; listen; double-tap | The task's title is heard, with no unnamed parts, and the app opens | not run |
+
+## What the results mean for later stories
+
+Run by [`scripts/probe/`](../../scripts/probe) in the workflow "Probe of the free builds", on Windows Server 2025, macOS 26 and Android emulators (API 29 and 36).
+
+- **12.3a:** `flutter_secure_storage` keeps a secret on Windows and Android. On a Mac it needs the older login keychain (`usesDataProtectionKeychain: false`). After an update of the ad-hoc app the read hangs, most likely behind a password window; PR-14 has to confirm that. See question 1.
+- **7.2b, 7.2c:** on Windows the hidden app keeps running, and `flutter_local_notifications` registers the unpackaged app with Windows itself (name, activator and the path of the program).
+  Its `show()` never reports a failure. The path is stored on each start, so if someone moves the unzipped folder, a click on an old notification does nothing until the app has been started again.
+- **7.2a, 7.2c:** nothing is known about Mac notifications yet. PR-13 answers it by hand.
+- **7.3a:** our own Kotlin alarm comes on time with the app's process gone, also in Doze. Android 10 was not tried with two alarms within nine minutes in Doze; Android's documentation says the second can be held back.
+- **11.1a:** the system's own "add widget" window works from inside the app.
+- **Costs:** `flutter_local_notifications` makes Android need `compileSdk` 37 and desugaring, and `flutter_secure_storage` brings in `jni`, which needs the Android SDK to build. The two permissions in the Android manifest stay for the real reminders.
+- **Removal:** the first of 7.2a, 7.2b, 7.3a, 11.1a and 12.3a that replaces a part removes that part. The last one removes `lib/probe`, `scripts/probe`, `probe.yml`, the Kotlin folder `probe` and its lines in `MainActivity.kt` and the manifest, and both `probe_widget.xml` files.
 
 ## What a failure means
 
@@ -54,5 +67,6 @@ Repeat a failed step once and rule out a mistake in the probe first. No failure 
 
 ## Open questions
 
-1. RS4 only asks that the secret survives a restart. Is signing in again after each Mac update acceptable? This is an ADR candidate for the owner, for ADR 0003.
+1. RS4 only asks that the secret survives a restart. An update of the free Mac build seems to bring up a password window, or people would have to sign in again. Is that acceptable? The owner decides before 12.3a (ADR 0003).
+   A free certificate that we make ourselves might avoid it; `macos.sh` tries that, with no result yet. Otherwise the paid Apple membership is the known way out.
 2. No spec gives a time limit for Windows notifications. These evals use 60 seconds after the due time, as RM3 does for macOS.
