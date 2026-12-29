@@ -25,6 +25,11 @@ updates:
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: weekly }
+    # CodeQL can only read Kotlin below 2.4.30 (codeql-kotlin.yml fails on anything newer). Raise this when the
+    # Kotlin row in https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/ goes up.
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: ["[2.4.30,)"]
     groups:
       android:
         patterns: ["*"]
