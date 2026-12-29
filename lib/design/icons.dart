@@ -39,4 +39,5 @@ abstract final class AppIcons {
   static const circleAlert = IconData(0xe021, fontFamily: 'FamilyToDoIcons');
   static const triangleAlert = IconData(0xe022, fontFamily: 'FamilyToDoIcons');
   static const palette = IconData(0xe023, fontFamily: 'FamilyToDoIcons');
+  static const panelLeft = IconData(0xe024, fontFamily: 'FamilyToDoIcons');
 }

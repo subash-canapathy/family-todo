@@ -27,9 +27,12 @@ abstract final class Texts {
 
   // Lists and tasks
   static const lists = 'Lists';
+  static const showLists = 'Show lists';
+  static const backToLists = 'Back to lists';
+  static String backTo(String list) => 'Back to $list';
+  static const closeDetails = 'Close task details';
   static const taskDetails = 'Task details';
   static const taskDetailsPane = 'task details';
-  static const noTaskOpen = 'No task is open';
   static const note = 'Note';
   static String spokenList(String name, int open) =>
       '$name, $open open ${open == 1 ? 'task' : 'tasks'}';
@@ -108,6 +111,4 @@ abstract final class Texts {
   static const testBuild = 'Sample data only';
   static const systemChecks = 'System checks';
   static const designSystem = 'Design system';
-  static const plainField = 'Plain text';
-  static const plainFieldStart = 'Plain field to compare';
 }

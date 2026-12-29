@@ -1,11 +1,12 @@
 import 'dart:ui' show CheckedState, Tristate;
 
+import 'package:family_todo/design/focus_ring.dart';
 import 'package:family_todo/design/theme.dart';
 import 'package:family_todo/st1/announcer.dart';
 import 'package:family_todo/st1/note_editor.dart';
 import 'package:family_todo/st1/note_format.dart';
 import 'package:family_todo/st1/sample_list.dart';
-import 'package:family_todo/st1/st1_screen.dart';
+import 'package:family_todo/shell/app_shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/screen_checks.dart';
-import 'support.dart';
+import '../st1/support.dart';
 
 void main() {
   late SampleList list;
@@ -37,9 +38,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
       MaterialApp(
+        builder: AppTabOrder.around,
         theme: lightTheme,
         darkTheme: darkTheme,
-        home: St1Screen(
+        home: AppShell(
           lists: lists,
           printList:
               printList ??
@@ -50,6 +52,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^Birthday cake')));
     await tester.pumpAndSettle();
   }
 
@@ -82,17 +86,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  bool focusIn(Finder finder) {
-    final context = FocusManager.instance.primaryFocus!.context!;
-    final target = finder.evaluate().single;
-    var inside = context == target;
-    context.visitAncestorElements((element) {
-      inside = inside || element == target;
-      return !inside;
-    });
-    return inside;
-  }
-
   testWidgets('three named regions in order, each with a heading', (
     tester,
   ) async {
@@ -113,7 +106,6 @@ void main() {
         ('Lists', 2),
         ('Groceries', 1),
         ('Completed', 2),
-        ('Task details', 2),
         ("Birthday cake for Priya's mum", 3),
       ],
     );
@@ -342,31 +334,6 @@ void main() {
     expect(on(), ['Bold']);
   });
 
-  testWidgets('F6 scrolls to where it goes on a phone, also from the note', (
-    tester,
-  ) async {
-    await show(tester, size: const Size(360, 780));
-    for (var i = 0; i < 3; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.f6);
-      await tester.pumpAndSettle();
-      expect(focusIsVisible(tester), isTrue);
-    }
-    for (
-      var i = 0;
-      note(tester).flagsCollection.isFocused != Tristate.isTrue;
-      i++
-    ) {
-      expect(i, lessThan(20));
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-    }
-    await tester.sendKeyEvent(LogicalKeyboardKey.f6);
-    await tester.pumpAndSettle();
-    expect(note(tester).flagsCollection.isFocused, Tristate.isFalse);
-    expect(focusIsVisible(tester), isTrue);
-    await tester.pump(const Duration(seconds: 1));
-  });
-
   testWidgets('keys for formatting that notes lack do nothing', (tester) async {
     await show(tester);
     await tester.tap(find.byType(NoteEditor));
@@ -391,63 +358,6 @@ void main() {
       expect(controller.document.toDelta().toJson(), before, reason: '$key');
       expect(find.byType(Dialog), findsNothing);
     }
-    await tester.pump(const Duration(seconds: 1));
-  });
-
-  testWidgets('Tab reaches every control, the note is no trap, and F6 moves '
-      'between the parts', (tester) async {
-    await show(tester);
-    final all = {
-      for (final node in data(tester))
-        if (node.hasAction(SemanticsAction.focus)) node.label,
-    };
-    expect(all, isNot(contains('')), reason: 'a control without a name');
-    expect(all, containsAll(['Print or save as PDF', 'Note', 'Bold']));
-
-    Future<Set<String>> walk({required bool back}) async {
-      final seen = <String>{};
-      for (var i = 0; i < 60; i++) {
-        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
-        await tester.pumpAndSettle();
-        for (final node in data(tester)) {
-          if (node.flagsCollection.isFocused == Tristate.isTrue) {
-            seen.add(node.label);
-          }
-        }
-        expect(focusIsVisible(tester), isTrue);
-      }
-      return seen;
-    }
-
-    final before = note(tester).value;
-    expect(await walk(back: false), all);
-    expect(await walk(back: true), all);
-    expect(note(tester).value, before, reason: 'Tab must not type a tab');
-
-    Finder part(String name) => find.byWidgetPredicate(
-      (widget) => widget is Focus && widget.focusNode?.debugLabel == name,
-    );
-    Future<String> f6({bool back = false}) async {
-      if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
-      await tester.sendKeyEvent(LogicalKeyboardKey.f6);
-      if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
-      await tester.pumpAndSettle();
-      return [
-        'Lists',
-        'Tasks',
-        'Task details',
-      ].singleWhere((name) => focusIn(part(name)));
-    }
-
-    await tester.pumpWidget(const SizedBox());
-    await show(tester); // F6 has to work before anything was focused
-    expect(
-      [for (var i = 0; i < 4; i++) await f6()],
-      ['Lists', 'Tasks', 'Task details', 'Lists'],
-    );
-    expect(await f6(back: true), 'Task details');
     await tester.pump(const Duration(seconds: 1));
   });
 

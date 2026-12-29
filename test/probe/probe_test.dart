@@ -22,6 +22,7 @@ void main() {
   testWidgets('the test app has a button to the system checks', (tester) async {
     await tester.pumpWidget(FamilyToDoApp(lists: sampleLists()));
     await tester.ensureVisible(find.text('System checks'));
+    await tester.pumpAndSettle();
     await press(tester, 'System checks');
     expect(find.byType(ProbePage), findsOneWidget);
   });
