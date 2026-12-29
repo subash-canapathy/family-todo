@@ -128,6 +128,10 @@ abstract final class AppIconSize {
 abstract final class PaneWidth {
   static const lists = 268.0;
   static const details = 348.0;
+
+  /// The line between tasks and details can be moved this far.
+  static const leastDetails = 280.0;
+  static const leastTasks = 400.0;
   static const threePanes = 1100.0;
   static const twoPanes = 720.0;
 }

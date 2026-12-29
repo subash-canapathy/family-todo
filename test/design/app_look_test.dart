@@ -1,9 +1,11 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show PointerDeviceKind, Tristate;
 
+import 'package:family_todo/design/focus_ring.dart';
 import 'package:family_todo/design/rows.dart';
 import 'package:family_todo/design/tokens.dart';
 import 'package:family_todo/main.dart';
 import 'package:family_todo/st1/sample_list.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,6 +79,90 @@ void main() {
       tester.widget<ListHeader>(find.byType(ListHeader)).colour,
       ListColour.plum,
     );
+  });
+
+  group('DS-15: the line beside the details', () {
+    Finder line() => find.bySemanticsLabel('Width of task details');
+    double details(WidgetTester tester) =>
+        tester.view.physicalSize.width -
+        tester.getRect(find.byType(ListHeader)).right -
+        1;
+
+    testWidgets('can be dragged, within limits', (tester) async {
+      await start(tester, const Size(1280, 800));
+      expect(details(tester), PaneWidth.details);
+      final mouse = await tester.startGesture(
+        tester.getCenter(line()),
+        kind: PointerDeviceKind.mouse,
+      );
+      Future<void> moveBy(double by) async {
+        await mouse.moveBy(Offset(by, 0));
+        await tester.pumpAndSettle();
+      }
+
+      await moveBy(-50);
+      await moveBy(-50);
+      expect(details(tester), closeTo(PaneWidth.details + 100, 1));
+      await moveBy(-900);
+      expect(
+        tester.getSize(find.byType(ListHeader)).width,
+        PaneWidth.leastTasks,
+      );
+      // The line waits for the pointer to come back.
+      await moveBy(900);
+      expect(details(tester), closeTo(PaneWidth.details + 100, 1));
+      await moveBy(900);
+      expect(details(tester), PaneWidth.leastDetails);
+      await mouse.up();
+
+      await tester.tap(line());
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(line());
+      await tester.pumpAndSettle();
+      expect(details(tester), PaneWidth.details);
+    });
+
+    testWidgets('works by keys and screen reader, and remembers', (
+      tester,
+    ) async {
+      await start(tester, const Size(1600, 800));
+      SemanticsData said() => tester.getSemantics(line()).getSemanticsData();
+      for (
+        var i = 0;
+        said().flagsCollection.isFocused != Tristate.isTrue;
+        i++
+      ) {
+        expect(i, lessThan(60));
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(find.byKey(focusRingKey), findsOneWidget);
+      expect(said().value, '348 pixels');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(details(tester), PaneWidth.details + 20);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(details(tester), PaneWidth.details);
+
+      for (var i = 0; i < 20; i++) {
+        tester.semantics.increase(
+          find.semantics.byLabel('Width of task details'),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(details(tester), PaneWidth.details + 400);
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(find.byType(ListHeader)).width,
+        PaneWidth.leastTasks,
+      );
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(1600, 800);
+      await tester.pumpAndSettle();
+      expect(details(tester), PaneWidth.details + 400);
+    });
   });
 
   testWidgets('a task keeps the keyboard focus when it is ticked', (

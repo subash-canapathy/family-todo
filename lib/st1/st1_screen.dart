@@ -6,6 +6,7 @@ import 'package:printing/printing.dart';
 import '../design/controls.dart';
 import '../design/gallery.dart';
 import '../design/icons.dart';
+import '../design/pane_divider.dart';
 import '../design/rows.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
@@ -147,7 +148,15 @@ class _St1ScreenState extends State<St1Screen> {
                     ),
                   );
                 }
-                final threePanes = width >= PaneWidth.threePanes;
+                final middle = SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      tasks,
+                      if (width < PaneWidth.threePanes) surfaced,
+                    ],
+                  ),
+                );
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -157,21 +166,17 @@ class _St1ScreenState extends State<St1Screen> {
                     ),
                     const VerticalDivider(),
                     Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [tasks, if (!threePanes) surfaced],
-                        ),
-                      ),
+                      child: width < PaneWidth.threePanes
+                          ? middle
+                          : ResizablePanes(
+                              paneName: 'task details',
+                              main: middle,
+                              pane: ColoredBox(
+                                color: colours.surface,
+                                child: SingleChildScrollView(child: details),
+                              ),
+                            ),
                     ),
-                    if (threePanes) ...[
-                      const VerticalDivider(),
-                      Container(
-                        width: PaneWidth.details,
-                        color: colours.surface,
-                        child: SingleChildScrollView(child: details),
-                      ),
-                    ],
                   ],
                 );
               },

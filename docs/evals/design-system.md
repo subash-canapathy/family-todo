@@ -21,6 +21,7 @@
 | DS-7 | Move the keyboard focus over each kind of control, light and dark | The ring is 3 px and inside the edge: `primary`; white on a coloured header; `onPrimary` on filled buttons and checked boxes | Widget test |
 | DS-8 | Measure targets with the platform set to Android, macOS and Windows | Android: every target at least 48 x 48. Desktop: icon buttons at least 44 x 44, sidebar rows at least 40 high. Task rows at least 56 high | Widget test |
 | DS-9 | Open the app's screen at 1280 x 800, change list, complete a task | Sidebar 268 px and details 348 px wide. Each list shows its colour and its number of open tasks, which drops by one. The header has the open list's colour. Tasks are in a card, and the completed one moves to the card under Completed | Widget test |
+| DS-15 | At 1280 px, move the line between Tasks and Details by dragging, by arrow keys and by a screen reader's increase and decrease; double-click it; make the window smaller and larger (added on 2026-12-29, the owner's ask) | Details grow while Tasks shrink; never under 280 and 400 px; the double-click gives 348 px; the chosen width comes back with the larger window; the line has a name, a value and a visible focus | Widget test |
 | DS-10 | Run the `test/st1` checks; repeat the size checks on the controls page, in both themes | Regions, row wording, visible focus and F6 still hold. At 200% text, at 360 px and at both together, nothing overflows or scrolls sideways, and task titles are not cut off | Widget test |
 
 ## By eye or by hand
@@ -43,7 +44,7 @@ All tests in `test/design` and `test/st1` pass. "Partly" means they don't check 
 
 | Id | Covered by tests | Gap |
 |---|---|---|
-| DS-1, DS-2, DS-3, DS-7, DS-8 | Yes | None |
+| DS-1, DS-2, DS-3, DS-7, DS-8, DS-15 | Yes | None |
 | DS-4 | Partly | That screens use the phone sizes, and that no other font is named |
 | DS-5 | Partly | Icon sizes, tooltips, and that no icon comes from another set |
 | DS-6 | Partly | Not every control by keys: the checkbox, star, dialog, menu and buttons are |
