@@ -14,9 +14,12 @@ workspace:
 dependencies:
   family_todo_engine:
     path: packages/engine
+  ffi: 2.2.0
   flutter:
     sdk: flutter
+  flutter_local_notifications: 23.2.0
   flutter_quill: 11.6.0
+  flutter_secure_storage: 11.2.0
   material_ui: ^1.1.0
   pdf: 3.14.0
   printing: 6.0.0
