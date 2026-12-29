@@ -70,8 +70,9 @@ it with `/chore`. The issue list doubles as the friction log.
 
 ### What Runs on a PR
 - **CI** (`ci.yml`): `check`, `harness` and `gates`, plus a `hooks` job that tests the guard hook on Windows.
-- **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. Until the app exists it packages a throwaway sample.
-- **macOS scripts** (`macos.yml`): tests the hooks and release scripts on a Mac, only when they change. GitHub is often short of Mac runners, so it isn't a required check; if it was cancelled without starting, re-run it.
+- **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. The Mac app is built after the merge to `main`, not on the PR. Until the app exists it packages a throwaway sample.
+- **macOS scripts** (`macos.yml`): tests the hooks and release scripts on a Mac after a merge to `main` that changes them.
+- **No Mac jobs on PRs**, because GitHub is often short of Mac runners. To test a branch on a Mac first, open Actions, pick "Package" or "macOS scripts", choose Run workflow and select the branch. A Mac job on `main` that was cancelled without starting only needs a re-run.
 - **Security:** `codeql` and `pr-title` (Conventional Commit titles). Every action is pinned to a commit SHA, and `scripts/validate-harness.sh` enforces it. See [`SECURITY.md`](.github/SECURITY.md) to report a vulnerability.
 - **Mock-data tests** (`mock-tests` in `ci.yml`): checks the [made-up household](docs/evals/mock-data/README.md) and, once the app exists, runs its tests on it.
 - **Claude review bot** (`claude-review.yml`): leaves inline comments on every push. It skips fork and Dependabot PRs, since neither gets secrets.

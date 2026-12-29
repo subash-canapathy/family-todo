@@ -1,20 +1,17 @@
 # Tests the scripts that people run on a Mac: the Claude Code hooks and the release setup.
-# Kept apart from ci.yml and package.yml, and run only when those scripts change, because GitHub is
-# often short of macOS runners: a job that gets none is cancelled after 15 minutes and shows as failed.
-# Never make this a required check: PRs that don't touch these paths don't have it.
+# Never runs on PRs, because GitHub is often short of macOS runners: a job that gets none is cancelled after
+# 15 minutes and shows as failed. Runs after a merge to main that changes those scripts, and by hand on any branch.
 name: macOS scripts
 on:
-  pull_request:
-    paths: &paths
+  push:
+    branches: [main]
+    paths:
       - .github/workflows/macos.yml
       - .claude/hooks/**
       - .claude/settings.json
       - scripts/test-hooks.sh
       - scripts/release/**
       - scripts/test-release.sh
-  push:
-    branches: [main]
-    paths: *paths
   workflow_dispatch:
 concurrency:
   group: macos-${{ github.ref }}
