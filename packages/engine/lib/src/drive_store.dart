@@ -26,12 +26,13 @@ abstract interface class DriveStore {
 
   Future<DriveContent> read(String id);
 
-  /// Replaces the whole content and returns its new version. A reader sees the old or the new
-  /// content, never a mix.
+  /// Replaces the whole content and returns its new [DriveItem.version]. A reader sees the old or
+  /// the new content, never a mix.
   ///
-  /// With [hasConditionalWrites], throws [DriveVersionChanged] if the file no longer has
-  /// [ifVersion]. Otherwise [ifVersion] has no effect.
-  Future<String> write(String id, Uint8List bytes, {String? ifVersion});
+  /// With [hasConditionalWrites] and [ifVersion], throws [DriveVersionChanged] if the file no
+  /// longer has that version. Otherwise nothing is checked, so also without a version to pass, the
+  /// write can overwrite someone else's and has to be read back.
+  Future<String?> write(String id, Uint8List bytes, {String? ifVersion});
 
   /// Makes a file in [folderId], or in the app's own folder. Never replaces one: if the name is
   /// taken, OneDrive throws [DriveNameTaken] and Google Drive makes a second file with that name.
@@ -87,6 +88,7 @@ class DriveItem {
     required this.isFolder,
     required this.version,
     required this.mayWrite,
+    this.changedBy,
   });
 
   final String id;
@@ -94,18 +96,27 @@ class DriveItem {
   final bool isFolder;
 
   /// Differs whenever the content does, and sometimes when it doesn't. Only good for comparing.
-  final String version;
+  ///
+  /// Null if the drive gives none that can be trusted (spikes SY2, SY6). Then only the content
+  /// tells whether it changed, and a write can't be made to depend on it.
+  final String? version;
 
   /// Whether this person may change the content. Null if the drive doesn't say without another
   /// request: then a refused [DriveStore.write] tells.
   final bool? mayWrite;
+
+  /// The provider's ID of who last changed the content: the [DriveStore.memberKey], if spike SY4
+  /// confirms it for OneDrive. Null if the drive doesn't say.
+  final String? changedBy;
 }
 
 class DriveContent {
   const DriveContent(this.bytes, this.version);
 
   final Uint8List bytes;
-  final String version;
+
+  /// See [DriveItem.version].
+  final String? version;
 }
 
 /// Access to a file or folder for one person, or for anyone who has a link.

@@ -82,6 +82,7 @@ void driveContract(String name, Future<DriveUnderTest> Function() open) {
       expect(await textOf(owner, file.id), 'two 🥛');
       final info = await owner.info(file.id);
       expect(info.version, isNot(before));
+      expect(info.changedBy, owner.memberKey);
       expect(
         [info.name, info.isFolder, info.mayWrite],
         ['list.json', false, true],
