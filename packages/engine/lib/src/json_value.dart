@@ -21,3 +21,6 @@ String _stringKey(Object? key) => key is String
 /// with two contents, after a hand edit), so that every device still picks the same one.
 int compareJson(Object? a, Object? b) =>
     identical(a, b) ? 0 : jsonEncode(a).compareTo(jsonEncode(b));
+
+bool sameJson(Object? a, Object? b) =>
+    compareJson(freezeJson(a), freezeJson(b)) == 0;

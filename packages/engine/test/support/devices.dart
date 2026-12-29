@@ -52,6 +52,21 @@ class Device {
     );
   }
 
+  /// Makes and applies the changes that [make] returns.
+  List<Op> run(List<Op> Function(NextChange next) make) {
+    final ops = make(
+      () => ChangeStart(
+        id: '$name-${_seq + 1}',
+        deviceId: name,
+        seq: ++_seq,
+        actor: actor,
+        hlc: clock.next(),
+      ),
+    );
+    ops.forEach(_do);
+    return ops;
+  }
+
   Op _do(Op op) {
     doc.apply(op);
     return op;

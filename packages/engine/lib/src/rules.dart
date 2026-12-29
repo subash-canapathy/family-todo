@@ -17,22 +17,31 @@ abstract final class Field {
   /// Of a task, step or category: its [orderKeyAt] key.
   static const position = 'position';
 
-  /// Of a step.
+  /// Of a step: true or false. In a repeating task each occurrence has its own, see repeats.dart.
   static const done = 'done';
 
   /// Of a task. The note's form is in ADR 0012; no note is null.
   static const note = 'note';
   static const important = 'important';
 
-  /// Of a task: a date as "2027-01-06".
+  /// Of a task: a date as "2027-01-06". For a repeating one only if it was moved, see repeats.dart.
   static const due = 'due';
+
+  /// Of a task: its rule, see repeat_rule.dart, or what is left of it after turning repeat off.
   static const repeat = 'repeat';
 
-  /// Of a task that doesn't repeat: `{"on": date, "by": member}`, or null when open.
+  /// Of a task that never repeated: `{"on": date, "by": member}`, or null when open.
   static const completed = 'completed';
 
-  /// Of a repeating task: the set of its completion records (ADR 0005).
+  /// Of a repeating task: the set of its completion records, see repeats.dart.
   static const completions = 'completions';
+
+  /// Of a completed occurrence of a repeating task: the set of `{"on": date, "by": member}`, one for
+  /// each person who completed it.
+  static const finished = 'finished';
+
+  /// Of a completed occurrence of a repeating task: `{"series": task, "of": occurrence}`.
+  static const occurrence = 'occurrence';
 
   /// Of a task: the set of its categories' IDs.
   static const categories = 'categories';
@@ -65,17 +74,20 @@ class Marks {
   /// Kept when its task or list is copied.
   final bool copy;
 
-  /// Whether the next task of a repeating one gets it too.
+  /// Whether the next task of a repeating one gets it too. If not, its name says which occurrence it
+  /// belongs to, see repeats.dart.
   final bool series;
 
   /// Format 1's fields that differ from the default, which is to keep them. These never change,
   /// so they aren't written into files. Titles, notes, steps, importance and categories are kept.
   static const _format1 = {
     '${ItemType.task}/${Field.due}': Marks(series: false),
-    '${ItemType.task}/${Field.position}': Marks(move: false, series: false),
+    '${ItemType.task}/${Field.position}': Marks(move: false),
     '${ItemType.task}/${Field.completed}': Marks(copy: false, series: false),
     // A move takes only the latest completion (ADR 0006).
-    '${ItemType.task}/${Field.completions}': Marks(copy: false, series: false),
+    '${ItemType.task}/${Field.completions}': Marks(copy: false),
+    '${ItemType.task}/${Field.finished}': Marks(copy: false),
+    '${ItemType.task}/${Field.occurrence}': Marks(move: false, copy: false),
     '${ItemType.task}/${Field.assignee}': Marks(move: false, copy: false),
     // Names someone who may have nothing to do with the other list.
     '${ItemType.task}/${Field.addedBy}': Marks(move: false, copy: false),
@@ -92,6 +104,8 @@ class Marks {
       Field.repeat,
       Field.completed,
       Field.completions,
+      Field.finished,
+      Field.occurrence,
       Field.categories,
       Field.assignee,
       Field.addedBy,

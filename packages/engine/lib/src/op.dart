@@ -97,6 +97,50 @@ class Op {
   }
 }
 
+/// What tells a new change apart from all others. The store gives them out.
+class ChangeStart {
+  const ChangeStart({
+    required this.id,
+    required this.deviceId,
+    required this.seq,
+    required this.actor,
+    required this.hlc,
+  });
+
+  final String id;
+  final String deviceId;
+  final int seq;
+  final String actor;
+  final Hlc hlc;
+
+  /// The change itself. A [kind] is only a label, see [Op.kind].
+  Op edit(
+    String itemId,
+    String kind,
+    Map<String, Write> writes, {
+    Create? create,
+    Life? life,
+  }) => Op(
+    id: id,
+    deviceId: deviceId,
+    seq: seq,
+    actor: actor,
+    hlc: hlc,
+    itemId: itemId,
+    kind: kind,
+    create: create,
+    writes: writes,
+    life: life,
+  );
+
+  bool isOf(Op op) =>
+      op.id == id &&
+      op.deviceId == deviceId &&
+      op.seq == seq &&
+      op.actor == actor &&
+      op.hlc == hlc;
+}
+
 /// Makes an item inside [parentId]. Making an item that exists already is not a second item.
 class Create {
   const Create(this.type, this.parentId);
