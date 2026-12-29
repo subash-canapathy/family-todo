@@ -113,11 +113,11 @@ jobs:
           cd files
           sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS.txt"
           {
-            echo "**Windows:** download the zip, right-click it, choose Extract All, then open the app inside the unpacked folder. Windows warns the first time: choose More info, then Run anyway."
+            echo "**Windows** (11): download the zip, right-click it, choose Extract All, then open the app inside the unpacked folder. Windows warns the first time: choose More info, then Run anyway."
             echo
-            echo "**Mac:** download the zip, open it, and move Family ToDo to Applications. The Mac refuses to open it the first time: go to System Settings, Privacy & Security, and choose Open Anyway. Each new version asks again."
+            echo "**Mac** (macOS 26 or later): download the zip, open it, and move Family ToDo to Applications. Open it once. The Mac blocks it: choose Done, not Move to Trash. Within an hour, go to System Settings, Privacy & Security, scroll down, choose Open Anyway and enter your Mac password. Each new version asks again."
             echo
-            echo "**Android:** open the APK on your phone and allow installing from this source once."
+            echo "**Android** (10 or later): open the APK on your phone and allow installing from this source once."
             echo
             echo "SHA-256 checksums:"
             echo '```'; cat "$RUNNER_TEMP/SHA256SUMS.txt"; echo '```'

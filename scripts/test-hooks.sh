@@ -84,7 +84,7 @@ if command -v node >/dev/null; then
   [[ ! -s "$tmp/dart-calls" ]] || { echo "FAIL: format.sh formatted something other than an existing Dart file"; fail=1; }
   edit "$repo/a b.dart"
   [[ "$(cat "$tmp/dart-calls")" == "format $repo/a b.dart" ]] || { echo "FAIL: format.sh did not format a Dart file"; fail=1; }
-  rm "$dartbin/dart"; edit "$repo/a b.dart"
+  rm "$dartbin/dart"; edit "$repo/a b.dart" # without Dart, unless this computer has its own
 else
   echo "(node not found: skipped format.sh tests)"
 fi

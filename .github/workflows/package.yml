@@ -8,6 +8,7 @@ on:
       - .github/workflows/package.yml
       - scripts/release/**
       - scripts/*check-app.sh
+      - scripts/check-flutter.sh
       - pubspec.*
       - lib/**
       - packages/**
@@ -125,7 +126,10 @@ jobs:
           app="$RUNNER_TEMP/check/Family ToDo.app"
           [[ "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" == 26.0 ]] || { echo "::error::the oldest macOS version is not 26.0"; exit 1; }
           codesign --verify --deep --strict "$app"
-          lipo "$app/Contents/MacOS/Family ToDo" -verify_arch arm64 x86_64 # Apple and Intel Macs
+          # Built for Apple and Intel Macs: the starter and the app's own code.
+          for binary in "MacOS/Family ToDo" Frameworks/App.framework/App; do
+            lipo "$app/Contents/$binary" -verify_arch arm64 x86_64 || { echo "::error::$binary is not built for both kinds of Mac"; exit 1; }
+          done
           "$app/Contents/MacOS/Family ToDo" & pid=$!
           sleep 10
           kill -0 "$pid" || { echo "::error::the app stopped within 10 seconds"; exit 1; }

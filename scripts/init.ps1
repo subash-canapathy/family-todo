@@ -60,7 +60,7 @@ git config pull.ff only
 git config push.autoSetupRemote true
 
 if ($bash) {
-  $flutter = & $bash scripts/check-flutter.sh 2>&1 | Out-String
+  $flutter = & $bash scripts/check-flutter.sh 2>&1 | ForEach-Object { "$_" } | Out-String
   if ($LASTEXITCODE -eq 0) {
     Ok $flutter.Trim()
     flutter pub get --enforce-lockfile | Out-Null

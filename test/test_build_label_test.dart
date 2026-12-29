@@ -1,5 +1,6 @@
 import 'package:family_todo/main.dart';
 import 'package:family_todo/test_build_label.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,6 +68,11 @@ void main() {
         expect(
           tester.getTopLeft(find.text('A page')).dy,
           greaterThan(place.bottom),
+        );
+        expect(
+          SystemChrome.latestStyle?.statusBarIconBrightness,
+          brightness == Brightness.light ? Brightness.dark : Brightness.light,
+          reason: 'the clock and battery can be read on the label',
         );
         expect(
           inside.top,

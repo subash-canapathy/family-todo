@@ -14,7 +14,7 @@
 | TB-5 | Tester, all three | Open the build; go to another page; open a dialog | "Sample data only" is in sight the whole time | Automated |
 | TB-6 | Tester, phone 360 px wide, 200% text, light and dark | Open the build | The label is whole, below the camera, 4.5:1 or better, and covers nothing | Automated |
 | TB-7 | Tester with a screen reader | Move through the first page | "Sample data only" is read, on every page | Automated that it is exposed; heard by hand in the 3.5b pass |
-| TB-8 | Dev, CI | Look at the Package run of a PR that touches the app | Windows zip, APK and macOS zip can be downloaded. Windows and Mac were started from their zip; the Mac app's signature is valid and it runs on Apple and Intel Macs | Job logs |
+| TB-8 | Dev, CI | Look at the Package run of a PR that touches the app | Windows zip, APK and macOS zip can be downloaded. Windows and Mac were started from their zip; the Mac app's signature is valid and it is built for Apple and Intel Macs | Job logs |
 | TB-9 | Owner | Push a `v*` tag | The draft release has the three packages, `SHA256SUMS.txt`, install steps for each system, and `gh attestation verify` passes for each | That each package is included: `scripts/test-release.sh`. The rest: with the first tag |
 | TB-10 | Tester, own computer | Install each build with only the release notes to go by | It opens after the one-time prompt the notes describe | By hand, before the first release (RS4) |
 
