@@ -52,7 +52,7 @@ jobs:
       - run: scripts/test-release.sh
       - run: scripts/test-check-app.sh
   android:
-    if: github.ref != 'refs/heads/main' # built on the PR
+    if: github.ref != 'refs/heads/main' # on main only macOS is built; the PR built this
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -95,7 +95,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   windows:
-    if: github.ref != 'refs/heads/main' # built on the PR
+    if: github.ref != 'refs/heads/main' # on main only macOS is built; the PR built this
     runs-on: windows-latest
     timeout-minutes: 30
     steps:

@@ -32,7 +32,8 @@ the harness before you touch anything. Claude Code cloud sessions skip it; they 
 [`pubspec.yaml`](pubspec.yaml), exactly. For Android you need Android Studio, for macOS Xcode 26, and for
 Windows Visual Studio with "Desktop development with C++"; `flutter doctor` tells you what is missing. Then
 `scripts/check.sh` checks everything, and `flutter run` starts the app. Every PR that touches the app also
-offers test builds for Windows, macOS and Android, under Artifacts in its Package run.
+offers test builds for Windows and Android, under Artifacts in its Package run. The macOS one comes from the
+Package run on `main` after the merge.
 
 **Windows:** install [Git for Windows](https://git-scm.com/downloads/win) (it provides Git Bash),
 Node.js and Python 3 from python.org or winget (the Microsoft Store `python3` alias does not count). Claude Code runs this
