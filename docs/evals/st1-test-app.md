@@ -64,7 +64,13 @@ accessibility interface (MSAA), which has no text cursor; the newer one (UI Auto
 
 **Decision (owner, 2026-12-28):** keep Flutter and accept both limits (PLAN.md Amendment 12). A failure of ST1-10 for headings, or of ST1-13 for moving through text, no longer means another editor or stack.
 
-**Not run:** Narrator, VoiceOver, TalkBack, paper, a saved PDF in another app, and Android's print service.
+**By hand on a Mac (owner, 2026-12-29, release build of `main` on the owner's own Mac):**
+
+- **Printing (ST1-14, ST1-15):** "printing worked". Whether that was paper or a saved PDF wasn't noted, so neither row counts as a full pass yet.
+- **VoiceOver (ST1-10 to ST1-12):** "voice over worked". The words heard weren't written down.
+- **Reading a note by arrow keys with VoiceOver (part of ST1-13):** not tried.
+
+**Not run:** Narrator, TalkBack, a Windows 11 PC, and Android's print service. The owner has no Windows computer at the moment and will test there later.
 
 **For the hand pass:** the note's text leaves out list numbers, so "1. Candles" is heard as "Candles". The field "Plain text" under the note is Flutter's own, to compare with.
 For story 3.2: when a typed web address is edited in the middle, flutter_quill keeps a link to the old address.

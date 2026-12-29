@@ -31,7 +31,7 @@ The runners are Windows, macOS (ad-hoc signed app) and Android emulators with AP
 |---|---|---|---|---|
 | PR-11 | A real phone, Android 14 or later, APK installed by hand | Do PR-1 and PR-6 to PR-10, swiping the app away in PR-6. For PR-7, force Doze from a computer | Each passes as written above. The phone's maker and model are noted | not run |
 | PR-12 | Windows 11, from the unpacked zip | Do PR-4 and watch the screen, with "Do not disturb" off | A banner is seen within 80 seconds of the press, with the app's name and the right text | not run |
-| PR-13 | macOS 26 or later, ad hoc, downloaded | Press the notification button for the first time; allow notifications; close the window; wait | The permission prompt appears once and names the app. A banner is seen within 80 seconds of the press | not run |
+| PR-13 | macOS 26 or later, ad hoc, downloaded | Press the notification button for the first time; allow notifications; close the window; wait | The permission prompt appears once and names the app. A banner is seen within 80 seconds of the press | works with a build made on the owner's own Mac (owner, 2026-12-29): the notification came about 20 seconds after the press, and the app then quit by itself. Still to do with a downloaded build |
 | PR-14 | The same Mac | Do PR-2 and PR-3, with a local build: `scripts/probe/macos.sh "build/macos/Build/Products/Release/Family ToDo.app"` | They pass as written above, and no keychain password window is seen | not run |
 | PR-15 | A real phone with TalkBack | Move to the widget; listen; double-tap | The task's title is heard, with no unnamed parts, and the app opens | not run |
 
@@ -42,7 +42,7 @@ Run by [`scripts/probe/`](../../scripts/probe) in the workflow "Probe of the fre
 - **12.3a:** `flutter_secure_storage` keeps a secret on Windows and Android. On a Mac it needs the older login keychain (`usesDataProtectionKeychain: false`). After each update macOS asks for the login keychain's password before the new version may read it. See question 1.
 - **7.2b, 7.2c:** on Windows the hidden app keeps running, and `flutter_local_notifications` registers the unpackaged app with Windows itself (name, activator and the path of the program).
   Its `show()` never reports a failure. The path is stored on each start, so if someone moves the unzipped folder, a click on an old notification does nothing until the app has been started again.
-- **7.2a, 7.2c:** on a Mac the app keeps running after its window closes. Whether an ad-hoc app may show notifications is still open; PR-13 answers it by hand. macOS counted the notification as delivered although it wasn't allowed, so that count proves nothing.
+- **7.2a, 7.2c:** on a Mac the app keeps running after its window closes. An ad-hoc app may show notifications: the owner saw one on 2026-12-29 (PR-13). A downloaded build still has to show the same before the first release. In CI, macOS counted the notification as delivered although it wasn't allowed, so that count proves nothing.
 - **7.3a:** our own Kotlin alarm comes on time with the app's process gone, also in Doze. Android 10 was not tried with two alarms within nine minutes in Doze; Android's documentation says the second can be held back.
 - **11.1a:** the system's own "add widget" window works from inside the app.
 - **Costs:** `flutter_local_notifications` makes Android need `compileSdk` 37 and desugaring, and `flutter_secure_storage` brings in `jni`, which needs the Android SDK to build. The two permissions in the Android manifest stay for the real reminders.
