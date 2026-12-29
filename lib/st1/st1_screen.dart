@@ -3,8 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
+import '../design/controls.dart';
+import '../design/gallery.dart';
+import '../design/icons.dart';
+import '../design/pane_divider.dart';
+import '../design/rows.dart';
+import '../design/theme.dart';
+import '../design/tokens.dart';
 import 'announcer.dart';
-import 'focus_ring.dart';
 import 'note_editor.dart';
 import 'print_list.dart';
 import 'sample_list.dart';
@@ -20,7 +26,8 @@ Future<bool> printWithSystem(SampleList list) async {
 }
 
 /// The ST1 test app: one made-up list, to find out whether Flutter is good enough for formatted
-/// notes, printing and screen readers. Nothing is saved, and it isn't the app's design.
+/// notes, printing and screen readers. Nothing is saved. It wears the app's design (story 1.3); the
+/// real screens come with epic E3.
 class St1Screen extends StatefulWidget {
   const St1Screen({
     required this.lists,
@@ -88,16 +95,30 @@ class _St1ScreenState extends State<St1Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final parts = [
-      _Part(name: 'Lists', node: _parts[0], children: _lists()),
-      _Part(
-        name: _list.name,
-        node: _parts[1],
-        headingLevel: 1,
-        children: _tasks(),
+    final colours = AppColours.of(context);
+    final lists = _Part(name: 'Lists', node: _parts[0], children: _lists());
+    final tasks = _Part(
+      name: _list.name,
+      node: _parts[1],
+      header: ListHeader(
+        title: _list.name,
+        colour: _list.colour,
+        actions: [
+          AppButton.onHeader(
+            'Print or save as PDF',
+            icon: AppIcons.printer,
+            onPressed: _print,
+          ),
+        ],
       ),
-      _Part(name: 'Task details', node: _parts[2], children: _details()),
-    ];
+      side: isPhoneWidth(context) ? Space.m : Space.xxl,
+      children: _tasks(),
+    );
+    final details = _Part(
+      name: 'Task details',
+      node: _parts[2],
+      children: _details(),
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.f6): () => _movePart(1),
@@ -113,24 +134,49 @@ class _St1ScreenState extends State<St1Screen> {
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, size) {
-                final textScale =
-                    MediaQuery.textScalerOf(context).scale(16) / 16;
-                if (size.maxWidth < 900 * textScale) {
+                final width = layoutWidth(context, size.maxWidth);
+                final surfaced = ColoredBox(
+                  color: colours.surface,
+                  child: details,
+                );
+                // One page at a time, and details that slide in, come with the shell (3.1a).
+                if (width < PaneWidth.twoPanes) {
                   return SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: parts,
+                      children: [lists, tasks, surfaced],
                     ),
                   );
                 }
+                final middle = SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      tasks,
+                      if (width < PaneWidth.threePanes) surfaced,
+                    ],
+                  ),
+                );
                 return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final (i, part) in parts.indexed)
-                      Expanded(
-                        flex: const [2, 4, 4][i],
-                        child: SingleChildScrollView(child: part),
-                      ),
+                    SizedBox(
+                      width: PaneWidth.lists,
+                      child: SingleChildScrollView(child: lists),
+                    ),
+                    const VerticalDivider(),
+                    Expanded(
+                      child: width < PaneWidth.threePanes
+                          ? middle
+                          : ResizablePanes(
+                              paneName: 'task details',
+                              main: middle,
+                              pane: ColoredBox(
+                                color: colours.surface,
+                                child: SingleChildScrollView(child: details),
+                              ),
+                            ),
+                    ),
                   ],
                 );
               },
@@ -142,45 +188,95 @@ class _St1ScreenState extends State<St1Screen> {
   }
 
   List<Widget> _lists() => [
-    const Text('Test app with a made-up list. Nothing is saved.'),
     for (final list in widget.lists)
-      _RowButton(
+      SidebarRow(
         spoken:
             '${list.name}, ${list.tasks.where((task) => !task.done).length} open tasks',
         title: list.name,
+        colour: list.colour,
+        emoji: list.emoji,
+        count: list.tasks.where((task) => !task.done).length,
         selected: list == _list,
         onPressed: () => setState(() {
           _list = list;
           _open = _firstToShow(list);
         }),
       ),
-  ];
-
-  List<Widget> _tasks() => [
-    FocusRing(
-      child: FilledButton(
-        onPressed: _print,
-        child: const Text('Print or save as PDF'),
+    const Padding(
+      padding: EdgeInsets.all(Space.m),
+      child: Text(
+        'Test app with made-up lists. Nothing is saved.',
+        style: AppText.smallest,
       ),
     ),
-    AnnouncerText(_announcer),
-    for (final task in _list.tasks)
-      if (!task.done) _row(task),
-    const _Heading('Completed', level: 2),
-    for (final task in _list.tasks)
-      if (task.done) _row(task),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: AppButton.quiet(
+        'Design system',
+        icon: AppIcons.palette,
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (context) => const DesignGallery()),
+        ),
+      ),
+    ),
   ];
 
-  Widget _row(SampleTask task) => _TaskRow(
-    key: ObjectKey(task),
-    task: task,
+  List<Widget> _tasks() {
+    final open = [
+      for (final task in _list.tasks)
+        if (!task.done) _row(task),
+    ];
+    final done = [
+      for (final task in _list.tasks)
+        if (task.done) _row(task),
+    ];
+    return [
+      AnnouncerText(_announcer),
+      if (open.isNotEmpty) RowCard(children: open),
+      if (done.isNotEmpty) ...[
+        const SizedBox(height: Space.m),
+        Row(
+          children: [
+            const _Heading('Completed', level: 2),
+            const SizedBox(width: Space.s),
+            Text(
+              '${done.length}',
+              semanticsLabel:
+                  '${done.length} completed ${done.length == 1 ? 'task' : 'tasks'}',
+              style: AppText.label.copyWith(
+                color: AppColours.of(context).textQuiet,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+        RowCard(children: done),
+      ],
+    ];
+  }
+
+  Widget _row(SampleTask task) => TaskRow(
+    // Keeps the keyboard focus when the row moves to the other card.
+    key: GlobalObjectKey(task),
+    title: task.title,
     spoken: task.spoken(_list.today),
-    detail: [
-      if (task.due case final due?) dueText(due, _list.today),
+    details: [
+      if (task.due case final due?)
+        RowDetail(
+          dueLabel(due, _list.today, done: task.done),
+          icon: AppIcons.calendarDays,
+          overdue: due.isBefore(_list.today) && !task.done,
+        ),
       if (task.steps.isNotEmpty)
-        '${task.steps.where((step) => step.done).length} of ${task.steps.length} steps',
-      if (task.note != null) 'note',
-    ].join(' · '),
+        RowDetail(
+          '${task.steps.where((step) => step.done).length} of ${task.steps.length}',
+          icon: AppIcons.listChecks,
+        ),
+      if (task.note != null) const RowDetail('Note', icon: AppIcons.stickyNote),
+    ],
+    done: task.done,
+    important: task.important,
     selected: task == _open,
     onOpen: () => setState(() => _open = task),
     onDone: (done) => setState(() => task.done = done),
@@ -189,19 +285,26 @@ class _St1ScreenState extends State<St1Screen> {
 
   List<Widget> _details() {
     final open = _open;
-    if (open == null) return const [Text('No task is open')];
-    return [
-      _Heading(open.title, level: 3),
-      for (final step in open.steps)
-        FocusRing(
-          child: CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: step.done,
-            onChanged: (done) => setState(() => step.done = done!),
-            title: Text(step.title),
-          ),
+    if (open == null) {
+      return const [
+        Padding(
+          padding: EdgeInsets.all(Space.m),
+          child: Text('No task is open'),
         ),
+      ];
+    }
+    return [
+      Padding(
+        padding: const EdgeInsets.only(left: Space.m),
+        child: _Heading(open.title, level: 3),
+      ),
+      for (final step in open.steps)
+        AppCheckbox.step(
+          title: step.title,
+          value: step.done,
+          onChanged: (done) => setState(() => step.done = done),
+        ),
+      const SizedBox(height: Space.s),
       NoteEditor(
         key: ObjectKey(open),
         note: open.note,
@@ -212,15 +315,12 @@ class _St1ScreenState extends State<St1Screen> {
           if (hadNote != (note != null)) setState(() {});
         },
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: Space.l),
       // Flutter's own field: what goes wrong here too isn't the note editor's fault.
       TextFormField(
         key: ObjectKey((open, 'plain')),
         initialValue: 'Plain field to compare',
-        decoration: const InputDecoration(
-          labelText: 'Plain text',
-          border: OutlineInputBorder(),
-        ),
+        decoration: const InputDecoration(labelText: 'Plain text'),
       ),
     ];
   }
@@ -232,12 +332,16 @@ class _Part extends StatelessWidget {
     required this.name,
     required this.node,
     required this.children,
-    this.headingLevel = 2,
+    this.header,
+    this.side = Space.m,
   });
 
   final String name;
   final FocusNode node;
-  final int headingLevel;
+
+  /// Takes the place of the plain heading.
+  final Widget? header;
+  final double side;
   final List<Widget> children;
 
   @override
@@ -249,15 +353,28 @@ class _Part extends StatelessWidget {
     child: Focus(
       focusNode: node,
       child: FocusTraversalGroup(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Heading(name, level: headingLevel),
-              ...children,
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?header,
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: side,
+                vertical: Space.m,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (header == null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: Space.m),
+                      child: _Heading(name, level: 2, quiet: true),
+                    ),
+                  ...children,
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     ),
@@ -266,128 +383,25 @@ class _Part extends StatelessWidget {
 
 /// Android takes a heading from its level, Windows and macOS only from `header`.
 class _Heading extends StatelessWidget {
-  const _Heading(this.text, {required this.level});
+  const _Heading(this.text, {required this.level, this.quiet = false});
 
   final String text;
   final int level;
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
-    final styles = Theme.of(context).textTheme;
+    final c = AppColours.of(context);
     return Semantics(
       container: true,
       header: true,
       headingLevel: level,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: Space.s),
         child: Text(
           text,
-          style: level == 1 ? styles.headlineMedium : styles.titleLarge,
-        ),
-      ),
-    );
-  }
-}
-
-class _TaskRow extends StatelessWidget {
-  const _TaskRow({
-    required this.task,
-    required this.spoken,
-    required this.detail,
-    required this.selected,
-    required this.onOpen,
-    required this.onDone,
-    required this.onImportant,
-    super.key,
-  });
-
-  final SampleTask task;
-  final String spoken;
-  final String detail;
-  final bool selected;
-  final VoidCallback onOpen;
-  final ValueChanged<bool> onDone;
-  final VoidCallback onImportant;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    child: Row(
-      children: [
-        Semantics(
-          label: 'Completed: ${task.title}',
-          child: FocusRing(
-            child: Checkbox(
-              value: task.done,
-              onChanged: (done) => onDone(done!),
-            ),
-          ),
-        ),
-        Expanded(
-          child: _RowButton(
-            spoken: spoken,
-            title: task.title,
-            detail: detail,
-            selected: selected,
-            onPressed: onOpen,
-          ),
-        ),
-        SwitchButton(
-          label: 'Important: ${task.title}',
-          tooltip: 'Important',
-          icon: task.important ? Icons.star : Icons.star_border,
-          on: task.important,
-          onPressed: onImportant,
-        ),
-      ],
-    ),
-  );
-}
-
-/// A row that is said as one sentence.
-class _RowButton extends StatelessWidget {
-  const _RowButton({
-    required this.spoken,
-    required this.title,
-    required this.selected,
-    required this.onPressed,
-    this.detail = '',
-  });
-
-  final String spoken;
-  final String title;
-  final String detail;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: spoken,
-        child: Material(
-          color: selected ? theme.colorScheme.secondaryContainer : null,
-          child: FocusRing(
-            child: InkWell(
-              onTap: onPressed,
-              child: ExcludeSemantics(
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title),
-                      if (detail.isNotEmpty)
-                        Text(detail, style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          style: (level == 3 ? AppText.paneTitle : AppText.label).copyWith(
+            color: quiet ? c.textQuiet : c.text,
           ),
         ),
       ),

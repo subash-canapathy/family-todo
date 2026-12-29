@@ -1,5 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
+import 'package:family_todo/design/focus_ring.dart';
+import 'package:family_todo/design/theme.dart';
 import 'package:family_todo/st1/announcer.dart';
 import 'package:family_todo/st1/note_editor.dart';
 import 'package:family_todo/st1/note_format.dart';
@@ -35,6 +37,8 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(
       MaterialApp(
+        theme: lightTheme,
+        darkTheme: darkTheme,
         home: St1Screen(
           lists: lists,
           printList:
@@ -116,14 +120,26 @@ void main() {
     final screen = Offset.zero & tester.view.physicalSize;
     expect(screen.overlaps(box.localToGlobal(Offset.zero) & box.size), isTrue);
     var ringed = false;
-    bool isRing(Element element) => switch (element.widget) {
-      DecoratedBox(decoration: BoxDecoration(border: Border(:final top))) =>
-        top.width == 3,
-      InputDecorator(:final isFocused) => isFocused,
-      _ => false,
-    };
+    for (final ring in find.byKey(focusRingKey).evaluate()) {
+      final around = ring.renderObject! as RenderBox;
+      ringed =
+          ringed ||
+          (box.localToGlobal(Offset.zero) & box.size).overlaps(
+            around.localToGlobal(Offset.zero) & around.size,
+          );
+    }
+    // Fields draw their own.
     context.visitAncestorElements((element) {
-      ringed = isRing(element);
+      ringed =
+          ringed ||
+          switch (element.widget) {
+            DecoratedBox(
+              decoration: BoxDecoration(border: Border(:final top)),
+            ) =>
+              top.width == 3,
+            InputDecorator(:final isFocused) => isFocused,
+            _ => false,
+          };
       return !ringed && element.widget is! St1Screen;
     });
     expect(

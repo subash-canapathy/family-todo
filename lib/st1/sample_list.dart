@@ -2,13 +2,22 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../design/tokens.dart';
 import 'note_format.dart';
 
 /// The parts of a made-up list that the ST1 test app shows. Not the app's data model (epic E2).
 class SampleList {
-  SampleList({required this.name, required this.today, required this.tasks});
+  SampleList({
+    required this.name,
+    required this.today,
+    required this.tasks,
+    this.colour = ListColour.spruce,
+    this.emoji,
+  });
 
   final String name;
+  final ListColour colour;
+  final String? emoji;
   final DateTime today;
   final List<SampleTask> tasks;
 }
@@ -44,7 +53,7 @@ class SampleTask {
     title,
     done ? 'completed' : 'not completed',
     if (important) 'important',
-    if (due case final due?) dueText(due, today),
+    if (due case final due?) dueText(due, today, done: done),
     if (steps.isNotEmpty)
       '${steps.where((step) => step.done).length} of ${steps.length} steps done',
     if (note != null) 'has a note',
@@ -67,11 +76,28 @@ const _months = [
 ];
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-String dueText(DateTime due, DateTime today) {
-  final date =
-      '${_weekdays[due.weekday - 1]}, ${_months[due.month - 1]} ${due.day}';
-  return due.isBefore(today) ? 'overdue, $date' : 'due $date';
+/// For the row as a sentence.
+String dueText(DateTime due, DateTime today, {bool done = false}) =>
+    due.isBefore(today) && !done
+    ? 'overdue, ${_withWeekday(due)}'
+    : 'due ${_withWeekday(due)}';
+
+/// For the detail line (docs/design/design-system.md). What is done is never overdue.
+String dueLabel(DateTime due, DateTime today, {bool done = false}) {
+  int day(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  return switch (day(due) - day(today)) {
+    -1 => done ? 'Yesterday' : 'Overdue, yesterday',
+    < 0 when !done => 'Overdue, ${_months[due.month - 1]} ${due.day}',
+    0 => 'Today',
+    1 => 'Tomorrow',
+    _ => _withWeekday(due),
+  };
 }
+
+String _withWeekday(DateTime date) =>
+    '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} ${date.day}';
 
 Future<List<SampleList>> loadSampleLists() async => parseSampleLists(
   await rootBundle.loadString('docs/evals/mock-data/household.json'),
@@ -84,6 +110,10 @@ List<SampleList> parseSampleLists(String household) {
     for (final list in _objects(data['lists']))
       SampleList(
         name: list['name'] as String,
+        colour: ListColour.values.byName(
+          (list['colour'] as String).toLowerCase(),
+        ),
+        emoji: list['icon'] as String?,
         today: today,
         tasks: [
           for (final task in _objects(list['tasks']))

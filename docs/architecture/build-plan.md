@@ -346,7 +346,7 @@ Done when: a task added in one window appears in the other on the same computer,
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 6.2a | Settings page; those that follow the account and those that stay on the device; appearance, text size, reduce motion, formats | 2.4c, 3.1a | M |
+| 6.2a | Settings page; those that follow the account and those that stay on the device, also the width of Details; appearance, text size, reduce motion, formats | 2.4c, 3.1a | M |
 | 6.2b | About, licences, "Copy details for a problem report", notice of a new version | 6.2a, 1.4b | S |
 
 ---
