@@ -16,11 +16,11 @@ The in-app notice compares the running version with the latest release from `GET
 
 ### Phase 1 release workflow (issue #71)
 
-[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. All three systems are built.
+[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. All three systems are built. PRs skip the macOS build, because GitHub is often short of Mac runners: it runs after the merge to `main`, by hand (Actions, Package, Run workflow), and in a release run. If GitHub has no free Mac runner, the release waits: re-run the cancelled job.
 
 1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks, which include the app's analysis and tests, and the mock-data suite (issue #69) run; a missing suite fails the release. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
 2. **package / windows:** `flutter build windows --release`, zipped with the Visual C++ runtime. The job unpacks the zip, checks the runtime files and starts the app. A clean PC is still a manual check (RS4).
-3. **package / macos:** `flutter build macos --release`, ad-hoc signed and zipped. The job unpacks the zip, checks the signature, that it is built for Apple and Intel Macs, and starts the app. If GitHub has no free Mac runner, the job is cancelled after 15 minutes: re-run it, the release waits.
+3. **package / macos:** `flutter build macos --release`, ad-hoc signed and zipped. The job unpacks the zip, checks the signature, that it is built for Apple and Intel Macs, and starts the app.
 4. **package / android:** `flutter build apk --release`. This job has no key; the result carries only Flutter's debug signature.
 5. **sign-android:** the only job with the key. It uses the `release` environment, waits for the owner's approval, builds nothing, and signs with `apksigner`. It fails if the certificate is not the expected one or the APK is debuggable. Signing outside Gradle keeps the key away from app and plugin code, and the app scaffold needs no signing setup.
 6. **draft-release:** attests the three files [C1] and creates a draft GitHub Release with checksums. The owner publishes it.

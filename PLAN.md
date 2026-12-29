@@ -59,7 +59,7 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates`, `mock-tests` |
 | Mock-data tests | `docs/evals/mock-data/`, `scripts/test-mock-data.sh` | Made-up household and scenarios; CI job `mock-tests` checks them and, once the app exists, runs its tests on them |
 | Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip, signed Android APK and macOS zip; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
-| macOS checks | `.github/workflows/macos.yml` | Hook and release scripts on a Mac, only when they change; not a required check, since GitHub is often short of Mac runners |
+| macOS checks | `.github/workflows/macos.yml` | Hook and release scripts on a Mac, after a merge that changes them. No Mac job runs on PRs, since GitHub is often short of Mac runners; `package.yml` builds the Mac app after the merge too |
 | Security | `.github/workflows/codeql.yml`, `.github/workflows/codeql-kotlin.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`) and, when the Android app can change, on Kotlin, Conventional Commit PR titles (`pr-title`), SHA-pinned actions, Dart packages and the Android build kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |

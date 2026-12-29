@@ -1,10 +1,11 @@
 name: Package
 # Builds the Windows zip, the Android APK and the macOS zip. Runs on PRs that touch the app or the
-# packaging, and is called by release.yml for a real release. Holds no secrets: PR APKs get a throwaway signature, and
-# the release APK is signed in release.yml.
+# packaging, and is called by release.yml for a real release. PRs skip macOS, because GitHub is often
+# short of macOS runners: it is built after the merge to main, or by hand on any branch.
+# Holds no secrets: PR APKs get a throwaway signature, and the release APK is signed in release.yml.
 on:
   pull_request:
-    paths:
+    paths: &paths
       - .github/workflows/package.yml
       - scripts/release/**
       - scripts/*check-app.sh
@@ -17,6 +18,10 @@ on:
       - android/**
       - macos/**
       - windows/**
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
   workflow_call:
     inputs:
       version: { type: string, required: true }
@@ -46,6 +51,7 @@ jobs:
       - run: scripts/test-release.sh
       - run: scripts/test-check-app.sh
   android:
+    if: github.ref != 'refs/heads/main' # on main only macOS is built; the PR built this
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -85,6 +91,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   windows:
+    if: github.ref != 'refs/heads/main' # on main only macOS is built; the PR built this
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -106,6 +113,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   macos:
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
