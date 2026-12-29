@@ -53,10 +53,24 @@ rm -rf "$fake"
 grep -q "github.actor == github.repository_owner" .github/workflows/claude.yml \
   || { echo ".github/workflows/claude.yml must restrict @claude to the repo owner (github.actor == github.repository_owner)"; fail=1; }
 grep -q "COLLABORATOR" .github/workflows/claude.yml && { echo ".github/workflows/claude.yml still lets collaborators trigger @claude"; fail=1; }
-# GitHub is often short of macOS runners, and a job that gets none fails the PR (issue #84).
-# ci.yml runs on every PR, so it must not need one; macos.yml runs only when the scripts it tests change.
-grep -nE '^[^#]*macos-' .github/workflows/ci.yml \
-  && { echo ".github/workflows/ci.yml must not use a macOS runner (often unavailable); use macos.yml"; fail=1; }
+# GitHub is often short of macOS runners, and a job that gets none hangs and then fails the PR (issues #84, #105).
+# In a workflow that runs on PRs, a job that names a macOS runner must skip itself there.
+mac_on_prs() {
+  awk -v skip="    if: github.event_name != 'pull_request'" '
+    function report() { if (pr && mac && !skipped) { print file ": " job; found = 1 } mac = skipped = 0 }
+    FNR == 1 { report(); file = FILENAME; pr = jobs = 0; job = "" }
+    /^ *#/ { next }
+    /^on:.*pull_request/ || /^  pull_request(_target)?:/ { pr = 1 }
+    /^jobs:/ { jobs = 1 }
+    jobs && /^  [A-Za-z0-9_-]+: *(#.*)?$/ { report(); job = $1 }
+    jobs && /macos-/ { mac = 1 }
+    $0 == skip { skipped = 1 }
+    END { report(); exit !found }' "$@"
+}
+mac_on_prs .github/workflows/*.yml && { echo "these jobs need a macOS runner on PRs (often unavailable); add: if: github.event_name != 'pull_request'"; fail=1; }
+# self-test: a Mac job on PRs is caught, one that skips PRs is not
+printf 'on:\n  pull_request:\njobs:\n  mac:\n    runs-on: macos-26\n' | mac_on_prs - >/dev/null || { echo "macOS runner self-test failed: not caught"; fail=1; }
+printf "on:\n  pull_request:\njobs:\n  mac:\n    if: github.event_name != 'pull_request'\n    runs-on: macos-26\n" | mac_on_prs - >/dev/null && { echo "macOS runner self-test failed: false alarm"; fail=1; }
 # Dependabot PRs get no Actions secrets; the review job must skip them instead of failing
 grep -q "dependabot\[bot\]" .github/workflows/claude-review.yml \
   || { echo ".github/workflows/claude-review.yml must skip Dependabot PRs (they get no Actions secrets)"; fail=1; }

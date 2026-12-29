@@ -49,7 +49,7 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 - `scripts/init.sh` / `scripts/init.ps1`: one-time setup after cloning.
 - `scripts/check.sh`: harness validation, gate checks, then the app's checks (`scripts/check-app.sh`: format, analysis, tests, a build). Needs the exact Flutter version in `pubspec.yaml`. `SKIP_APP=1` skips the app's checks, only for changes without app files.
 - `flutter run -d macos` (or `windows`, or a phone): start the app. `flutter test` tests the app; `dart test` in `packages/engine` tests the engine.
-- Releases: `package.yml` builds the Windows zip and Android APK (plus a macOS test build on PRs), `release.yml` turns a `v*` tag into a draft release. Runbook: `docs/architecture/release-pipeline.md`.
+- Releases: `package.yml` builds the Windows zip and Android APK (plus a macOS test build after a merge to `main`; no Mac jobs run on PRs), `release.yml` turns a `v*` tag into a draft release. Runbook: `docs/architecture/release-pipeline.md`.
 
 ## Architecture
 Flutter app plus a separate pure-Dart sync engine (ADRs 0001, 0002).

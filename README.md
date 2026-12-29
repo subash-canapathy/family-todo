@@ -32,7 +32,8 @@ the harness before you touch anything. Claude Code cloud sessions skip it; they 
 [`pubspec.yaml`](pubspec.yaml), exactly. For Android you need Android Studio, for macOS Xcode 26, and for
 Windows Visual Studio with "Desktop development with C++"; `flutter doctor` tells you what is missing. Then
 `scripts/check.sh` checks everything, and `flutter run` starts the app. Every PR that touches the app also
-offers test builds for Windows, macOS and Android, under Artifacts in its Package run.
+offers test builds for Windows and Android, under Artifacts in its Package run. The macOS one comes from the
+Package run on `main` after the merge.
 
 **Windows:** install [Git for Windows](https://git-scm.com/downloads/win) (it provides Git Bash),
 Node.js and Python 3 from python.org or winget (the Microsoft Store `python3` alias does not count). Claude Code runs this
@@ -70,8 +71,9 @@ it with `/chore`. The issue list doubles as the friction log.
 
 ### What Runs on a PR
 - **CI** (`ci.yml`): `check`, `harness` and `gates`, plus a `hooks` job that tests the guard hook on Windows.
-- **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. Until the app exists it packages a throwaway sample.
-- **macOS scripts** (`macos.yml`): tests the hooks and release scripts on a Mac, only when they change. GitHub is often short of Mac runners, so it isn't a required check; if it was cancelled without starting, re-run it.
+- **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. The Mac app is built after the merge to `main`, not on the PR. Until the app exists it packages a throwaway sample.
+- **macOS scripts** (`macos.yml`): tests the hooks and release scripts on a Mac after a merge to `main` that changes them.
+- **No Mac jobs on PRs**, because GitHub is often short of Mac runners. To test a branch on a Mac first, open Actions, pick "Package" or "macOS scripts", choose Run workflow and select the branch. A Mac job on `main` that was cancelled without starting only needs a re-run.
 - **Security:** `codeql` and `pr-title` (Conventional Commit titles). Every action is pinned to a commit SHA, and `scripts/validate-harness.sh` enforces it. See [`SECURITY.md`](.github/SECURITY.md) to report a vulnerability.
 - **Mock-data tests** (`mock-tests` in `ci.yml`): checks the [made-up household](docs/evals/mock-data/README.md) and, once the app exists, runs its tests on it.
 - **Claude review bot** (`claude-review.yml`): leaves inline comments on every push. It skips fork and Dependabot PRs, since neither gets secrets.
