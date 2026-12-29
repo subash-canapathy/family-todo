@@ -37,6 +37,12 @@ jobs:
           build-mode: manual
           queries: security-extended
       - run: flutter build apk --debug
-      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      - id: analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:java-kotlin
+      - name: Check that the app's own Kotlin was read
+        # A Kotlin newer than CodeQL knows would otherwise leave this job green with nothing scanned.
+        env:
+          DATABASE: ${{ fromJSON(steps.analyze.outputs.db-locations).java }}
+        run: unzip -l "$DATABASE/src.zip" | grep 'familytodo/.*\.kt$'
