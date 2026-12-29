@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../texts.dart';
 import 'controls.dart';
 import 'focus_ring.dart';
 import 'theme.dart';
@@ -74,7 +75,7 @@ class _TaskRowState extends State<TaskRow> {
           child: Row(
             children: [
               AppCheckbox(
-                label: 'Completed: ${row.title}',
+                label: Texts.completedTask(row.title),
                 value: row.done,
                 onChanged: row.onDone,
               ),
@@ -85,7 +86,7 @@ class _TaskRowState extends State<TaskRow> {
                   child: assignee,
                 ),
               AppToggle.star(
-                label: 'Important: ${row.title}',
+                label: Texts.importantTask(row.title),
                 on: row.important,
                 onPressed: row.onImportant,
               ),

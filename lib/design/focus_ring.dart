@@ -133,3 +133,29 @@ class RingBox extends StatelessWidget {
 
 /// Finds the ring in tests.
 const focusRingKey = ValueKey('focus ring');
+
+/// Tab in reading order. Flutter's own leaves the focus out of sight when Tab goes from the last
+/// control of a scrolled page back to the first.
+class AppTabOrder extends ReadingOrderTraversalPolicy {
+  AppTabOrder() : super(requestFocusCallback: _focusAndShow);
+
+  /// For [MaterialApp.builder], which is around all pages and dialogs.
+  static Widget around(BuildContext context, Widget? child) =>
+      FocusTraversalGroup(policy: AppTabOrder(), child: child!);
+
+  static void _focusAndShow(
+    FocusNode node, {
+    ScrollPositionAlignmentPolicy? alignmentPolicy,
+    double? alignment,
+    Duration? duration,
+    Curve? curve,
+  }) {
+    node.requestFocus();
+    for (final edge in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(node.context!, alignmentPolicy: edge);
+    }
+  }
+}

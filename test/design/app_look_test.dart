@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind, Tristate;
 
+import 'package:family_todo/design/controls.dart';
 import 'package:family_todo/design/focus_ring.dart';
 import 'package:family_todo/design/rows.dart';
 import 'package:family_todo/design/tokens.dart';
@@ -8,8 +9,10 @@ import 'package:family_todo/st1/sample_list.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../st1/support.dart';
+import 'screen_checks.dart';
 import 'support.dart';
 
 void main() {
@@ -36,11 +39,11 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^New Year dinner, ')));
       await tester.pumpAndSettle();
       expect(colours(tester), AppColours.light);
-      expectReadable(tester);
+      expect(screenProblems(tester), isEmpty);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       await tester.pumpAndSettle();
       expect(colours(tester), AppColours.dark);
-      expectReadable(tester);
+      expect(screenProblems(tester), isEmpty);
       expect(
         tester.widget<ListHeader>(find.byType(ListHeader)).title,
         'New Year dinner',
@@ -79,6 +82,62 @@ void main() {
       tester.widget<ListHeader>(find.byType(ListHeader)).colour,
       ListColour.plum,
     );
+  });
+
+  testWidgets('DS-9: every list has its colour or its emoji in the sidebar', (
+    tester,
+  ) async {
+    await start(tester, const Size(1280, 800));
+    final rows = tester.widgetList<SidebarRow>(find.byType(SidebarRow));
+    expect(
+      [for (final row in rows) (row.title, row.colour, row.emoji)],
+      [for (final list in sampleLists()) (list.name, list.colour, list.emoji)],
+    );
+    for (final row in rows) {
+      Finder inside(Finder what) =>
+          find.descendant(of: find.byWidget(row), matching: what);
+      final square = inside(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox &&
+              (widget.decoration as BoxDecoration).color == row.colour.field,
+        ),
+      );
+      expect(square, row.emoji == null ? findsOneWidget : findsNothing);
+      if (row.emoji case final emoji?) {
+        expect(inside(find.text(emoji)), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('DS-4, DS-5: sizes of titles and icons, wide and on a phone', (
+    tester,
+  ) async {
+    for (final (size, title, task) in [
+      (const Size(1280, 800), 32.0, 16.0),
+      (const Size(360, 780), 30.0, 17.0),
+    ]) {
+      await start(tester, size);
+      double sizeIn(Type part, String text) => tester
+          .widget<Text>(
+            find.descendant(of: find.byType(part), matching: find.text(text)),
+          )
+          .style!
+          .fontSize!;
+      expect(sizeIn(ListHeader, 'Groceries'), title);
+      expect(sizeIn(TaskRow, 'Oat milk'), task);
+      for (final icon in find.byType(Icon).evaluate()) {
+        // The tick grows with its box.
+        if (icon.findAncestorWidgetOfExactType<AppCheckbox>() != null) continue;
+        final detail =
+            icon.findAncestorWidgetOfExactType<Wrap>() != null &&
+            icon.findAncestorWidgetOfExactType<TaskRow>() != null;
+        expect(
+          (icon.widget as Icon).size ?? IconTheme.of(icon).size,
+          detail ? 14 : 20,
+        );
+      }
+    }
   });
 
   group('DS-15: the line beside the details', () {
@@ -199,6 +258,15 @@ void main() {
       find.bySemanticsLabel('Return library books, completed, due Tue, Jan 5'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Tab from the last control shows the first one again', (
+    tester,
+  ) async {
+    await start(tester, const Size(1280, 800));
+    await tester.tap(find.text('Design system'));
+    await tester.pumpAndSettle();
+    expect(await keyboardProblems(tester), isEmpty);
   });
 
   testWidgets('DS-6: the page with every control opens and closes', (

@@ -1,6 +1,5 @@
 import 'dart:ui' show CheckedState, Tristate;
 
-import 'package:family_todo/design/focus_ring.dart';
 import 'package:family_todo/design/theme.dart';
 import 'package:family_todo/st1/announcer.dart';
 import 'package:family_todo/st1/note_editor.dart';
@@ -14,6 +13,7 @@ import 'package:flutter_quill/flutter_quill.dart' show ChangeSource;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design/screen_checks.dart';
 import 'support.dart';
 
 void main() {
@@ -53,28 +53,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  List<SemanticsNode> allNodes(WidgetTester tester) {
-    final result = <SemanticsNode>[];
-    bool visit(SemanticsNode node) {
-      if (!node.isMergedIntoParent) result.add(node);
-      node.visitChildren(visit);
-      return true;
-    }
-
-    visit(
-      tester
-          .binding
-          .renderViews
-          .single
-          .owner!
-          .semanticsOwner!
-          .rootSemanticsNode!,
-    );
-    return result;
-  }
-
   Iterable<SemanticsData> data(WidgetTester tester) =>
-      allNodes(tester).map((node) => node.getSemanticsData());
+      semanticsNodes(tester).map((node) => node.getSemanticsData());
 
   NoteEditorState editor(WidgetTester tester) =>
       tester.state(find.byType(NoteEditor));
@@ -111,44 +91,6 @@ void main() {
       return !inside;
     });
     return inside;
-  }
-
-  /// On the screen, and with a ring or a field's own border around it.
-  void expectFocusIsVisible(WidgetTester tester) {
-    final context = FocusManager.instance.primaryFocus!.context!;
-    final box = context.findRenderObject()! as RenderBox;
-    final screen = Offset.zero & tester.view.physicalSize;
-    expect(screen.overlaps(box.localToGlobal(Offset.zero) & box.size), isTrue);
-    var ringed = false;
-    for (final ring in find.byKey(focusRingKey).evaluate()) {
-      final around = ring.renderObject! as RenderBox;
-      ringed =
-          ringed ||
-          (box.localToGlobal(Offset.zero) & box.size).overlaps(
-            around.localToGlobal(Offset.zero) & around.size,
-          );
-    }
-    // Fields draw their own.
-    context.visitAncestorElements((element) {
-      ringed =
-          ringed ||
-          switch (element.widget) {
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(:final top)),
-            ) =>
-              top.width == 3,
-            InputDecorator(:final isFocused) => isFocused,
-            _ => false,
-          };
-      return !ringed && element.widget is! St1Screen;
-    });
-    expect(
-      ringed,
-      isTrue,
-      reason:
-          'no ring around ${[for (final node in data(tester))
-            if (node.flagsCollection.isFocused == Tristate.isTrue) node.label]}',
-    );
   }
 
   testWidgets('three named regions in order, each with a heading', (
@@ -229,7 +171,8 @@ void main() {
     expect(note(tester).value, 'No nuts: allergies. #party');
     expect(note(tester).flagsCollection.isFocused, Tristate.isFalse);
 
-    final owner = allNodes(tester).firstWhere((node) => node.label == 'Note');
+    final owner = semanticsNodes(tester)
+        .firstWhere((node) => node.label == 'Note');
     void act(SemanticsAction action, [Object? argument]) =>
         tester.binding.performSemanticsAction(
           SemanticsActionEvent(
@@ -406,7 +349,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.f6);
       await tester.pumpAndSettle();
-      expectFocusIsVisible(tester);
+      expect(focusIsVisible(tester), isTrue);
     }
     for (
       var i = 0;
@@ -420,7 +363,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.f6);
     await tester.pumpAndSettle();
     expect(note(tester).flagsCollection.isFocused, Tristate.isFalse);
-    expectFocusIsVisible(tester);
+    expect(focusIsVisible(tester), isTrue);
     await tester.pump(const Duration(seconds: 1));
   });
 
@@ -473,7 +416,7 @@ void main() {
             seen.add(node.label);
           }
         }
-        expectFocusIsVisible(tester);
+        expect(focusIsVisible(tester), isTrue);
       }
       return seen;
     }
@@ -560,21 +503,4 @@ void main() {
       isTrue,
     );
   });
-
-  for (final (name, size, text) in [
-    ('360 px', const Size(360, 780), 1.0),
-    ('360 px and 200% text', const Size(360, 780), 2.0),
-    ('a wide window and 200% text', const Size(1200, 900), 2.0),
-  ]) {
-    testWidgets(
-      '$name: nothing overflows, controls are named and large enough',
-      (tester) async {
-        await show(tester, size: size, text: text);
-        expect(tester.takeException(), isNull);
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-      },
-    );
-  }
 }

@@ -291,32 +291,6 @@ void main() {
     );
   });
 
-  for (final brightness in Brightness.values) {
-    for (final (size, text) in [
-      (const Size(1280, 1800), 1.0),
-      (const Size(360, 6000), 1.0),
-      (const Size(360, 12000), 2.0),
-      (const Size(1280, 6000), 2.0),
-    ]) {
-      testWidgets(
-        'DS-2, DS-10: the controls at ${size.width.round()} px, ${brightness.name}, text x$text',
-        (tester) async {
-          await showInApp(
-            tester,
-            const DesignGallery(),
-            size: size,
-            text: text,
-            brightness: brightness,
-          );
-          expect(tester.takeException(), isNull);
-          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-          expectReadable(tester);
-        },
-      );
-    }
-  }
-
   test('no text style forgets the app font', () {
     for (final theme in [lightTheme, darkTheme]) {
       for (final style in [

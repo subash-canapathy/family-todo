@@ -53,7 +53,7 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 
 ## Architecture
 Flutter app plus a separate pure-Dart sync engine (ADRs 0001, 0002).
-- `lib/`, `test/`: the app. `packages/engine/`: the engine, which never imports Flutter. One pub workspace, so one `pubspec.lock`.
+- `lib/`, `test/`: the app. Words people see go in `lib/texts.dart`; every screen gets a `checkScreen` call in `test/design/screens_test.dart`. `packages/engine/`: the engine, which never imports Flutter. One pub workspace, so one `pubspec.lock`.
 - `android/`, `macos/`, `windows/`: the system projects. No `web/` (Amendment 1).
 - Kotlin lives only in `android/`, for what Flutter can't do there. CodeQL scans it (`codeql-kotlin.yml`); it can't read Dart, which `flutter analyze` checks.
 - The format hook runs `dart format` on each Dart file you edit. Nothing formats Kotlin: follow the style of the file.

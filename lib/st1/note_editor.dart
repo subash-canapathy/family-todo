@@ -12,17 +12,18 @@ import '../design/controls.dart';
 import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
+import '../texts.dart';
 import 'announcer.dart';
 import 'note_format.dart';
 import 'note_semantics.dart';
 
 /// The four kinds of formatting a note can have (ADR 0012), with their keys.
 enum NoteFormat {
-  bold('Bold', AppIcons.bold, LogicalKeyboardKey.keyB),
-  italic('Italic', AppIcons.italic, LogicalKeyboardKey.keyI),
-  underline('Underline', AppIcons.underline, LogicalKeyboardKey.keyU),
+  bold(Texts.bold, AppIcons.bold, LogicalKeyboardKey.keyB),
+  italic(Texts.italic, AppIcons.italic, LogicalKeyboardKey.keyI),
+  underline(Texts.underline, AppIcons.underline, LogicalKeyboardKey.keyU),
   numberedList(
-    'Numbered list',
+    Texts.numberedList,
     AppIcons.listOrdered,
     LogicalKeyboardKey.keyO,
     shift: true,
@@ -44,7 +45,11 @@ enum NoteFormat {
 
   String get keys {
     final mac = defaultTargetPlatform == TargetPlatform.macOS;
-    return [mac ? 'Cmd' : 'Ctrl', if (shift) 'Shift', key.keyLabel].join('+');
+    return [
+      mac ? Texts.cmdKey : Texts.ctrlKey,
+      if (shift) Texts.shiftKey,
+      key.keyLabel,
+    ].join('+');
   }
 }
 
@@ -106,7 +111,7 @@ class NoteEditorState extends State<NoteEditor> {
     controller.formatSelection(
       on ? format._attribute : Attribute.clone(format._attribute, null),
     );
-    widget.announcer.say(context, '${format.label} ${on ? 'on' : 'off'}');
+    widget.announcer.say(context, Texts.formatNow(format.label, on: on));
   }
 
   KeyEventResult? _onKey(KeyEvent event, Object? _) {
@@ -179,7 +184,7 @@ class NoteEditorState extends State<NoteEditor> {
         Semantics(
           container: true,
           explicitChildNodes: true,
-          label: 'Formatting',
+          label: Texts.formatting,
           child: Wrap(
             children: [
               for (final format in NoteFormat.values)
@@ -201,7 +206,7 @@ class NoteEditorState extends State<NoteEditor> {
             borderRadius: BorderRadius.circular(Corner.card),
           ),
           child: NoteSemantics(
-            label: 'Note',
+            label: Texts.note,
             // The document always ends with a line end that nobody typed.
             text: text.substring(0, text.length - 1),
             selection: controller.selection,
@@ -251,7 +256,7 @@ class _FormatButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppToggle(
     label: format.label,
-    tooltip: '${format.label} (${format.keys})',
+    tooltip: Texts.withKeys(format.label, format.keys),
     icon: format.icon,
     on: on,
     onPressed: onPressed,
@@ -261,9 +266,9 @@ class _FormatButton extends StatelessWidget {
 /// Notes have no pictures (ADR 0012). A pasted one shows as this text and isn't saved.
 class _NoPictures extends EmbedBuilder {
   @override
-  String get key => 'unknown';
+  String get key => 'unknown'; // not shown
 
   @override
   Widget build(BuildContext context, EmbedContext embedContext) =>
-      const Text('[picture, not saved]');
+      const Text(Texts.pictureNotSaved);
 }

@@ -35,21 +35,17 @@ Keep the screenshots, with the system, its version and the date, as evidence on 
 | DS-13 | macOS 26, by the owner | Start the app offline; go through both screens; switch the system between light and dark; use Tab and F6; show a name with an emoji or Chinese letters | Font and icons are there without a network; the switch needs no restart; the focus is always easy to find; no empty squares in place of letters; the owner accepts the look | not run |
 | DS-14 | Windows 11 and Android 10 or later, builds from CI | As DS-13; also set the system's text to its largest | As DS-13; text grows with the setting, up to 200%, and stays readable | not run |
 
-**Out of scope:** the three-layout shell with back and focus rules (3.1a), so widths under 1100 px are judged only by DS-10; reusable checks and Windows contrast themes (1.3b); Settings with its theme and
+**Out of scope:** the three-layout shell with back and focus rules (3.1a), so widths under 1100 px are judged only by DS-10; reusable checks (1.3b); Windows contrast themes (#104); Settings with its theme and
 text-size choices, so large text isn't judged on macOS; saving, sync and sharing, since the app has only sample data.
 
 ## Results, 2026-12-28
 
-All tests in `test/design` and `test/st1` pass. "Partly" means they don't check everything under "Pass when", so the row is not a pass yet; task 1.3b's reusable checks can close these.
+All tests in `test/design` and `test/st1` pass. "Partly" means they don't check everything under "Pass when", so the row is not a pass yet. Brought up to date on 2026-12-29 with task 1.3b's [checks for every screen](screen-checks.md), which closed DS-4, DS-5, DS-9 and DS-10.
 
 | Id | Covered by tests | Gap |
 |---|---|---|
-| DS-1, DS-2, DS-3, DS-7, DS-8, DS-15 | Yes | None |
-| DS-4 | Partly | That screens use the phone sizes, and that no other font is named |
-| DS-5 | Partly | Icon sizes, tooltips, and that no icon comes from another set |
-| DS-6 | Partly | Not every control by keys: the checkbox, star, dialog, menu and buttons are |
-| DS-9 | Partly | The colour of each list in the sidebar |
-| DS-10 | Partly | The app's screen at these sizes in dark; a direct check that titles aren't cut off |
+| DS-1 to DS-5, DS-7 to DS-10, DS-15 | Yes | None |
+| DS-6 | Partly | Tab reaches every control, but only the checkbox, star, dialog, menu and buttons are also used by keys |
 
 - **DS-11: fail**, on one point. The details pane lacks the open task's checkbox and star, which the picture has and the app can already do. They come with task 3.2a. Colours, type, corners and the order of the panes match, light and dark.
 - **DS-12: fail**, on one point. The focus ring goes around a task's title area, because its checkbox and star take the focus by themselves; the picture has it around the whole row, which comes with the arrow keys in task 3.1a. The dialog and the rings were looked at in screenshots too; hover and an open menu were not.
