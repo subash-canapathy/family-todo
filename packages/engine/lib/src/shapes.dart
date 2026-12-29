@@ -59,8 +59,10 @@ class AddWinsSet {
     }
   }
 
+  void addAll(Map<String, Object?> entries) => entries.forEach(add);
+
   void joinFrom(AddWinsSet other) {
     remove(other._removed);
-    other._entries.forEach(add);
+    addAll(other._entries);
   }
 }

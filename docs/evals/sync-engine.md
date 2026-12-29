@@ -1,6 +1,6 @@
 # Evals: sync engine
 
-- Issue #95, story 2.1 in the [build plan](../architecture/build-plan.md): tasks 2.1a and 2.1c first, 2.1b in the second PR. Written on 2026-12-28. SE-1 to SE-17 pass; SE-18 to SE-21 are not run (2.1b).
+- Issue #95, story 2.1 in the [build plan](../architecture/build-plan.md): tasks 2.1a and 2.1c first, 2.1b in the second PR. Written on 2026-12-28. All pass.
 - Spec: PLAN.md Part B, synchronization acceptance requirements 1, 2, 3, 4, 6, 8, 12; [sync-design.md](../architecture/sync-design.md);
   ADRs [0002](../decisions/0002-sync-mechanism.md), [0011](../decisions/0011-mixed-app-versions.md), [0012](../decisions/0012-limits-note-format-and-speed.md).
 - Personas: **Owner** has the list in their drive; **Member** shares it. The rules are the same on macOS, Windows and Android, so no platform is named.
@@ -38,7 +38,7 @@
 | SE-18 | 12 | Write `list.json` and an inbox with lists, tasks, steps, categories, deleted items and waiting changes; read them; write again. Add unknown fields, items and header fields first | Everything is the same after each round, unknown data included. The header has the three version numbers, all 1, and both checksums. Recent changes say that a note changed, without its text, and never blank a note | None yet |
 | SE-19 | 3, 12 | Change one character in the header, then in the body. Cut the file short. Then read an undamaged file with a higher `minWriter`, then also a higher `minReader`, with a body this version can't read | The first three are reported as damaged and never joined. The last two are reported as "may show, not write" and "may do neither", never as damaged | SYNC-25 (damage only) |
 | SE-20 | 1 | Each limit of ADR 0012 for titles, steps, notes, names, tasks and categories: one below, at, and one above, with emoji. Then two people offline go over a limit together | Typing or adding is refused above the limit, with both numbers. Reading and joining keep everything, uncut. Deleting makes room at once | None yet |
-| SE-21 | n/a | Write a list with 2,000 usual tasks and 2,000 recent changes, from a fixed seed | `list.json` is at most 3 MB; the measured size is in the PR | None yet |
+| SE-21 | n/a | Write a list with 2,000 usual tasks, every field changed once, and 2,000 recent changes, from a fixed seed | `list.json` is at most 3 MB. Measured: 2.76 MB | None yet |
 
 ## End to end, later
 The SYNC scenarios are in [`mock-data/scenarios/sync.json`](mock-data/scenarios/sync.json). They need several devices and the mock drive, so **all stay `planned` here**.
@@ -59,4 +59,5 @@ For the owner or an ADR; no row above decides them. Until then the engine follow
 1. **ADR candidate:** someone restores a task while another person, who hasn't seen that, deletes it again. Which one wins?
 2. **ADR candidate:** someone deletes a step while another person ticks or renames it. Is the step gone, as for a task, or does it stay?
 3. **ADR candidate:** someone deletes a category from the list while another person puts it on a task. What does the task show?
-4. A member could write the owner's name as the author. Joining can't notice that; only the check against the owner's own inbox can (sync-design.md), and it comes later. SE-10 and SE-11 don't claim it.
+4. **ADR candidate:** ADR 0006 has no row for who added a task. The engine drops it in a move and a copy, like the assignee, so no member's ID ends up in another list.
+5. A member could write the owner's name as the author. Joining can't notice that; only the check against the owner's own inbox can (sync-design.md), and it comes later. SE-10 and SE-11 don't claim it.

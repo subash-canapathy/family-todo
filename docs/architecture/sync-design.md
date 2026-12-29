@@ -65,6 +65,18 @@ Key: + meets, ~ meets with extra mechanism, - fails or high risk.
 - **list.json:** header (`format`, `minWriter`, `minReader`, `listId`, `ownerKey`, `writtenBy`, `hlc`, `sha256(body)`, and the header's own checksum); body with entities, one register per field, tombstones and purged-ID set, version vector, and `recentOps` (last 30 days; feeds activity notifications for #11; for a note it holds only that it changed, not the text, [ADR 0012](../decisions/0012-limits-note-format-and-speed.md)).
 - **Field register (Amendment 5c):** last writer wins. Winner = highest `(hlc, opId)`, where `hlc` is a UTC millisecond timestamp (see Time); the losing value is discarded, not kept. The join is commutative, associative and idempotent.
 
+### File format 1
+Written by `packages/engine/lib/src/file_envelope.dart`, `shared_doc_json.dart` and `op_json.dart`; the names of fields are in `rules.dart`. It can change freely until the first real list is on a real drive (ADR 0011).
+- **Around every file:** JSON in exactly three lines: the header, the header's checksum, the body. The header holds the body's checksum. Both are SHA-256 over the exact bytes, so an app can check the version numbers without reading the body.
+  This part never changes. A file that was reformatted by hand counts as damaged.
+- **Body of `list.json`:** `items` (each with where it is, `fields` as registers, `sets` as add-wins sets, `life` and `forGood` for deletion), `removed` (IDs after the clean-up), `seen` (version vector), `marks`, and `recent` (recent changes and the date they start).
+  A value set by the change that made its item doesn't repeat that change's ID and time.
+- **Body of an inbox:** `changes`, and `devices` with the format each understands.
+- **Extra header fields** of a newer app never change their value. If two copies differ, the larger text stays, so a newer app that needs another value uses a new name.
+- **Marks** (move, copy, series; ADR 0011) are written only for fields and items that format 1 doesn't have. Those of format 1 are fixed in every app, so a file can't alter them. A newer app sends the marks with the change that uses
+  them. Something without marks is kept in every case.
+- **Size:** 2.8 MB for 2,000 usual tasks with every field changed once, and 2,000 recent changes (target 3 MB, ADR 0012).
+
 ### Per-field conflict policy (requirements 2, 3)
 | Field | Policy |
 |---|---|

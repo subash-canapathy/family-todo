@@ -38,14 +38,16 @@ class VersionVector implements SeenChanges {
     _closeGap(device);
   }
 
+  /// Adds every change up to [upTo], and the single ones in [beyond].
+  void addAll(String device, int upTo, Iterable<int> beyond) {
+    if (upTo > this.upTo(device)) _upTo[device] = upTo;
+    (_beyond[device] ??= {}).addAll(beyond);
+    _closeGap(device);
+  }
+
   void joinFrom(VersionVector other) {
     for (final device in other.devices.toList()) {
-      if (other.upTo(device) > upTo(device)) {
-        _upTo[device] = other.upTo(device);
-      }
-      final beyond = other._beyond[device];
-      if (beyond != null) (_beyond[device] ??= {}).addAll(beyond);
-      _closeGap(device);
+      addAll(device, other.upTo(device), {...?other._beyond[device]});
     }
   }
 

@@ -136,7 +136,7 @@ void main() {
         daniel.life('cake', Life.restored),
       ];
       final forGood = priya.life('cake', Life.deletedForGood);
-      priya.doc.removeContent('cake', Stamp(priya.clock.next(), 'clean-up'));
+      priya.doc.removeContent(['cake'], Stamp(priya.clock.next(), 'clean-up'));
       final cleaned = snapshot(priya.doc);
       expect(cleaned, isNot(contains('"title": [\n    "cake"')));
 
@@ -157,7 +157,7 @@ void main() {
     test('a restore that races the clean-up never gives an empty task', () {
       final deleted = priya.life('cake', Life.deleted);
       daniel.receive([deleted]);
-      priya.doc.removeContent('cake', Stamp(priya.clock.next(), 'clean-up'));
+      priya.doc.removeContent(['cake'], Stamp(priya.clock.next(), 'clean-up'));
       daniel.millis += 60000;
       daniel.life('cake', Life.restored);
       daniel.join(priya.doc);
@@ -166,8 +166,11 @@ void main() {
 
     test('the clean-up refuses a task that is not deleted, and the list', () {
       final stamp = Stamp(priya.clock.next(), 'clean-up');
-      expect(() => priya.doc.removeContent('cake', stamp), throwsStateError);
-      expect(() => priya.doc.removeContent(listId, stamp), throwsArgumentError);
+      expect(() => priya.doc.removeContent(['cake'], stamp), throwsStateError);
+      expect(
+        () => priya.doc.removeContent([listId], stamp),
+        throwsArgumentError,
+      );
     });
   });
 
@@ -176,7 +179,7 @@ void main() {
     final rename = daniel.set('icing', 'title', 'Lemon icing');
     final forGood = priya.life('cake', Life.deletedForGood);
     final late = copyOf(priya.doc)
-      ..removeContent('cake', Stamp(priya.clock.next(), 'clean-up'));
+      ..removeContent(['cake'], Stamp(priya.clock.next(), 'clean-up'));
     final doc = settle([step, rename, forGood]);
     expect(doc.isGone('icing'), isTrue);
 
@@ -255,7 +258,7 @@ void main() {
     ]) {
       expect(forged.apply(op), OpResult.applied);
     }
-    forged.removeContent('cake', Stamp(forger.clock.next(), 'clean-up'));
+    forged.removeContent(['cake'], Stamp(forger.clock.next(), 'clean-up'));
 
     final seen = priya.doc.seen.upTo('forger');
     expect(priya.doc.joinFrom(forged), isFalse);
@@ -412,7 +415,7 @@ void main() {
     daniel.doc.apply(inMilk);
     priya.receive([inCake, priya.life('milk', Life.deleted)]);
     expect(priya.doc.items['x']!.parentId, 'cake');
-    priya.doc.removeContent('milk', Stamp(priya.clock.next(), 'clean-up'));
+    priya.doc.removeContent(['milk'], Stamp(priya.clock.next(), 'clean-up'));
     expect(priya.doc.apply(inMilk), OpResult.itemRemoved);
     daniel.join(priya.doc);
     daniel.receive([inCake]);
@@ -427,7 +430,7 @@ void main() {
       priya
         ..addStep('x', 'cake')
         ..life('cake', Life.deleted);
-      priya.doc.removeContent('cake', Stamp(priya.clock.next(), 'clean-up'));
+      priya.doc.removeContent(['cake'], Stamp(priya.clock.next(), 'clean-up'));
       final inMilk = daniel.addStep('x', 'milk');
       final applied = copyOf(priya.doc)..apply(inMilk);
       final joined = copyOf(priya.doc)..joinFrom(daniel.doc);

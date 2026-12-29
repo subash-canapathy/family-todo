@@ -1,5 +1,6 @@
 import 'hlc.dart';
 import 'json_value.dart';
+import 'rules.dart';
 
 /// One change to one item, made on one device. It says what it does in terms of the fixed shapes,
 /// so an older app can apply a change of a kind it doesn't know (ADR 0011).
@@ -17,9 +18,11 @@ class Op {
     Map<String, Write> writes = const {},
     this.life,
     this.lifeBase,
-    Object? unknown,
+    Map<String, Object?> marks = const {},
+    Map<String, Object?> unknown = const {},
   }) : writes = Map.unmodifiable(writes),
-       unknown = freezeJson(unknown) {
+       marks = freezeJson(marks)! as Map<String, Object?>,
+       unknown = freezeJson(unknown)! as Map<String, Object?> {
     if (seq < 1) throw ArgumentError.value(seq, 'seq', 'starts at 1');
   }
 
@@ -53,14 +56,45 @@ class Op {
   /// The change that had last deleted or restored the item, as this device saw it.
   final String? lifeBase;
 
-  /// Whatever else the change does that this app can't read, exactly as it came. If there is any,
-  /// the whole change waits for a newer app.
-  final Object? unknown;
+  /// [Marks] for fields and items that format 1 doesn't have, so that older apps know what to do
+  /// with them. By [Marks.keyOf].
+  final Map<String, Object?> marks;
+
+  /// Whatever else the change does that this app can't read, by name and exactly as it came. If
+  /// there is any, the whole change waits for a newer app.
+  final Map<String, Object?> unknown;
 
   Stamp get stamp => Stamp(hlc, id);
 
   bool get hasUnknownShape =>
-      unknown != null || writes.values.any((w) => w is UnknownWrite);
+      unknown.isNotEmpty ||
+      writes.values.any((w) => w is UnknownWrite || w is OmittedValue);
+
+  /// This change as kept in the record of recent changes: it says that a note changed, but not to
+  /// what, so long notes aren't stored once per edit (ADR 0012).
+  Op forRecentChanges() {
+    final write = writes[Field.note];
+    if (write is! SetField) return this;
+    return Op(
+      id: id,
+      deviceId: deviceId,
+      seq: seq,
+      actor: actor,
+      hlc: hlc,
+      itemId: itemId,
+      kind: kind,
+      format: format,
+      create: create,
+      writes: {
+        ...writes,
+        Field.note: OmittedValue(base: write.base),
+      },
+      life: life,
+      lifeBase: lifeBase,
+      marks: marks,
+      unknown: unknown,
+    );
+  }
 }
 
 /// Makes an item inside [parentId]. Making an item that exists already is not a second item.
@@ -91,6 +125,14 @@ class SetField extends Write {
   final Object? value;
 
   /// The change that had set the value this device saw before editing.
+  final String? base;
+}
+
+/// In the record of recent changes: a field was set, but the value isn't kept there. Can never be
+/// applied.
+class OmittedValue extends Write {
+  const OmittedValue({this.base});
+
   final String? base;
 }
 
