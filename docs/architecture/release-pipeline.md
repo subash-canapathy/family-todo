@@ -16,7 +16,7 @@ The in-app notice compares the running version with the latest release from `GET
 
 ### Phase 1 release workflow (issue #71)
 
-[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. Windows and Android are built today. PRs also get a macOS test build; macOS joins the release in story 1.4.
+[`release.yml`](../../.github/workflows/release.yml) runs when a tag `vX.Y.Z` is pushed. [`package.yml`](../../.github/workflows/package.yml) does the building, for releases and for PRs that touch the app or the packaging. The scripts are in `scripts/release/`. Windows and Android are built today. PRs skip the macOS build, because GitHub is often short of Mac runners: it runs after the merge to `main`, by hand (Actions, Package, Run workflow), and in a release run. If GitHub has no free Mac runner, the release waits: re-run the cancelled job. macOS joins the release files in story 1.4.
 
 1. **verify:** `check-tag.sh` stops the release unless the tag is on `main`, an app exists and the tag matches the version in `pubspec.yaml`. Then the repo's checks, which include the app's analysis and tests, and the mock-data suite (issue #69) run; a missing suite fails the release. The build number is the run number + 1000, so it always goes up, as Android updates need. Don't rename `release.yml`: a new file restarts the run number.
 2. **package / windows:** `flutter build windows --release`, zipped with the Visual C++ runtime. The job unpacks the zip, checks the runtime files and starts the app. A clean PC is still a manual check (RS4).
