@@ -19,6 +19,11 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) step flutter build windows --debug ;;
   *)
     if [[ -n "${ANDROID_HOME:-}" ]]; then step flutter build apk --debug
-    else echo "(no Android SDK, ANDROID_HOME is not set: compiling the app for this computer without packaging it)"; step flutter build bundle --target-platform linux-x64; fi ;;
+    else
+      echo "(no Android SDK, ANDROID_HOME is not set: compiling the app without packaging it)"
+      # For this computer: building SQLite into the default, Android, needs the Android SDK.
+      case "$(uname -m)" in aarch64|arm64) cpu=arm64 ;; *) cpu=x64 ;; esac
+      step flutter build bundle --target-platform="linux-$cpu"
+    fi ;;
 esac
 echo "app OK"

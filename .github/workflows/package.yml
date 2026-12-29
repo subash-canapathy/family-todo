@@ -72,6 +72,12 @@ jobs:
           grep -q "^package: name='io.github.subashcanapathy.familytodo'" badging.txt
           grep -Eq "^(minS|s)dkVersion:'29'" badging.txt
           grep -q "^application-label:'Family ToDo'" badging.txt
+      - name: Check that SQLite is inside, for each kind of phone
+        run: |
+          unzip -l out/app-to-sign.apk > contents.txt
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            grep "lib/$abi/libsqlite3.so" contents.txt || { echo "::error::no SQLite for $abi"; exit 1; }
+          done
       - name: Rehearse signing with a throwaway key
         if: github.event_name == 'pull_request'
         run: |
@@ -106,6 +112,14 @@ jobs:
       - name: Zip it and start it from the zip
         shell: pwsh
         run: scripts/release/package-windows.ps1 -AppDir . -ZipPath "out/family-todo-$env:VERSION-windows-x64.zip"
+      - name: Check that SQLite is in the zip
+        shell: pwsh
+        run: |
+          $zip = [IO.Compression.ZipFile]::OpenRead((Get-Item out/*.zip).FullName)
+          $found = $zip.Entries.FullName -like '*/sqlite3.dll'
+          $zip.Dispose()
+          if (-not $found) { throw 'no SQLite in the zip' }
+          $found
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows

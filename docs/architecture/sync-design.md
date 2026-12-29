@@ -90,8 +90,17 @@ Written by `packages/engine/lib/src/file_envelope.dart`, `shared_doc_json.dart` 
 | position | Fractional-index string register; ties broken on entityId; no rebalancing writes. |
 | My Day, groups, list order, settings, **reminders** (per user, Amendment 6c) | Personal doc only. All are LWW registers. Reminder time is keyed by task, or by series for a repeating task; snooze and acknowledgement by occurrence ([ADR 0004](../decisions/0004-reminders-and-notifications.md)). |
 
+### On the device
+`packages/engine/lib/src/local_store.dart`, one SQLite database per account:
+- For each document the last copy as a whole file, also what this app can't read, with its date, and the changes made here that aren't done yet (the outbox). What people see is the copy with those changes applied.
+- An edit only adds to the outbox. Its number (`seq`) and time (HLC) are given out in the same transaction, so two processes never use one twice.
+- One sync at a time: the one that syncs keeps a transaction open in a second, empty database. That works between processes and between isolates of one process, and ends when the app is killed.
+- The database has a version of its own. An older app doesn't open a newer one. Nothing of it goes into Android's backup or to a new phone.
+- **A computer restored from a backup, or a copied user folder,** brings back an old database with the same device ID. Two different changes can then have the same device and number, so a number in the version vector
+  doesn't prove that a change arrived. Task 2.4a has to notice this and give the device a new ID before it sends anything; 2.4d simulates it.
+
 ### Algorithms
-**Local edit:** one SQLite transaction applies the op locally and appends it to the outbox; UI shows "not yet saved to <owner>'s drive". A note being typed is first a local draft with its time and `base`, and becomes one op after a pause (ADR 0012).
+**Local edit:** one SQLite transaction appends the op to the outbox; UI shows "not yet saved to <owner>'s drive". A note being typed is first a local draft with its time and `base`, and becomes one op after a pause (ADR 0012).
 
 **Sync cycle (any device):**
 1. **Push to inbox:** read inbox, union with outbox, write. Graph: upload session with `if-match` [1], retry on 412. Drive: note `version`/`headRevisionId`, read back after writing, redo if ops are missing [10].
