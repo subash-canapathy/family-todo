@@ -17,6 +17,7 @@ The spike IDs are in [sync-design.md](../../docs/architecture/sync-design.md#spi
 | SY6 | both | Poll cost and coverage: Graph item GET on another user's drive, delta on a shared folder, Drive `changes.list` on picked files. |
 | SY7 | both | Is a content write cut off mid-upload always old or new, never partial? |
 | SY8 | Drive | After trash and restore, does `list.json` keep its ID and the member's Picker grant? |
+| SY9 | OneDrive | With `Files.ReadWrite` alone, can the app bring a list's folder back from the recycle bin, with the same ID and the member's access? |
 | ST2 (part) | both | Desktop loopback PKCE with two accounts per provider; refresh tokens survive a restart in the OS keychain. Android and Windows legs run with the app at the implementation gate. |
 
 ## Method (planned)

@@ -377,7 +377,7 @@ Done when: a task added in one window appears in the other on the same computer,
 |---|---|---|---|
 | 7.3a | Kotlin alarms that read the schedule, and re-arm after restart, update and travel (RM1, RM5, RM7) | 7.1a, 1.2d | L |
 | 7.3b | Android notifications with Done and Snooze, taken in once by the app | 7.3a | M |
-| 7.3c | Background sync, best effort, never at the same time as the app's own; on the mock drive (RM8, first half) | 7.3a, 2.4c, 2.4d | M |
+| 7.3c | Background sync, best effort, never at the same time as the app's own; on the mock drive (RM8, first half), whose folder must then also be locked between isolates | 7.3a, 2.4c, 2.4d | M |
 
 #### 7.4 As a user, I learn about reminders I missed
 *Phase 4 · Amendment 6d*
@@ -523,7 +523,7 @@ The release gate of Amendments 7 and 8. 12.1 and 12.2 need no screens, so they r
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 12.2a | OneDrive tests SY1, SY4, SY5, SY6, SY7 | 12.1a | M |
+| 12.2a | OneDrive tests SY1, SY4, SY5, SY6, SY7, SY9 | 12.1a | M |
 | 12.2b | Google Drive tests SY2, SY3 (desktop), SY5, SY6, SY7, SY8 | 12.1a | M |
 | 12.2c | Results into ADR 0002 and the permissions ADR; mock drive corrected to match what was seen | 12.2a, 12.2b, 2.2c | M |
 
