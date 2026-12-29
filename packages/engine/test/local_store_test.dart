@@ -266,13 +266,17 @@ void main() {
 
     test('and one runs when several start at the same moment', () async {
       open();
-      final path = folder.path;
-      final start = DateTime.now().millisecondsSinceEpoch + 500;
-      final ran = await Future.wait([
-        for (var i = 0; i < 3; i++) _syncAtMoments(path, start, 100),
-      ]);
-      for (var moment = 0; moment < 100; moment++) {
-        expect(ran.any((r) => r[moment]), isTrue, reason: 'moment $moment');
+      final windows = [
+        for (var i = 0; i < 3; i++) await _Window.start(folder.path),
+      ];
+      for (var round = 0; round < 100; round++) {
+        // The next round waits for all of them: a slow one still holding the lock would fail it.
+        final moment = DateTime.now().millisecondsSinceEpoch + 3;
+        final ran = await Future.wait(windows.map((w) => w.syncAt(moment)));
+        expect(ran, contains(true), reason: 'round $round');
+      }
+      for (final window in windows) {
+        window.stop();
       }
     });
 
@@ -473,26 +477,54 @@ Future<String?> _syncInIsolate(String folder) => Isolate.run(() async {
   return ran;
 });
 
-/// Starts a sync every 10 ms from [start] on, and says which ones ran.
-Future<List<bool>> _syncAtMoments(String folder, int start, int times) =>
-    Isolate.run(() async {
-      final store = LocalStore.open(
-        Directory(folder),
-        provider: 'mock',
-        memberKey: 'priya',
-      );
-      final ran = <bool>[];
-      for (var i = 0; i < times; i++) {
-        while (DateTime.now().millisecondsSinceEpoch < start + i * 10) {}
-        final sync = await store.sync((_) async {
-          await Future<void>.delayed(const Duration(milliseconds: 2));
-          return true;
-        });
-        ran.add(sync ?? false);
-      }
-      store.close();
-      return ran;
-    });
+/// Another isolate with the same store, which starts a sync at the moment it is told.
+class _Window {
+  _Window._(this._moments, this._answers);
+
+  static Future<_Window> start(String folder) async {
+    final port = ReceivePort();
+    await Isolate.spawn(_run, (folder, port.sendPort));
+    final answers = StreamIterator<Object?>(port);
+    await answers.moveNext();
+    return _Window._(answers.current! as SendPort, answers);
+  }
+
+  final SendPort _moments;
+  final StreamIterator<Object?> _answers;
+
+  /// Whether the sync ran.
+  Future<bool> syncAt(int moment) async {
+    _moments.send(moment);
+    await _answers.moveNext();
+    return _answers.current! as bool;
+  }
+
+  void stop() {
+    _moments.send(null);
+    _answers.cancel();
+  }
+
+  static Future<void> _run((String, SendPort) args) async {
+    final (folder, answers) = args;
+    final store = LocalStore.open(
+      Directory(folder),
+      provider: 'mock',
+      memberKey: 'priya',
+    );
+    final moments = ReceivePort();
+    answers.send(moments.sendPort);
+    await for (final moment in moments) {
+      if (moment == null) break;
+      while (DateTime.now().millisecondsSinceEpoch < (moment as int)) {}
+      final sync = await store.sync((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        return true;
+      });
+      answers.send(sync ?? false);
+    }
+    store.close();
+  }
+}
 
 String _nameOf(String provider, String memberKey) {
   final folder = Directory.systemTemp.createTempSync('name');
