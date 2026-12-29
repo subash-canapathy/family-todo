@@ -52,7 +52,7 @@ failure of either of the first two means the stack fallback in ADR 0001, and tha
 | Rows, headings and regions aren't exposed to Narrator, NVDA or VoiceOver on desktop | None within Flutter; fallback stack |
 | Announcements work differently on each system, and Android discourages them | Live regions on Android; announcements elsewhere only where they work; every message is also on screen |
 | Custom actions don't reach desktop screen readers | Not relied on: every action is a real button or menu item |
-| Windows contrast themes, or reduced motion, aren't reported on desktop | A small native check; Settings has Reduce motion |
+| Windows contrast themes, or reduced motion, aren't reported on desktop | A small native check; Settings has Reduce motion. *Found: Flutter's Windows source reports that a contrast theme is on, but not its colours, so the app has to ask Windows for those (#104).* |
 | The macOS text size isn't reported | Text size in Settings |
 
 ## Test matrix
@@ -66,6 +66,7 @@ failure of either of the first two means the stack fallback in ADR 0001, and tha
 The oldest supported systems are Windows 11, macOS 26 and Android 10 (owner, 2026-12-28; ADR 0001).
 
 - **In CI, on every change:** each screen has names and roles for all controls, targets are large enough, contrast holds in both themes, and nothing overflows at 200% text and at 360 px width.
+  A new screen gets all of this from one `checkScreen` call in `test/design/screens_test.dart`, one for each state worth checking (a dialog, an empty list). Its words go in `lib/texts.dart`.
 - **By hand, before the first release and after big changes:** the twelve tasks below, on each row of the matrix (Amendment 8b). No daily screen-reader user is available to test (owner, 2026-12-28), so the owner or a helper follows written steps, and the results say so.
 
 1. Sign in and finish setup. 2. Add a task with a date in plain words. 3. Complete it and undo. 4. Add and tick a step. 5. Set a reminder and answer it when it goes off. 6. Reorder two tasks.

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'texts.dart';
+
 /// Puts "Sample data only" above every page, so nobody takes a test build for the real app.
 /// Every build works on made-up data until the real drives come in (build plan, 12.6a).
 class TestBuildLabel extends StatelessWidget {
@@ -47,7 +49,7 @@ class TestBuildLabel extends StatelessWidget {
                   child: Semantics(
                     container: true,
                     child: Text(
-                      'Sample data only',
+                      Texts.testBuild,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: text,

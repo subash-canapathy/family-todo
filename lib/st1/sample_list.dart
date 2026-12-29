@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../design/tokens.dart';
+import '../texts.dart';
 import 'note_format.dart';
 
 /// The parts of a made-up list that the ST1 test app shows. Not the app's data model (epic E2).
@@ -48,39 +49,23 @@ class SampleTask {
   /// In the format of ADR 0012, or null when there is none.
   List<NoteOp>? note;
 
-  /// The row's title as one sentence, in the order navigation.md sets.
-  String spoken(DateTime today) => [
+  String spoken(DateTime today) => Texts.spokenTask(
     title,
-    done ? 'completed' : 'not completed',
-    if (important) 'important',
-    if (due case final due?) dueText(due, today, done: done),
-    if (steps.isNotEmpty)
-      '${steps.where((step) => step.done).length} of ${steps.length} steps done',
-    if (note != null) 'has a note',
-  ].join(', ');
+    done: done,
+    important: important,
+    due: due == null ? null : dueText(due!, today, done: done),
+    steps: steps.isEmpty
+        ? null
+        : (steps.where((step) => step.done).length, steps.length),
+    hasNote: note != null,
+  );
 }
-
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /// For the row as a sentence.
 String dueText(DateTime due, DateTime today, {bool done = false}) =>
     due.isBefore(today) && !done
-    ? 'overdue, ${_withWeekday(due)}'
-    : 'due ${_withWeekday(due)}';
+    ? Texts.spokenOverdue(due)
+    : Texts.spokenDue(due);
 
 /// For the detail line (docs/design/design-system.md). What is done is never overdue.
 String dueLabel(DateTime due, DateTime today, {bool done = false}) {
@@ -88,16 +73,13 @@ String dueLabel(DateTime due, DateTime today, {bool done = false}) {
       DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
       Duration.millisecondsPerDay;
   return switch (day(due) - day(today)) {
-    -1 => done ? 'Yesterday' : 'Overdue, yesterday',
-    < 0 when !done => 'Overdue, ${_months[due.month - 1]} ${due.day}',
-    0 => 'Today',
-    1 => 'Tomorrow',
-    _ => _withWeekday(due),
+    -1 => done ? Texts.yesterday : Texts.overdueYesterday,
+    < 0 when !done => Texts.overdueSince(due),
+    0 => Texts.today,
+    1 => Texts.tomorrow,
+    _ => Texts.weekdayDate(due),
   };
 }
-
-String _withWeekday(DateTime date) =>
-    '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} ${date.day}';
 
 Future<List<SampleList>> loadSampleLists() async => parseSampleLists(
   await rootBundle.loadString('docs/evals/mock-data/household.json'),

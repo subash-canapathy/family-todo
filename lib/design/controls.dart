@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../texts.dart';
 import 'focus_ring.dart';
 import 'icons.dart';
 import 'theme.dart';
@@ -159,7 +160,7 @@ class AppToggle extends StatelessWidget {
     required this.on,
     required this.onPressed,
     super.key,
-  }) : tooltip = 'Important',
+  }) : tooltip = Texts.important,
        icon = on ? AppIcons.starFilled : AppIcons.star,
        _star = true;
 
@@ -504,11 +505,11 @@ class AppDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     void confirm() => Navigator.pop(context, true);
     return AlertDialog(
-      title: Text(title),
+      title: Semantics(header: true, headingLevel: 1, child: Text(title)),
       content: SingleChildScrollView(child: Text(text)),
       actions: [
         AppButton.outlined(
-          'Cancel',
+          Texts.cancel,
           onPressed: () => Navigator.pop(context, false),
         ),
         destructive
