@@ -31,9 +31,8 @@ implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before an
 3. Implementation stage only: `/feature <issue#>` or `/fix <issue#>`.
 4. `/review-local` to self-review, then `/ship` to open the PR.
 5. CI (check, harness, gates) and the Claude review bot run on the PR; the owner can mention `@claude` on a PR or issue for follow-ups (it ignores everyone else).
-6. The owner approves and squash-merges.
-   - PRs from committers need the owner's approving review (CODEOWNERS).
-   - PRs authored by the owner's own account (including Claude sessions using the owner's credentials) can't be approved by the owner; GitHub forbids self-approval. The owner merges them with admin rights only when CI is green and the bot review has no unresolved blocking findings.
+6. The owner squash-merges, only when CI is green and the bot review has no unresolved blocking findings. GitHub requires the checks, not an approval.
+   - Before anyone else gets write access, the owner turns the approval rule back on in `scripts/protect-main.sh`; without it they could merge on their own.
 
 ### Subagent personas
 In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus

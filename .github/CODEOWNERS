@@ -1,2 +1,2 @@
-# The repo owner must approve every change.
+# GitHub asks the repo owner to review PRs that others open. Approval isn't required to merge (scripts/protect-main.sh).
 * @subash-canapathy
