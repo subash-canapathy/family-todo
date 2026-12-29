@@ -15,7 +15,7 @@ class ResizablePanes extends StatefulWidget {
     required this.main,
     required this.pane,
     required this.paneName,
-    this.firstWidth = PaneWidth.details,
+    required this.width,
     super.key,
   });
 
@@ -24,7 +24,9 @@ class ResizablePanes extends StatefulWidget {
 
   /// What a screen reader calls the pane.
   final String paneName;
-  final double firstWidth;
+
+  /// Of the pane, as the person wants it. A small window can show less, without forgetting it.
+  final ValueNotifier<double> width;
 
   @override
   State<ResizablePanes> createState() => _ResizablePanesState();
@@ -36,8 +38,6 @@ class _ResizablePanesState extends State<ResizablePanes> {
   /// How far the line can be grabbed on each side: 24 px together, and only over empty margins.
   static const _grab = 12.0;
 
-  // As wide as the person wants it. A small window can show less, without forgetting it.
-  late double _wanted = widget.firstWidth;
   double _dragFrom = 0;
   double _dragWidth = 0;
   bool _dragging = false;
@@ -52,8 +52,8 @@ class _ResizablePanesState extends State<ResizablePanes> {
       final most = max(PaneWidth.leastDetails, size.maxWidth - leftForMain - 1);
       double fit(double width) =>
           width.clamp(PaneWidth.leastDetails, most).toDouble();
-      final width = fit(_wanted);
-      void resize(double to) => setState(() => _wanted = fit(to));
+      final width = fit(widget.width.value);
+      void resize(double to) => setState(() => widget.width.value = fit(to));
 
       return Stack(
         children: [
@@ -123,7 +123,7 @@ class _ResizablePanesState extends State<ResizablePanes> {
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
               dragStartBehavior: DragStartBehavior.down,
-              onDoubleTap: () => resize(widget.firstWidth),
+              onDoubleTap: () => resize(PaneWidth.details),
               onHorizontalDragStart: (drag) => setState(() {
                 _dragging = true;
                 _dragFrom = drag.globalPosition.dx;

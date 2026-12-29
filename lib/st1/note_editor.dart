@@ -58,12 +58,16 @@ class NoteEditor extends StatefulWidget {
     required this.note,
     required this.onChanged,
     required this.announcer,
+    required this.onEscape,
+    required this.onSidebarKey,
     super.key,
   });
 
   final List<NoteOp>? note;
   final ValueChanged<List<NoteOp>?> onChanged;
   final Announcer announcer;
+  final VoidCallback onEscape;
+  final VoidCallback onSidebarKey;
 
   @override
   State<NoteEditor> createState() => NoteEditorState();
@@ -119,10 +123,21 @@ class NoteEditorState extends State<NoteEditor> {
     if (event.logicalKey == LogicalKeyboardKey.tab) {
       return KeyEventResult.ignored;
     }
+    // The editor would keep this one for its own menu.
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      if (event is KeyDownEvent) widget.onEscape();
+      return KeyEventResult.handled;
+    }
     final keyboard = HardwareKeyboard.instance;
     final mac = defaultTargetPlatform == TargetPlatform.macOS;
     final command = mac ? keyboard.isMetaPressed : keyboard.isControlPressed;
     if (!command || keyboard.isAltPressed) return null;
+    // The editor would make a heading.
+    if (event.logicalKey == LogicalKeyboardKey.digit1 &&
+        !keyboard.isShiftPressed) {
+      if (event is KeyDownEvent) widget.onSidebarKey();
+      return KeyEventResult.handled;
+    }
     for (final format in NoteFormat.values) {
       if (event.logicalKey == format.key &&
           keyboard.isShiftPressed == format.shift) {
@@ -150,7 +165,6 @@ class NoteEditorState extends State<NoteEditor> {
     (LogicalKeyboardKey.keyF, false), // the editor's own search window
     for (final digit in [
       LogicalKeyboardKey.digit0,
-      LogicalKeyboardKey.digit1,
       LogicalKeyboardKey.digit2,
       LogicalKeyboardKey.digit3,
       LogicalKeyboardKey.digit4,
