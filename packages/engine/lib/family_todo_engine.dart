@@ -12,6 +12,7 @@ export 'src/ids.dart';
 export 'src/inbox.dart';
 export 'src/limits.dart';
 export 'src/list_file.dart';
+export 'src/local_store.dart';
 export 'src/op.dart';
 export 'src/order_key.dart';
 export 'src/rules.dart';

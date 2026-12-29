@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing leaves the phone, neither to a backup nor to a new phone: old changes that were
+     still waiting would be sent again. Everything comes back from the drive after signing in.
+     Since Android 12, android:allowBackup="false" alone doesn't stop a move to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="device_sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="device_sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

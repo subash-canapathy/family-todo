@@ -202,7 +202,7 @@ Pure Dart, no screens, built against the mock drive. Every task runs on GraphLik
 
 | Task | What | After | Size |
 |---|---|---|---|
-| 2.4a | Sync cycle: inbox, publish, confirm by reading back, pull; full sync at start; polling; one sync at a time | 2.2b, 2.3a | L |
+| 2.4a | Sync cycle: inbox, publish, confirm by reading back, pull; full sync at start; polling; one sync at a time; a time limit for every request; a new device ID after the database was restored or copied | 2.2b, 2.3a | L |
 | 2.4b | Failures: sign-in expired, drive full, throttled, cut off, overwritten; none loses a change | 2.4a, 2.2c | M |
 | 2.4c | Personal document through the same cycle: My Day, groups, list order, settings, reminders | 2.4a | M |
 | 2.4d | First simulation: many devices with faults, wrong clocks and restarts at every step, both modes; checks that all copies agree, and measures speed at the sizes from 0.2 | 2.4b, 2.1c | L |
