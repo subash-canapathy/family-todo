@@ -3,6 +3,7 @@
 /// Pure Dart: no Flutter imports, so its tests run without a device (ADR 0001).
 library;
 
+export 'src/drive_store.dart';
 export 'src/file_envelope.dart'
     show FileContent, FileDamaged, FileHeader, FileRead, FileTooNew;
 export 'src/format.dart';

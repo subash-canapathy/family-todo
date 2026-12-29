@@ -219,6 +219,7 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStor
 | SY6 (#8, #9) | Poll cost and coverage | Graph item GET in another drive; delta on shared folder; Drive `changes.list` coverage of picked files; quota per device-day | Changes detected within one interval; within quota |
 | SY7 (#8, #9) | Atomic content write when interrupted | Cut connection mid-write 100 times | Always old or new, never partial |
 | SY8 (#9) | Restore from trash keeps file ID and Picker grant | Trash `list.json`, restore, member reads | Member access unchanged |
+| SY9 (#8) | Restore from OneDrive's recycle bin | With `Files.ReadWrite` alone: trash a list's folder, restore it, member reads and writes | Same ID, member access unchanged |
 
 This table is a summary. The exact pass rules, and what changes if a test fails, are in [ADR 0002](../decisions/0002-sync-mechanism.md#if-a-drive-test-fails).
 
