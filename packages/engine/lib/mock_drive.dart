@@ -5,3 +5,5 @@
 library;
 
 export 'src/mock_drive.dart';
+export 'src/mock_faults.dart';
+export 'src/sample_household.dart';

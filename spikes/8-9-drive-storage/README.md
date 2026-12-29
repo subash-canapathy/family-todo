@@ -12,7 +12,7 @@ The spike IDs are in [sync-design.md](../../docs/architecture/sync-design.md#spi
 | SY1 | OneDrive | Does a stale `if-match` get 412 on simple `PUT /content` and on upload sessions? |
 | SY2 | Drive | Is `If-Match` ignored on `files.update`, and do `version` / `headRevisionId` reveal interleaved writes? |
 | SY3 | Drive | Under `drive.file`: does a folder pick expose its children; can a member pick `list.json` and their inbox in one Picker session; who owns a file a member creates in the owner's folder? |
-| SY4 | OneDrive | Folder shared read and one child shared write: does personal OneDrive enforce both? Which stable user ID matches the permission? Does the invitation link open through `/shares`? Is `Files.ReadWrite` enough for the member, or is `.All` needed ([ADR 0013](../../docs/decisions/0013-permissions-and-google-testing-status.md))? |
+| SY4 | OneDrive | Folder shared read and one child shared write: does personal OneDrive enforce both? Which stable user ID matches the permission, and is it the one in `lastModifiedBy`? Does the invitation link open through `/shares`? Is `Files.ReadWrite` enough for the member, or is `.All` needed ([ADR 0013](../../docs/decisions/0013-permissions-and-google-testing-status.md))? |
 | SY5 | both | After the owner removes a member, how long until the member's writes get 403/404? |
 | SY6 | both | Poll cost and coverage: Graph item GET on another user's drive, delta on a shared folder, Drive `changes.list` on picked files. |
 | SY7 | both | Is a content write cut off mid-upload always old or new, never partial? |
