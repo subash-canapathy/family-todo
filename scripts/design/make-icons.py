@@ -21,7 +21,7 @@ from picosvg.svg import SVG
 ICONS = """sun star star-filled calendar-days user inbox list-checks bell repeat tag sticky-note
 users user-plus search settings lightbulb cloud-check cloud-upload cloud-off check plus x
 chevron-down chevron-right ellipsis trash-2 arrow-up-down arrow-left printer bold italic underline
-list-ordered circle-alert triangle-alert palette""".split()
+list-ordered circle-alert triangle-alert palette panel-left""".split()
 FIRST = 0xE000
 UNITS = 960  # 40 for each of Lucide's 24
 STROKE = "1.75"  # docs/design/design-system.md

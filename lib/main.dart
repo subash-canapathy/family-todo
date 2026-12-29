@@ -6,8 +6,8 @@ import 'design/focus_ring.dart';
 import 'design/theme.dart';
 import 'probe/probe.dart';
 import 'probe/probe_page.dart';
+import 'shell/app_shell.dart';
 import 'st1/sample_list.dart';
-import 'st1/st1_screen.dart';
 import 'test_build_label.dart';
 import 'texts.dart';
 
@@ -24,7 +24,7 @@ Future<void> main(List<String> arguments) async {
   }
 }
 
-/// Shows the ST1 test app, and the system checks of task 1.2d, until the real screens replace them.
+/// With made-up lists, and the system checks of task 1.2d, until the real drives come in.
 class FamilyToDoApp extends StatelessWidget {
   const FamilyToDoApp({required this.lists, this.probe, super.key});
 
@@ -40,7 +40,7 @@ class FamilyToDoApp extends StatelessWidget {
       title: Texts.appName,
       builder: (context, page) =>
           AppTabOrder.around(context, TestBuildLabel.around(context, page)),
-      home: St1Screen(lists: lists),
+      home: AppShell(lists: lists),
       routes: {
         ProbePage.route: (context) => ProbePage(probe: probe ?? Probe()),
       },

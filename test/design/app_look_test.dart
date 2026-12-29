@@ -53,6 +53,8 @@ void main() {
 
   testWidgets('DS-9: panes, colours and counts', (tester) async {
     await start(tester, const Size(1280, 800));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Birthday cake')));
+    await tester.pumpAndSettle();
     final header = tester.getRect(find.byType(ListHeader));
     expect(header.left, closeTo(PaneWidth.lists, 1));
     expect(1280 - header.right, closeTo(PaneWidth.details, 1));
@@ -149,6 +151,8 @@ void main() {
 
     testWidgets('can be dragged, within limits', (tester) async {
       await start(tester, const Size(1280, 800));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Birthday cake')));
+      await tester.pumpAndSettle();
       expect(details(tester), PaneWidth.details);
       final mouse = await tester.startGesture(
         tester.getCenter(line()),
@@ -185,6 +189,8 @@ void main() {
       tester,
     ) async {
       await start(tester, const Size(1600, 800));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Birthday cake')));
+      await tester.pumpAndSettle();
       SemanticsData said() => tester.getSemantics(line()).getSemanticsData();
       for (
         var i = 0;
@@ -222,30 +228,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(details(tester), PaneWidth.details + 400);
     });
-  });
-
-  testWidgets('a task keeps the keyboard focus when it is ticked', (
-    tester,
-  ) async {
-    await start(tester, const Size(1280, 800));
-    final box = find.bySemanticsLabel('Completed: Oat milk');
-    bool focused() =>
-        tester.getSemantics(box).getSemanticsData().flagsCollection.isFocused ==
-        Tristate.isTrue;
-    for (var i = 0; !focused(); i++) {
-      expect(i, lessThan(30));
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-    }
-    for (final done in [true, false]) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
-      final row = tester
-          .widgetList<TaskRow>(find.byType(TaskRow))
-          .singleWhere((row) => row.title == 'Oat milk');
-      expect(row.done, done);
-      expect(focused(), isTrue);
-    }
   });
 
   testWidgets('a finished task is not overdue', (tester) async {

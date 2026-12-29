@@ -149,13 +149,52 @@ class AppTabOrder extends ReadingOrderTraversalPolicy {
     double? alignment,
     Duration? duration,
     Curve? curve,
-  }) {
-    node.requestFocus();
-    for (final edge in [
-      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-    ]) {
-      Scrollable.ensureVisible(node.context!, alignmentPolicy: edge);
-    }
+  }) => focusAndShow(node);
+}
+
+/// Moves the focus to [node] and scrolls to it.
+void focusAndShow(FocusNode node) {
+  node.requestFocus();
+  for (final edge in [
+    ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  ]) {
+    Scrollable.ensureVisible(node.context!, alignmentPolicy: edge);
+  }
+}
+
+/// A heading. With [node] it can be given the focus when its page or pane opens; Tab passes it by.
+class AppHeading extends StatelessWidget {
+  const AppHeading(
+    this.text, {
+    required this.level,
+    required this.style,
+    this.node,
+    this.ring,
+    super.key,
+  });
+
+  final String text;
+
+  /// Android takes a heading from its level, Windows and macOS only from `header`.
+  final int level;
+  final TextStyle style;
+  final FocusNode? node;
+  final Color? ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = Text(text, style: style);
+    return Semantics(
+      container: true,
+      header: true,
+      headingLevel: level,
+      child: node == null
+          ? words
+          : FocusRing(
+              colour: ring,
+              child: Focus(focusNode: node, skipTraversal: true, child: words),
+            ),
+    );
   }
 }
