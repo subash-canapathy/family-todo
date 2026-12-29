@@ -24,7 +24,7 @@ git clone https://github.com/subash-canapathy/family-todo && cd family-todo
 scripts/init.sh          # or scripts/init.ps1 on Windows
 claude                   # CLAUDE.md, skills, subagents, hooks and permissions load on their own
 ```
-`init` checks for git, gh, Node, Claude Code and Python, signs you in to GitHub and validates
+`init` checks for git, gh, Node, Claude Code, Python and the right Flutter version, fetches the app's packages, signs you in to GitHub and validates
 the harness before you touch anything. Claude Code cloud sessions skip it; they keep whatever
 `claude/*` branch the session pins.
 
@@ -71,20 +71,20 @@ it with `/chore`. The issue list doubles as the friction log.
 
 ### What Runs on a PR
 - **CI** (`ci.yml`): `check`, `harness` and `gates`, plus a `hooks` job that tests the guard hook on Windows.
-- **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. The Mac app is built after the merge to `main`, not on the PR. Until the app exists it packages a throwaway sample.
+- **Packaging** (`package.yml`): builds the Windows zip and Android APK when a PR touches the app or the release scripts. The Mac app is built after the merge to `main`, not on the PR. Each desktop app is started from its zip. Test builds say "Sample data only" on every page.
 - **macOS scripts** (`macos.yml`): tests the hooks and release scripts on a Mac after a merge to `main` that changes them.
 - **No Mac jobs on PRs**, because GitHub is often short of Mac runners. To test a branch on a Mac first, open Actions, pick "Package" or "macOS scripts", choose Run workflow and select the branch. A Mac job on `main` that was cancelled without starting only needs a re-run.
-- **Security:** `codeql` and `pr-title` (Conventional Commit titles). Every action is pinned to a commit SHA, and `scripts/validate-harness.sh` enforces it. See [`SECURITY.md`](.github/SECURITY.md) to report a vulnerability.
+- **Security:** `codeql` (workflows) and `pr-title` (Conventional Commit titles). `codeql (kotlin)` runs when the Android app can change; it isn't a required check. Every action is pinned to a commit SHA, and `scripts/validate-harness.sh` enforces it. See [`SECURITY.md`](.github/SECURITY.md) to report a vulnerability.
 - **Mock-data tests** (`mock-tests` in `ci.yml`): checks the [made-up household](docs/evals/mock-data/README.md) and, once the app exists, runs its tests on it.
 - **Claude review bot** (`claude-review.yml`): leaves inline comments on every push. It skips fork and Dependabot PRs, since neither gets secrets.
 - **`@claude`** (`claude.yml`): the owner mentions it on a PR or issue and Claude picks the work up in Actions. It ignores everyone else, because it spends the owner's Claude subscription.
 
-Dependabot opens weekly GitHub Actions bumps. Labels start nothing; they are there for people and skills.
+Dependabot opens weekly bumps for GitHub Actions, Dart packages and the Android build. Labels start nothing; they are there for people and skills.
 
 ### Guardrails
 - **On your machine:** `.claude/settings.json` denies merges, force pushes and reading `.env`. The `guard-bash.sh` hook checks every shell command and blocks pushes and commits to `main`, force pushes, merges (including through `gh api`), branch-protection and repo-settings writes and `--no-verify`. It fails closed: if it can't run, it blocks.
-- **On GitHub:** the owner runs `scripts/protect-main.sh` to protect `main`. A change needs a PR, green `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests`, a code-owner approval and every conversation resolved. Squash merges only, no force pushes. The same script turns on secret scanning and push protection.
-- **Merging:** only the owner merges. PRs opened with the owner's own credentials (most Claude cloud sessions) can't be self-approved, so the owner merges those as admin, and only when CI is green and the bot has no unresolved blocking findings.
+- **On GitHub:** the owner runs `scripts/protect-main.sh` to protect `main`. A change needs a PR, green `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests`, an up-to-date branch and every conversation resolved. It needs no approval. Squash merges only, no force pushes. The same script turns on secret scanning and push protection.
+- **Merging:** only the owner merges, and only when CI is green and the bot has no unresolved blocking findings. GitHub enforces the checks, not who merges, so the owner turns the approval rule back on in `scripts/protect-main.sh` before giving anyone else write access.
 
 ### Working in Parallel
 Parallelize across issues, not inside a skill. Run one Claude session per issue, each in its own

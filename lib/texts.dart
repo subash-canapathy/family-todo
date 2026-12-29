@@ -105,6 +105,8 @@ abstract final class Texts {
 
   // The test app (lib/st1), until the real screens replace it
   static const testApp = 'Test app with made-up lists. Nothing is saved.';
+  static const testBuild = 'Sample data only';
+  static const systemChecks = 'System checks';
   static const designSystem = 'Design system';
   static const plainField = 'Plain text';
   static const plainFieldStart = 'Plain field to compare';

@@ -214,11 +214,12 @@ Pure-Dart engine tests on Linux CI against a **simulated drive** (`MockDriveStor
 | SY1 (#8) | Does Graph honour `if-match` on simple `PUT /content` and upload sessions? | 100 writes with stale eTag per route | 412 every time on the route we use |
 | SY2 (#9) | Does Drive `files.update` honour `If-Match`; do `version`/`headRevisionId` reveal interleaving? | Two concurrent writers, 1,000 rounds | Expected no precondition; pass if interleaved writes are reliably detectable |
 | SY3 (#9) | `drive.file` visibility and ownership | Folder pick exposure; cross-app file reads; multi-file pick in one session on Android, macOS, Windows; ownership of member-created files after removal | Multi-file pick works in one step; others recorded |
-| SY4 (#8) | Per-item permissions on personal OneDrive | Folder shared read, child shared write; record stable user ID; repeat with 20 people (ADR 0012) | Provider enforces both; 20 people work, or the limit is lowered |
+| SY4 (#8) | Per-item permissions on personal OneDrive | Folder shared read, child shared write; record stable user ID, also in `lastModifiedBy`; repeat with 20 people (ADR 0012) | Provider enforces both; 20 people work, or the limit is lowered |
 | SY5 (#8, #9) | Revocation propagation | Remove member, write every 5 s | Time to 403/404 under 5 min |
 | SY6 (#8, #9) | Poll cost and coverage | Graph item GET in another drive; delta on shared folder; Drive `changes.list` coverage of picked files; quota per device-day | Changes detected within one interval; within quota |
 | SY7 (#8, #9) | Atomic content write when interrupted | Cut connection mid-write 100 times | Always old or new, never partial |
 | SY8 (#9) | Restore from trash keeps file ID and Picker grant | Trash `list.json`, restore, member reads | Member access unchanged |
+| SY9 (#8) | Restore from OneDrive's recycle bin | With `Files.ReadWrite` alone: trash a list's folder, restore it, member reads and writes | Same ID, member access unchanged |
 
 This table is a summary. The exact pass rules, and what changes if a test fails, are in [ADR 0002](../decisions/0002-sync-mechanism.md#if-a-drive-test-fails).
 

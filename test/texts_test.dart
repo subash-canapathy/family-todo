@@ -12,7 +12,6 @@ const _exempt = [
   'lib/st1/note_format.dart',
   'lib/st1/print_list.dart',
   'lib/st1/sample_list.dart',
-  'lib/test_build_label.dart',
 ];
 
 /// Texts nobody sees, by what is right before them. Others that are not for people get a

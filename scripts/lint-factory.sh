@@ -30,6 +30,25 @@ done
 for c in "gh api repos/{owner}/{repo}/issues/3 --jq .title" "gh api -X PATCH repos/o/r/issues/3 -f state=closed" "git status"; do
   blocked "$c" && { echo "guard hook blocked a safe command: $c"; fail=1; }
 done
+# protect-main.sh, run against a fake gh: a PR and the six checks are required, an approval is not, and no pager opens
+fake=$(mktemp -d)
+cat >"$fake/gh" <<'SH'
+#!/usr/bin/env bash
+[[ "${GH_PAGER:-}" == cat ]] || { echo "pager not disabled" >&2; exit 1; }
+[[ "$*" == *"/branches/main/protection"* ]] && cat >"$FAKE_OUT"
+exit 0
+SH
+chmod +x "$fake/gh"
+FAKE_OUT="$fake/protection.json" PATH="$fake:$PATH" env -u GH_PAGER bash scripts/protect-main.sh o/r >/dev/null && python3 - "$fake/protection.json" <<'PY' \
+  || { echo "scripts/protect-main.sh does not set the agreed protection (issues #93, #109)"; fail=1; }
+import json, sys
+p = json.load(open(sys.argv[1]))
+r = p["required_pull_request_reviews"]  # null would allow direct pushes
+assert (r["required_approving_review_count"], r["require_code_owner_reviews"], r["require_last_push_approval"]) == (0, False, False), r
+assert p["required_status_checks"] == {"strict": True, "contexts": ["check", "harness", "gates", "codeql", "pr-title", "mock-tests"]}
+assert p["required_conversation_resolution"] and not p["allow_force_pushes"] and not p["allow_deletions"]
+PY
+rm -rf "$fake"
 # @claude must only run for the repo owner (protects the owner's Claude usage on a public repo)
 grep -q "github.actor == github.repository_owner" .github/workflows/claude.yml \
   || { echo ".github/workflows/claude.yml must restrict @claude to the repo owner (github.actor == github.repository_owner)"; fail=1; }
@@ -52,6 +71,11 @@ mac_on_prs .github/workflows/*.yml && { echo "these jobs need a macOS runner on 
 # self-test: a Mac job on PRs is caught, one that skips PRs is not
 printf 'on:\n  pull_request:\njobs:\n  mac:\n    runs-on: macos-26\n' | mac_on_prs - >/dev/null || { echo "macOS runner self-test failed: not caught"; fail=1; }
 printf "on:\n  pull_request:\njobs:\n  mac:\n    if: github.event_name != 'pull_request'\n    runs-on: macos-26\n" | mac_on_prs - >/dev/null && { echo "macOS runner self-test failed: false alarm"; fail=1; }
+# Dependabot and code scanning cover the app: Dart packages, the Android build and the Kotlin code
+for e in github-actions pub gradle; do
+  grep -q "package-ecosystem: $e\$" .github/dependabot.yml || { echo ".github/dependabot.yml does not cover $e"; fail=1; }
+done
+grep -q "languages: java-kotlin" .github/workflows/codeql-kotlin.yml || { echo "code scanning does not cover Kotlin"; fail=1; }
 # Dependabot PRs get no Actions secrets; the review job must skip them instead of failing
 grep -q "dependabot\[bot\]" .github/workflows/claude-review.yml \
   || { echo ".github/workflows/claude-review.yml must skip Dependabot PRs (they get no Actions secrets)"; fail=1; }

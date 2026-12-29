@@ -31,9 +31,8 @@ implementation. Current status is in [`docs/gates.md`](docs/gates.md). Before an
 3. Implementation stage only: `/feature <issue#>` or `/fix <issue#>`.
 4. `/review-local` to self-review, then `/ship` to open the PR.
 5. CI (check, harness, gates) and the Claude review bot run on the PR; the owner can mention `@claude` on a PR or issue for follow-ups (it ignores everyone else).
-6. The owner approves and squash-merges.
-   - PRs from committers need the owner's approving review (CODEOWNERS).
-   - PRs authored by the owner's own account (including Claude sessions using the owner's credentials) can't be approved by the owner; GitHub forbids self-approval. The owner merges them with admin rights only when CI is green and the bot review has no unresolved blocking findings.
+6. The owner squash-merges, only when CI is green and the bot review has no unresolved blocking findings. GitHub requires the checks, not an approval.
+   - Before anyone else gets write access, the owner turns the approval rule back on in `scripts/protect-main.sh`; without it they could merge on their own.
 
 ### Subagent personas
 In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
@@ -47,15 +46,18 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 - Commits: Conventional Commits (`docs: …`, `feat: …`, `fix: …`, `chore: …`, `test: …`).
 
 ## Commands
-- `scripts/init.sh` / `scripts/init.ps1`: one-time setup after cloning.
+- `scripts/init.sh` / `scripts/init.ps1`: one-time setup after cloning. Checks the Flutter version and fetches the packages.
 - `scripts/check.sh`: harness validation, gate checks, then the app's checks (`scripts/check-app.sh`: format, analysis, tests, a build). Needs the exact Flutter version in `pubspec.yaml`. `SKIP_APP=1` skips the app's checks, only for changes without app files.
 - `flutter run -d macos` (or `windows`, or a phone): start the app. `flutter test` tests the app; `dart test` in `packages/engine` tests the engine.
-- Releases: `package.yml` builds the Windows zip and Android APK (plus a macOS test build after a merge to `main`; no Mac jobs run on PRs), `release.yml` turns a `v*` tag into a draft release. Runbook: `docs/architecture/release-pipeline.md`.
+- Releases: `package.yml` builds the Windows zip, Android APK and macOS zip (macOS after a merge to `main` and for releases; no Mac jobs run on PRs), `release.yml` turns a `v*` tag into a draft release. Runbook: `docs/architecture/release-pipeline.md`.
 
 ## Architecture
 Flutter app plus a separate pure-Dart sync engine (ADRs 0001, 0002).
 - `lib/`, `test/`: the app. Words people see go in `lib/texts.dart`; every screen gets a `checkScreen` call in `test/design/screens_test.dart`. `packages/engine/`: the engine, which never imports Flutter. One pub workspace, so one `pubspec.lock`.
 - `android/`, `macos/`, `windows/`: the system projects. No `web/` (Amendment 1).
+- Kotlin lives only in `android/`, for what Flutter can't do there. CodeQL scans it (`codeql-kotlin.yml`); it can't read Dart, which `flutter analyze` checks.
+- The format hook runs `dart format` on each Dart file you edit. Nothing formats Kotlin: follow the style of the file.
+- `lib/test_build_label.dart` puts "Sample data only" above every page. It stays until real drives come in (build plan, 12.6a).
 - The app ID is `io.github.subashcanapathy.familytodo` on Android and macOS. It is permanent once released, and so are `CompanyName` and `ProductName` in `windows/runner/Runner.rc`.
 
 See PLAN.md Part A for how the harness works.

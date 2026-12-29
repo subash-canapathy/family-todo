@@ -1,0 +1,48 @@
+name: CodeQL Kotlin
+# Static analysis of the app's Kotlin. Apart from codeql.yml, which is a required check on every PR, because
+# CodeQL only sees Kotlin while it is compiled: this builds the Android app, so it runs only when that can change.
+# Never make this a required check: PRs that don't touch these paths don't have it.
+on:
+  pull_request:
+    paths: &paths
+      - .github/workflows/codeql-kotlin.yml
+      - android/**
+      - pubspec.*
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: "41 4 * * 1"
+concurrency:
+  group: codeql-kotlin-${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  kotlin:
+    name: codeql (kotlin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+      - run: flutter pub get --enforce-lockfile
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-extended
+      - run: flutter build apk --debug
+      - id: analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:java-kotlin
+      - name: Check that the app's own Kotlin was read
+        # A Kotlin newer than CodeQL knows would otherwise leave this job green with nothing scanned.
+        env:
+          DATABASE: ${{ fromJSON(steps.analyze.outputs.db-locations).java }}
+        run: unzip -l "$DATABASE/src.zip" | grep 'familytodo/.*\.kt$'

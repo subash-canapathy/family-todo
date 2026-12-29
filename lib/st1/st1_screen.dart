@@ -11,6 +11,7 @@ import '../design/pane_divider.dart';
 import '../design/rows.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
+import '../probe/probe_page.dart';
 import '../texts.dart';
 import 'announcer.dart';
 import 'note_editor.dart';
@@ -219,6 +220,13 @@ class _St1ScreenState extends State<St1Screen> {
           context,
           MaterialPageRoute<void>(builder: (context) => const DesignGallery()),
         ),
+      ),
+    ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: AppButton.quiet(
+        Texts.systemChecks,
+        onPressed: () => Navigator.pushNamed(context, ProbePage.route),
       ),
     ),
   ];

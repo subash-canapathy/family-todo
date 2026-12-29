@@ -4,10 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -n "${SKIP_APP:-}" ]]; then echo "SKIP_APP is set: the app was NOT checked."; exit 0; fi
-want="$(scripts/release/install-flutter.sh --print-version)"
-have="$(flutter --version --machine 2>/dev/null | sed -nE 's/.*"frameworkVersion": *"([^"]+)".*/\1/p')" || true
-if [[ "$have" != "$want" ]]; then
-  echo "Flutter $want is needed, found ${have:-none}: https://docs.flutter.dev/install/archive" >&2
+if ! scripts/check-flutter.sh; then
   echo "For a change without app files you can run SKIP_APP=1 scripts/check.sh; CI still checks the app." >&2
   exit 1
 fi
@@ -22,6 +19,6 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) step flutter build windows --debug ;;
   *)
     if [[ -n "${ANDROID_HOME:-}" ]]; then step flutter build apk --debug
-    else echo "(no Android SDK, ANDROID_HOME is not set: compiling the app without packaging it)"; step flutter build bundle; fi ;;
+    else echo "(no Android SDK, ANDROID_HOME is not set: compiling the app for this computer without packaging it)"; step flutter build bundle --target-platform linux-x64; fi ;;
 esac
 echo "app OK"

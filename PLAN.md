@@ -6,7 +6,7 @@ The single plan for this repository. It holds:
 - **Part B — Product spec:** what the app must do (functionality gate).
 - **Part C — Roadmap:** gates, work items and how they are tracked.
 
-Changes to this file go through a PR that the owner approves. Gate status is in [`docs/gates.md`](docs/gates.md).
+Changes to this file go through a PR that the owner merges. Gate status is in [`docs/gates.md`](docs/gates.md).
 
 ---
 
@@ -15,12 +15,12 @@ Changes to this file go through a PR that the owner approves. Gate status is in 
 ## A1. Goal
 A lightweight "software factory": any committer, not only the author, can clone the repo, run one
 init script, and use Claude Code to plan, build and ship changes as pull requests. Every PR is
-checked by CI and reviewed by a Claude review bot, and merges only with the owner's approval.
+checked by CI and reviewed by a Claude review bot, and only the owner merges.
 
 ## A2. Dogfooding rule (the harness is tested by building the app with it)
 **Every change after the bootstrap PR, infrastructure or app, goes through the harness flow:**
 GitHub issue → Claude Code skill (`/chore`, `/gate-work`, `/feature` or `/fix`) → `/review-local` → `/ship`
-→ CI + Claude review bot → owner approval → squash merge.
+→ CI + Claude review bot → the owner squash-merges.
 
 - No direct pushes, no hand-made PRs that skip the skills, no exceptions for "small" infra changes.
 - When the harness gets in the way or misses something, the fix is itself an issue and a PR through
@@ -41,7 +41,7 @@ issue (Planning / Feature / Bug template)
    ▼
 CI: check · harness · gates · mock-tests      Claude review bot comments      @claude for follow-ups
    ▼
-owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green) → squash merge
+owner squash-merges once the checks are green
 ```
 
 ## A4. Components
@@ -54,16 +54,16 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | Skills | `.claude/skills/` | `/chore`, `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
 | Subagents | `.claude/agents/` | planner, test-writer, reviewer, architect (M365/OneDrive, Google Drive and cross-platform expert for architecture decisions), eval-expert (success-criteria evals, customer-hat acceptance) |
 | Evals | `docs/evals/` | Eval specs per feature area, traced to Part B; allowed at every gate |
-| Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
+| Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited Dart files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates`, `mock-tests` |
 | Mock-data tests | `docs/evals/mock-data/`, `scripts/test-mock-data.sh` | Made-up household and scenarios; CI job `mock-tests` checks them and, once the app exists, runs its tests on them |
-| Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip and signed Android APK; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
+| Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip, signed Android APK and macOS zip; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
 | macOS checks | `.github/workflows/macos.yml` | Hook and release scripts on a Mac, after a merge that changes them. No Mac job runs on PRs, since GitHub is often short of Mac runners; `package.yml` builds the Mac app after the merge too |
-| Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
+| Security | `.github/workflows/codeql.yml`, `.github/workflows/codeql-kotlin.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`) and, when the Android app can change, on Kotlin, Conventional Commit PR titles (`pr-title`), SHA-pinned actions, Dart packages and the Android build kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
-| Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | Owner approval + green CI required to merge |
+| Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | A PR and green CI required to merge; no approval, since the owner can't approve PRs pushed under their own account |
 | Onboarding | `scripts/init.sh`, `scripts/init.ps1` | Checks tools, signs in to GitHub, configures git, installs deps |
 
 ## A5. Gates
@@ -87,7 +87,7 @@ gate order; only the owner can flip a gate to `approved`; and which paths may ch
 2. Install the Claude GitHub App on the repo: https://github.com/apps/claude
 3. Run `scripts/protect-main.sh` (branch protection on a private personal repo needs GitHub Pro). It requires the `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests` checks and turns on secret scanning, push protection, Dependabot alerts and security updates, and private vulnerability reporting. CodeQL and secret scanning are free on public repos; a private repo needs GitHub Advanced Security, or drop `codeql` from the required checks.
 4. Before the first release, run `scripts/release/setup-release.sh` on your own computer and back up the Android signing key it creates.
-5. Add committers as collaborators with Write access.
+5. To add committers as collaborators with Write access, first turn the approval rule back on in `scripts/protect-main.sh` and run it again. Without it, anyone with Write access can merge.
 
 ## A8. For committers
 ```

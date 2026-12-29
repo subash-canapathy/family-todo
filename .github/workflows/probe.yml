@@ -1,0 +1,58 @@
+name: Probe of the free builds
+# Tries on real systems what the free builds allow: a stored secret, a notification with the window closed,
+# an Android alarm and a widget (issue #79, task 1.2d; docs/evals/probe-free-builds.md). Goes away with lib/probe.
+# Runs only when the probe itself changes: package.yml already builds the app for every system.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/probe.yml
+      - scripts/probe/**
+      - lib/probe/**
+  workflow_dispatch:
+concurrency:
+  group: probe-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: probe (windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+        shell: bash
+      - run: flutter build windows --release
+      - run: scripts/probe/windows.ps1 -App (Get-Item build/windows/x64/runner/Release/*.exe).FullName
+        shell: pwsh
+  macos:
+    name: probe (macos)
+    # GitHub is often short of Mac runners: start this one by hand.
+    if: github.event_name != 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+      - run: flutter build macos --release
+      - run: scripts/probe/macos.sh "$PWD/build/macos/Build/Products/Release/Family ToDo.app"
+  android:
+    name: probe (android ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 36] # Android 10, the oldest supported, and Android 16
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/release/install-flutter.sh
+      - run: flutter build apk --release --target-platform android-x64
+      - run: scripts/probe/android.sh ${{ matrix.api }} build/app/outputs/flutter-apk/app-release.apk

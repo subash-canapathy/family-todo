@@ -58,9 +58,16 @@ if (Get-Command gh -ErrorAction SilentlyContinue) {
 }
 git config pull.ff only
 git config push.autoSetupRemote true
-if (Test-Path package-lock.json) { npm ci }
 
 if ($bash) {
+  $flutter = & $bash scripts/check-flutter.sh 2>&1 | ForEach-Object { "$_" } | Out-String
+  if ($LASTEXITCODE -eq 0) {
+    Ok $flutter.Trim()
+    flutter pub get --enforce-lockfile | Out-Null
+    if ($LASTEXITCODE -eq 0) { Ok "the app's packages" } else { Warn "The app's packages" 'run flutter pub get --enforce-lockfile' }
+    Write-Host '      To build for Windows or Android you need more tools: flutter doctor lists what is missing.'
+  } else { Warn 'The right Flutter version' $flutter.Trim() }
+
   & $bash scripts/test-hooks.sh
   if ($LASTEXITCODE -eq 0) { Ok 'Claude Code hooks work in Git Bash' }
   else { Warn 'Working hooks' 'scripts/test-hooks.sh failed; see the output above' }
@@ -75,6 +82,6 @@ Next steps
        planning gates:       /gate-work <issue#>
        implementation gate:  /feature <issue#>   (or /fix <issue#>)
   4. When done:  /review-local  then  /ship
-  The PR gets CI + a Claude review; the owner approves and merges.
+  The PR gets CI + a Claude review; the owner merges once the checks are green.
 "@
 exit $missing

@@ -17,6 +17,6 @@
 **What the checks can't tell:** whether a name makes sense, whether the reading order is right, contrast of borders and coloured squares (DS-2 checks those colours), hover, and anything a real screen reader does. Text on a
 picture or a colour gradient is reported, because it needs its own check. A control that works by pointer and is hidden from both screen readers and keyboard isn't found. A screen whose rows are reached with arrow keys (task 3.1a) needs the keyboard check extended.
 
-**Out of scope:** Windows contrast themes (#104).
+**Out of scope:** Windows contrast themes (#104), and the system checks page, which is only for testing the free builds and goes away.
 
-**Left out of the word check:** the page with every control, the code that reads the sample data, prints and stores notes (their words are moved, what is left are field names), icon names and the probe and test-build label of other open pull requests, all listed at the top of `texts_test.dart`.
+**Left out of the word check:** the page with every control, the code that reads the sample data, prints and stores notes (their words are moved, what is left are field names), icon names and the system checks page (`lib/probe`), all listed at the top of `texts_test.dart`.
