@@ -64,7 +64,7 @@ owner approves (CODEOWNERS; owner-authored PRs: owner merges as admin once green
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
 | Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | Owner approval + green CI required to merge |
-| Onboarding | `scripts/init.sh`, `scripts/init.ps1` | Checks tools, signs in to GitHub, configures git, checks the Flutter version, fetches the app's packages |
+| Onboarding | `scripts/init.sh`, `scripts/init.ps1` | Checks tools, signs in to GitHub, configures git, installs deps |
 
 ## A5. Gates
 Work moves through owner-approved stages: **functionality → architecture → design → implementation**.
