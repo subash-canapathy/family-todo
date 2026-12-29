@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:family_todo_engine/family_todo_engine.dart';
+import 'package:family_todo_engine/src/op_json.dart';
 
 const listId = 'groceries';
 const owner = 'priya';
@@ -30,7 +31,8 @@ class Device {
     Life? life,
     String kind = 'edit',
     int format = 1,
-    Object? unknown,
+    Map<String, Object?> marks = const {},
+    Map<String, Object?> unknown = const {},
   }) {
     _seq++;
     return Op(
@@ -45,6 +47,7 @@ class Device {
       create: create,
       writes: writes,
       life: life,
+      marks: marks,
       unknown: unknown,
     );
   }
@@ -126,6 +129,15 @@ class Device {
 SharedDoc copyOf(SharedDoc doc) =>
     SharedDoc(id: doc.id, ownerKey: doc.ownerKey)..joinFrom(doc);
 
+/// [doc] after writing it to a file and reading that.
+SharedDoc throughFile(SharedDoc doc) {
+  final read = readListFile(
+    writeListFile(doc, writtenBy: 'test'),
+    ownerKey: doc.ownerKey,
+  );
+  return (read as FileContent<SharedDoc>).content;
+}
+
 /// Everything in [doc] as text that is equal only for equal documents.
 String snapshot(SharedDoc doc) {
   Object? register(Register? r) =>
@@ -163,6 +175,14 @@ String snapshot(SharedDoc doc) {
         device: [doc.seen.upTo(device), ...doc.seen.beyond(device)],
     }),
     'latest': '${doc.latest}',
+    'numbers': '${doc.numbers}',
+    'header': sorted(doc.moreInHeader),
+    'marks': sorted(doc.marks),
+    'recentFrom': doc.recentFrom,
+    'recent': sorted({
+      for (final MapEntry(key: id, value: op) in doc.recentChanges.entries)
+        id: opToJson(op),
+    }),
   });
 }
 

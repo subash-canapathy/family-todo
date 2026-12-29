@@ -3,8 +3,14 @@
 /// Pure Dart: no Flutter imports, so its tests run without a device (ADR 0001).
 library;
 
+export 'src/file_envelope.dart'
+    show FileContent, FileDamaged, FileHeader, FileRead, FileTooNew;
+export 'src/format.dart';
 export 'src/hlc.dart';
 export 'src/ids.dart';
+export 'src/inbox.dart';
+export 'src/limits.dart';
+export 'src/list_file.dart';
 export 'src/op.dart';
 export 'src/order_key.dart';
 export 'src/rules.dart';
