@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'design/theme.dart';
 import 'st1/sample_list.dart';
 import 'st1/st1_screen.dart';
+import 'test_build_label.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,7 @@ class FamilyToDoApp extends StatelessWidget {
       darkTheme: darkTheme,
       debugShowCheckedModeBanner: false,
       title: 'Family ToDo',
+      builder: TestBuildLabel.around,
       home: St1Screen(lists: lists),
     );
   }

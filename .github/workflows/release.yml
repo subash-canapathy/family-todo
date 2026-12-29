@@ -30,6 +30,7 @@ jobs:
           # Android only installs an update whose build number is higher, so it must always go up.
           echo "build_number=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
       - run: scripts/release/install-flutter.sh
+      - run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils # the print tests read their PDFs with it
       - name: Checks and tests
         env:
           SKIP_GATES: "1"
@@ -96,6 +97,10 @@ jobs:
         with:
           name: windows
           path: files
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos
+          path: files
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: files/*
@@ -108,9 +113,11 @@ jobs:
           cd files
           sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS.txt"
           {
-            echo "**Windows:** download the zip, right-click it, choose Extract All, then open the app inside the unpacked folder. Windows warns the first time: choose More info, then Run anyway."
+            echo "**Windows** (11): download the zip, right-click it, choose Extract All, then open the app inside the unpacked folder. Windows warns the first time: choose More info, then Run anyway."
             echo
-            echo "**Android:** open the APK on your phone and allow installing from this source once."
+            echo "**Mac** (macOS 26 or later): download the zip, open it, and move Family ToDo to Applications. Open it once. The Mac blocks it: choose Done, not Move to Trash. Within an hour, go to System Settings, Privacy & Security, scroll down, choose Open Anyway and enter your Mac password. Each new version asks again."
+            echo
+            echo "**Android** (10 or later): open the APK on your phone and allow installing from this source once."
             echo
             echo "SHA-256 checksums:"
             echo '```'; cat "$RUNNER_TEMP/SHA256SUMS.txt"; echo '```'

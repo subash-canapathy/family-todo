@@ -15,7 +15,7 @@
 | PS-5 | Dev, any system | Run `scripts/check.sh` without Flutter on the PATH, then with another version | Both fail, and the message names 3.50.4; the app checks are never skipped silently | Script test with a fake `flutter` |
 | PS-6 | Dev, no Flutter | Run `SKIP_APP=1 scripts/check.sh` | App checks are skipped and the output says so; harness and gate checks still run; exit code 0 | Script test |
 | PS-7 | Dev, CI | Open one PR that changes only docs and one that changes only `packages/engine` | CI never sets `SKIP_APP=1` for the engine PR; its app checks and all three builds run | Links to both runs |
-| PS-8 | Dev, CI | Open a PR that touches the app; look at the `package.yml` run | Windows, macOS and Android are built from this app, not the sample app; three artifacts can be downloaded; a failed build makes the run red | Link to the run |
+| PS-8 | Dev, CI | Open a PR that touches the app; look at the `package.yml` run | Windows, macOS and Android are built from this app; three artifacts can be downloaded; a failed build makes the run red | Link to the run |
 | PS-9 | Dev, CI | Same run: the Windows and macOS jobs start the app they built | Each app is still running after a short wait; an app that crashes at start fails the job | Job log; one deliberate crash |
 | PS-10 | Dev, any system | Count the tests in the app and in the engine | At least one in each; each checks something real and fails when that is broken | Test output and review |
 | PS-11 | Family, Android 10 | Read the minimum version from the built APK; install and open it on Android 10 | `minSdkVersion` is 29; it installs and opens | APK check in CI; emulator or phone, screenshot |
@@ -24,7 +24,7 @@
 | PS-14 | Dev, Android | Read the package name from the built APK | Exactly `io.github.subashcanapathy.familytodo`; it can't change after the first release without a new install | APK check in CI |
 | PS-15 | Family, all three | Look at the Android launcher and app info, the Windows title bar and file properties, and the macOS menu bar, Finder and Dock | "Family ToDo" everywhere, same capitals and space; no `family_todo` or "Flutter Demo" | Manual, screenshots |
 
-**Out of scope:** init scripts, hooks, Dependabot and code scanning (1.4a); macOS in releases and the "Sample data only" label (1.4b);
+**Out of scope:** init scripts, hooks, Dependabot, code scanning, macOS in releases and the "Sample data only" label ([test-builds.md](test-builds.md));
 ST1 screens and the screen-reader pass (1.2). To Do parity, offline, sharing, time zones, quota and sync don't apply: there are no tasks or drives yet.
 
 ## Open questions

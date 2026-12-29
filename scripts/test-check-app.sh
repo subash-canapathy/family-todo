@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 root="$PWD"; fail=0
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/repo/packages/engine" "$tmp/repo/scripts" "$tmp/bin" && cd "$tmp/repo" || exit 1
-cp -r "$root/scripts/check-app.sh" "$root/scripts/release" scripts/
+cp -r "$root/scripts/check-app.sh" "$root/scripts/check-flutter.sh" "$root/scripts/release" scripts/
 printf 'environment:\n  flutter: 3.50.4\n' > pubspec.yaml
 cat > "$tmp/bin/flutter" <<'SH'
 #!/usr/bin/env bash

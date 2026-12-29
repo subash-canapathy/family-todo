@@ -54,13 +54,13 @@ owner squash-merges once the checks are green
 | Skills | `.claude/skills/` | `/chore`, `/gate-work`, `/feature`, `/fix`, `/review-local`, `/ship` |
 | Subagents | `.claude/agents/` | planner, test-writer, reviewer, architect (M365/OneDrive, Google Drive and cross-platform expert for architecture decisions), eval-expert (success-criteria evals, customer-hat acceptance) |
 | Evals | `docs/evals/` | Eval specs per feature area, traced to Part B; allowed at every gate |
-| Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited files |
+| Hooks | `.claude/hooks/` | Block pushes to main, force pushes, merges, `--no-verify`; format edited Dart files |
 | Permissions | `.claude/settings.json` | Pre-approved safe commands; denies merge/force-push and reading `.env` |
 | CI | `.github/workflows/ci.yml` | `check` (app checks once an app exists), `harness`, `gates`, `mock-tests` |
 | Mock-data tests | `docs/evals/mock-data/`, `scripts/test-mock-data.sh` | Made-up household and scenarios; CI job `mock-tests` checks them and, once the app exists, runs its tests on them |
-| Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip and signed Android APK; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
+| Release | `.github/workflows/package.yml`, `.github/workflows/release.yml`, `scripts/release/` | Windows zip, signed Android APK and macOS zip; a `v*` tag on `main` gives a draft GitHub Release (ADR 0003, [release-pipeline.md](docs/architecture/release-pipeline.md)) |
 | macOS checks | `.github/workflows/macos.yml` | Hook and release scripts on a Mac, after a merge that changes them. No Mac job runs on PRs, since GitHub is often short of Mac runners; `package.yml` builds the Mac app after the merge too |
-| Security | `.github/workflows/codeql.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`), Conventional Commit PR titles (`pr-title`), SHA-pinned actions kept current by Dependabot, secret-handling policy |
+| Security | `.github/workflows/codeql.yml`, `.github/workflows/codeql-kotlin.yml`, `.github/workflows/pr-title.yml`, `.github/dependabot.yml`, `.github/SECURITY.md` | CodeQL on workflows (`codeql`) and, when the Android app can change, on Kotlin, Conventional Commit PR titles (`pr-title`), SHA-pinned actions, Dart packages and the Android build kept current by Dependabot, secret-handling policy |
 | PR bot | `.github/workflows/claude-review.yml` | Claude code-review plugin comments on every PR |
 | @claude | `.github/workflows/claude.yml` | Owner-only: the owner mentions `@claude` on issues/PRs for fixes; anyone else is ignored so they can't spend the owner's Claude usage |
 | Ownership | `.github/CODEOWNERS`, `scripts/protect-main.sh` | A PR and green CI required to merge; no approval, since the owner can't approve PRs pushed under their own account |

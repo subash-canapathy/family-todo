@@ -71,6 +71,11 @@ mac_on_prs .github/workflows/*.yml && { echo "these jobs need a macOS runner on 
 # self-test: a Mac job on PRs is caught, one that skips PRs is not
 printf 'on:\n  pull_request:\njobs:\n  mac:\n    runs-on: macos-26\n' | mac_on_prs - >/dev/null || { echo "macOS runner self-test failed: not caught"; fail=1; }
 printf "on:\n  pull_request:\njobs:\n  mac:\n    if: github.event_name != 'pull_request'\n    runs-on: macos-26\n" | mac_on_prs - >/dev/null && { echo "macOS runner self-test failed: false alarm"; fail=1; }
+# Dependabot and code scanning cover the app: Dart packages, the Android build and the Kotlin code
+for e in github-actions pub gradle; do
+  grep -q "package-ecosystem: $e\$" .github/dependabot.yml || { echo ".github/dependabot.yml does not cover $e"; fail=1; }
+done
+grep -q "languages: java-kotlin" .github/workflows/codeql-kotlin.yml || { echo "code scanning does not cover Kotlin"; fail=1; }
 # Dependabot PRs get no Actions secrets; the review job must skip them instead of failing
 grep -q "dependabot\[bot\]" .github/workflows/claude-review.yml \
   || { echo ".github/workflows/claude-review.yml must skip Dependabot PRs (they get no Actions secrets)"; fail=1; }

@@ -12,4 +12,21 @@ updates:
       # Gives titles like "chore(deps): bump ..." so they pass the PR-title check.
       prefix: chore
       include: scope
-  # Add the npm (or other) ecosystem here in the first app PR.
+  # The root pubspec.lock covers the app and packages/engine (one pub workspace).
+  # Flutter itself is pinned in pubspec.yaml and raised by hand.
+  - package-ecosystem: pub
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      dart:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message: { prefix: chore, include: scope }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    groups:
+      android:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message: { prefix: chore, include: scope }

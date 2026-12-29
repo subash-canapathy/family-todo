@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for .claude/hooks/guard-bash.sh. CI runs it on Windows (Git Bash) in the `hooks`
+# Tests for .claude/hooks/guard-bash.sh and format.sh. CI runs it on Windows (Git Bash) in the `hooks`
 # job, on macOS in macos.yml after a merge that changes the hooks, and on Linux through scripts/validate-harness.sh in the `harness` job.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -71,6 +71,22 @@ if command -v node >/dev/null; then
   PATH="$fake:$PATH" check block "could not parse" "git status"          # no parser: fail closed
 else
   echo "(node not found: skipped node fallback tests)"
+fi
+
+# format.sh formats Dart files only, and never blocks, also without Dart.
+if command -v node >/dev/null; then
+  format="$PWD/.claude/hooks/format.sh"
+  dartbin="$tmp/dartbin"; mkdir "$dartbin"
+  printf '#!/usr/bin/env bash\necho "$*" >> "%s"\nexit 1\n' "$tmp/dart-calls" > "$dartbin/dart"; chmod +x "$dartbin/dart"
+  touch "$repo/a b.dart" "$repo/notes.md" "$tmp/dart-calls"
+  edit() { printf '{"tool_input":{"file_path":"%s"}}' "$1" | PATH="$dartbin:$PATH" bash "$format" || { echo "FAIL: format.sh blocked after editing $1"; fail=1; }; }
+  edit "$repo/notes.md"; edit "$repo/gone.dart"
+  [[ ! -s "$tmp/dart-calls" ]] || { echo "FAIL: format.sh formatted something other than an existing Dart file"; fail=1; }
+  edit "$repo/a b.dart"
+  [[ "$(cat "$tmp/dart-calls")" == "format $repo/a b.dart" ]] || { echo "FAIL: format.sh did not format a Dart file"; fail=1; }
+  rm "$dartbin/dart"; edit "$repo/a b.dart" # without Dart, unless this computer has its own
+else
+  echo "(node not found: skipped format.sh tests)"
 fi
 
 [[ $fail -eq 0 ]] && echo "hooks OK"
