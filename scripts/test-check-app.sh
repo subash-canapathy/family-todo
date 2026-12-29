@@ -4,6 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"; fail=0
+unset SKIP_APP # set by people who skip the app checks; the cases below set it themselves
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/repo/packages/engine" "$tmp/repo/scripts" "$tmp/bin" && cd "$tmp/repo" || exit 1
 cp -r "$root/scripts/check-app.sh" "$root/scripts/check-flutter.sh" "$root/scripts/release" scripts/
