@@ -16,4 +16,5 @@
 | 10,000 usual tasks | 5,000 | 10.9 MB | 9 s |
 | One task with 100 steps and a 10,000-character note | 0 | 0.04 MB | - |
 
+- **Since then:** the real layout (task 2.1b) takes 2.8 MB for 2,000 usual tasks and 2,000 recent changes. A test in `packages/engine/test/limits_test.dart` keeps it under 3 MB.
 - **Informs:** [ADR 0012](../../docs/decisions/0012-limits-note-format-and-speed.md). Not measured: real drives and real phones (12.5, 13.3c).
