@@ -124,7 +124,7 @@ function Step([string]$what, [string]$keys, [string[]]$expect = @(), [int]$wait 
   }
 }
 
-# The note or the plain field as Windows is told, to see what a key did when NVDA is silent.
+# The note as Windows is told, to see what a key did when NVDA is silent.
 function Write-Value([string]$name) {
   [St1]::Tree($process.MainWindowHandle) | Where-Object { $_ -like "*`"$name`"*" } | ForEach-Object { Write-Report "    now: $($_.Trim())" }
 }
@@ -146,12 +146,14 @@ try {
   Step 'To the lists' 'F6' 'Lists', 'open tasks'
   Step 'To the tasks' 'F6' 'Groceries', 'Print or save as PDF'
   Step 'To the first checkbox' 'Tab' 'Oat milk', 'not checked'
-  Step 'Tick it' 'Space' 'checked'
-  Step 'Untick it' 'Space' 'not checked'
-  Step 'To the row' 'Tab' 'Oat milk, not completed'
+  Step 'Tick it, on to the next row' 'Space' 'Sourdough bread, not completed'
   Step 'To the star' 'Tab' 'Important', 'not checked'
   Step 'Star it' 'Space' 'checked'
-  Step 'To the details' 'F6' 'Task details', 'Order it'
+  Step 'Down to the next row' 'Down' 'Lemons, not completed'
+  Step 'And the next' 'Down' 'Birthday cake', 'has a note'
+  Step 'Open it' 'Enter' 'Task details', 'Birthday cake'
+  Step 'To the close button' 'Tab' 'Close task details'
+  Step 'To the first step' 'Tab' 'Order it'
   Step 'To the next step' 'Tab' 'Pick it up'
   Step 'To Bold' 'Tab' 'Bold', 'not checked'
   Step 'Bold on' 'Space' 'Bold on', 'checked'
@@ -161,31 +163,26 @@ try {
   Step 'To Numbered list' 'Tab' 'Numbered list'
   Step 'To the note' 'Tab' 'Note', 'No nuts'
 
-  # The same keys in the note and in Flutter's own text field, to tell our mistakes from Flutter's.
-  foreach ($field in 'Note', 'Plain text') {
-    Write-Report "`nMoving and typing in: $field"
-    if ($field -eq 'Plain text') { Step 'To the plain field' 'Tab' 'Plain text' }
-    Step 'To the start' 'Ctrl+Home'
-    Step 'Next letter' 'Right'
-    Step 'Next word' 'Ctrl+Right'
-    Step 'Select a word' 'Ctrl+Shift+Right'
-    if ($field -eq 'Note') {
-      Step 'Bold by keyboard' 'Ctrl+B' 'Bold on'
-      Step 'Italic by keyboard' 'Ctrl+I' 'Italic on'
-      Step 'Underline by keyboard' 'Ctrl+U' 'Underline on'
-      Step 'Numbered list by keyboard' 'Ctrl+Shift+O' 'Numbered list on'
-      Step 'Numbered list off' 'Ctrl+Shift+O' 'Numbered list off'
-    }
-    Step 'To the end' 'Ctrl+End'
-    if ($field -eq 'Note') { Step 'New line' 'Enter' }
-    Step 'Type' 'M i l k'
-    Write-Value $field
-    Step 'Letter back' 'Left'
-    Step 'Line up' 'Up'
-    Step 'Line down' 'Down'
-    Step 'Type in the middle' 'Home x'
-    Write-Value $field
-  }
+  Write-Report "`nMoving and typing in the note"
+  Step 'To the start' 'Ctrl+Home'
+  Step 'Next letter' 'Right'
+  Step 'Next word' 'Ctrl+Right'
+  Step 'Select a word' 'Ctrl+Shift+Right'
+  Step 'Bold by keyboard' 'Ctrl+B' 'Bold on'
+  Step 'Italic by keyboard' 'Ctrl+I' 'Italic on'
+  Step 'Underline by keyboard' 'Ctrl+U' 'Underline on'
+  Step 'Numbered list by keyboard' 'Ctrl+Shift+O' 'Numbered list on'
+  Step 'Numbered list off' 'Ctrl+Shift+O' 'Numbered list off'
+  Step 'To the end' 'Ctrl+End'
+  Step 'New line' 'Enter'
+  Step 'Type' 'M i l k'
+  Write-Value 'Note'
+  Step 'Letter back' 'Left'
+  Step 'Line up' 'Up'
+  Step 'Line down' 'Down'
+  Step 'Type in the middle' 'Home x'
+  Write-Value 'Note'
+  Step 'Close the details, back to the task' 'Esc' 'Birthday cake', 'has a note'
 
   Write-Report "`nPrinting"
   Step 'To the lists' 'F6' 'Lists'

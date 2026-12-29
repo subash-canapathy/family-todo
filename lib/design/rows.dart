@@ -34,6 +34,7 @@ class TaskRow extends StatefulWidget {
     this.onOpen,
     this.onDone,
     this.onImportant,
+    this.focusNode,
     super.key,
   });
 
@@ -50,12 +51,16 @@ class TaskRow extends StatefulWidget {
   final ValueChanged<bool>? onDone;
   final VoidCallback? onImportant;
 
+  /// Of the part that opens the task. While it has the focus, the ring is around the whole row.
+  final FocusNode? focusNode;
+
   @override
   State<TaskRow> createState() => _TaskRowState();
 }
 
 class _TaskRowState extends State<TaskRow> {
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -64,33 +69,36 @@ class _TaskRowState extends State<TaskRow> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Material(
-        color: row.selected
-            ? c.selected
-            : _hovered
-            ? c.ground
-            : c.surface,
-        child: Padding(
-          padding: const EdgeInsets.only(left: 6, right: Space.s),
-          child: Row(
-            children: [
-              AppCheckbox(
-                label: Texts.completedTask(row.title),
-                value: row.done,
-                onChanged: row.onDone,
-              ),
-              Expanded(child: _open(context, c)),
-              if (row.assignee case final assignee?)
-                Padding(
-                  padding: const EdgeInsets.only(left: Space.s),
-                  child: assignee,
+      child: RingBox(
+        on: _focused,
+        child: Material(
+          color: row.selected
+              ? c.selected
+              : _hovered
+              ? c.ground
+              : c.surface,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 6, right: Space.s),
+            child: Row(
+              children: [
+                AppCheckbox(
+                  label: Texts.completedTask(row.title),
+                  value: row.done,
+                  onChanged: row.onDone,
                 ),
-              AppToggle.star(
-                label: Texts.importantTask(row.title),
-                on: row.important,
-                onPressed: row.onImportant,
-              ),
-            ],
+                Expanded(child: _open(context, c)),
+                if (row.assignee case final assignee?)
+                  Padding(
+                    padding: const EdgeInsets.only(left: Space.s),
+                    child: assignee,
+                  ),
+                AppToggle.star(
+                  label: Texts.importantTask(row.title),
+                  on: row.important,
+                  onPressed: row.onImportant,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -103,44 +111,44 @@ class _TaskRowState extends State<TaskRow> {
       enabled: widget.onOpen != null,
       selected: widget.selected,
       label: widget.spoken,
-      child: FocusRing(
-        child: InkWell(
-          onTap: widget.onOpen,
-          hoverColor: Colors.transparent,
-          child: ExcludeSemantics(
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.title,
-                    style:
-                        (isPhoneWidth(context)
-                                ? AppText.taskTitlePhone
-                                : AppText.body)
-                            .copyWith(
-                              color: widget.done ? c.textQuiet : c.text,
-                              decoration: widget.done
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
+      child: InkWell(
+        focusNode: widget.focusNode,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        onTap: widget.onOpen,
+        hoverColor: Colors.transparent,
+        child: ExcludeSemantics(
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  widget.title,
+                  style:
+                      (isPhoneWidth(context)
+                              ? AppText.taskTitlePhone
+                              : AppText.body)
+                          .copyWith(
+                            color: widget.done ? c.textQuiet : c.text,
+                            decoration: widget.done
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                ),
+                if (widget.details.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: Space.m,
+                    children: [
+                      for (final detail in widget.details)
+                        _Detail(detail: detail),
+                    ],
                   ),
-                  if (widget.details.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Wrap(
-                      spacing: Space.m,
-                      children: [
-                        for (final detail in widget.details)
-                          _Detail(detail: detail),
-                      ],
-                    ),
-                  ],
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -238,6 +246,7 @@ class SidebarRow extends StatelessWidget {
     this.trailing,
     this.count,
     this.selected = false,
+    this.focusNode,
     super.key,
   });
 
@@ -245,6 +254,7 @@ class SidebarRow extends StatelessWidget {
 
   /// The row as one sentence, for screen readers.
   final String spoken;
+  final FocusNode? focusNode;
   final VoidCallback onPressed;
   final ListColour colour;
 
@@ -276,6 +286,7 @@ class SidebarRow extends StatelessWidget {
               color: selected ? c.selected : Colors.transparent,
               borderRadius: corners,
               child: InkWell(
+                focusNode: focusNode,
                 onTap: onPressed,
                 borderRadius: corners,
                 hoverColor: c.selected.withValues(alpha: 0.5),
@@ -350,6 +361,7 @@ class ListHeader extends StatelessWidget {
     this.leading,
     this.actions = const [],
     this.people = const [],
+    this.titleNode,
     super.key,
   });
 
@@ -363,6 +375,9 @@ class ListHeader extends StatelessWidget {
   /// [AppButton.onHeader], or [AppIconButton] in white.
   final List<Widget> actions;
   final List<PersonCircle> people;
+
+  /// Gives the title the focus when its page opens.
+  final FocusNode? titleNode;
 
   @override
   Widget build(BuildContext context) {
@@ -390,15 +405,13 @@ class ListHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Space.m),
-            Semantics(
-              container: true,
-              header: true,
-              headingLevel: 1,
-              child: Text(
-                title,
-                style: (phone ? AppText.listTitlePhone : AppText.listTitle)
-                    .copyWith(color: onListColour),
-              ),
+            AppHeading(
+              title,
+              level: 1,
+              node: titleNode,
+              ring: onListColour,
+              style: (phone ? AppText.listTitlePhone : AppText.listTitle)
+                  .copyWith(color: onListColour),
             ),
             if (subtitle != null || people.isNotEmpty)
               Padding(

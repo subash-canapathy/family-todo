@@ -55,7 +55,7 @@ void checkScreen(
 
 const _windows = [
   ('phone', Size(360, 780), TargetPlatform.android),
-  ('narrow window', Size(360, 780), TargetPlatform.windows),
+  ('smallest window', Size(360, 480), TargetPlatform.windows),
   ('half a screen', Size(800, 700), TargetPlatform.windows),
   ('full window', Size(1280, 800), TargetPlatform.macOS),
   ('tablet', Size(1280, 800), TargetPlatform.android),
@@ -113,6 +113,7 @@ List<String> _controlProblems(WidgetTester tester) {
         !flags.isLink &&
         !flags.isTextField &&
         !flags.isSlider &&
+        !flags.isHeader &&
         flags.isChecked == CheckedState.none &&
         flags.isToggled == Tristate.none &&
         data.role == SemanticsRole.none) {
@@ -264,8 +265,8 @@ List<String> _sidewaysProblems() {
   return problems;
 }
 
-/// Tab reaches every control, in both directions, and the focus can always be seen. For a screen
-/// that was just opened.
+/// Every control can be reached with Tab, Shift+Tab, Up and Down, Tab never gets stuck, and the
+/// focus can always be seen. For a screen that was just opened.
 Future<List<String>> keyboardProblems(WidgetTester tester) async {
   final problems = <String>{};
   // By number, because a field is read out differently while it has the focus.
@@ -277,55 +278,80 @@ Future<List<String>> keyboardProblems(WidgetTester tester) async {
   Map<int, String> inSight() => controls(
     (data) =>
         !data.hasAction(SemanticsAction.dismiss) &&
-        (data.hasAction(SemanticsAction.focus) ||
-            data.hasAction(SemanticsAction.tap)),
+        (data.hasAction(SemanticsAction.tap) ||
+            // A heading gets the focus when its page opens, and Tab passes it by.
+            data.hasAction(SemanticsAction.focus) &&
+                !data.flagsCollection.isHeader),
   );
   Map<int, String> focused() =>
       controls((data) => data.flagsCollection.isFocused == Tristate.isTrue);
-  FocusNode? last;
-  for (final back in [false, true]) {
-    // A long list makes its rows while it scrolls, so there can be more after every step.
-    final all = inSight();
-    final reached = <int, String>{};
-    // Back from the end, because a long list hasn't made its end when Shift+Tab goes there from its
-    // start.
-    if (back && last?.context != null) {
-      last!.requestFocus();
-      await tester.pumpAndSettle();
-      reached.addAll(focused());
+  FocusNode focus() => FocusManager.instance.primaryFocus!;
+
+  Future<void> press(LogicalKeyboardKey key, {required bool shift}) async {
+    if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    await tester.sendKeyEvent(key);
+    if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    await tester.pumpAndSettle();
+  }
+
+  final all = inSight();
+  final reached = <int, String>{};
+  final seen = <FocusNode>{};
+  final todo = <FocusNode>[];
+  final stuck = <String>[];
+  void arrived() {
+    if (!seen.add(focus())) return;
+    todo.add(focus());
+    final now = focused();
+    if (now.isEmpty) {
+      problems.add('the focus is on something a screen reader does not know');
+    } else if (!focusIsVisible(tester)) {
+      problems.add('the focus is not seen on ${now.values}');
     }
-    for (var i = 0; i < all.length + 5; i++) {
-      if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
-      await tester.pumpAndSettle();
-      final now = focused();
-      final seen = focusIsVisible(tester);
-      if (now.isEmpty) {
-        problems.add('the focus is on something a screen reader does not know');
-      } else if (!seen) {
-        problems.add('the focus is not seen on ${now.values}');
+    reached.addAll(now);
+    // A long list makes its rows while it scrolls.
+    all.addAll(inSight());
+  }
+
+  // Once around with Tab, as people do. Going back from the first control can close what it is in.
+  for (var before = -1; before < seen.length;) {
+    before = seen.length;
+    await press(LogicalKeyboardKey.tab, shift: false);
+    arrived();
+  }
+  while (todo.isNotEmpty) {
+    // The newest first, before a long list scrolls it away.
+    final from = todo.removeLast();
+    for (final (key, shift) in [
+      (LogicalKeyboardKey.tab, true),
+      (LogicalKeyboardKey.arrowUp, false),
+      (LogicalKeyboardKey.arrowDown, false),
+      (LogicalKeyboardKey.tab, false),
+    ]) {
+      if (from.context == null) break; // scrolled away
+      if (focus() != from) {
+        from.requestFocus();
+        await tester.pumpAndSettle();
+        if (focus() != from) break; // was in something that has closed
       }
-      // Round once: at the first control again, or at one made anew in its place.
-      if (now.keys.any(reached.containsKey) ||
-          reached.isNotEmpty &&
-              !inSight().containsKey(reached.keys.first) &&
-              now.containsValue(reached.values.first)) {
-        break;
+      final name = focused().values;
+      await press(key, shift: shift);
+      if (key == LogicalKeyboardKey.tab && focus() == from) {
+        stuck.add('${shift ? 'Shift+Tab' : 'Tab'} is stuck on $name');
       }
-      if (!back) last = FocusManager.instance.primaryFocus;
-      reached.addAll(now);
-      all.addAll(inSight());
+      arrived();
     }
-    final still = inSight();
-    for (final MapEntry(key: id, value: name) in all.entries) {
-      // What was scrolled away and came back has another number, but the same name.
-      if (reached.containsKey(id) ||
-          !still.containsKey(id) && reached.containsValue(name)) {
-        continue;
-      }
-      problems.add('${back ? 'Shift+Tab' : 'Tab'} does not reach "$name"');
+  }
+  // With one control there is nowhere else to go.
+  if (seen.length > 1) problems.addAll(stuck);
+  final still = inSight();
+  for (final MapEntry(key: id, value: name) in all.entries) {
+    // What was scrolled away and came back has another number, but the same name.
+    if (reached.containsKey(id) ||
+        !still.containsKey(id) && reached.containsValue(name)) {
+      continue;
     }
+    problems.add('the keyboard does not reach "$name"');
   }
   // The note tells the screen reader about a change a moment later.
   await tester.pump(const Duration(seconds: 1));
@@ -360,12 +386,14 @@ bool focusIsVisible(WidgetTester tester) {
   return bordered;
 }
 
+/// In the order a screen reader goes through them.
 List<SemanticsNode> semanticsNodes(WidgetTester tester) {
   final result = <SemanticsNode>[];
-  bool visit(SemanticsNode node) {
+  void visit(SemanticsNode node) {
     if (!node.isMergedIntoParent) result.add(node);
-    node.visitChildren(visit);
-    return true;
+    node
+        .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
+        .forEach(visit);
   }
 
   final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
