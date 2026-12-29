@@ -14,5 +14,5 @@ description: Commit the current branch, push it and open a pull request using th
    `gh api repos/{owner}/{repo}/pulls -f title="<conventional title>" -f head="$(git branch --show-current)" -f base=main -F body=@<tmpfile> --jq '.number, .html_url'`
 7. **Review request.** Compare the PR author (`gh api user --jq .login`) with the repo owner (`gh api repos/{owner}/{repo} --jq .owner.login`).
    - Different: request the owner's review: `gh api -X POST repos/{owner}/{repo}/pulls/<n>/requested_reviewers -f 'reviewers[]=<owner>'`.
-   - Same (Claude ran with the owner's credentials): skip the request; GitHub rejects review requests from and approvals by the PR author. Tell the user the owner merges it with admin rights once CI is green and the bot review has no unresolved blocking findings.
+   - Same (Claude ran with the owner's credentials): skip the request; GitHub rejects review requests from and approvals by the PR author. Tell the user the owner can merge it once CI is green and the bot review has no unresolved blocking findings.
 8. Print the PR URL. Check status later with `gh api repos/{owner}/{repo}/commits/<sha>/check-runs --jq '.check_runs[] | "\(.name) \(.conclusion)"'`. Only the owner merges.

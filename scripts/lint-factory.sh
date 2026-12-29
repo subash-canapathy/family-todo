@@ -30,6 +30,25 @@ done
 for c in "gh api repos/{owner}/{repo}/issues/3 --jq .title" "gh api -X PATCH repos/o/r/issues/3 -f state=closed" "git status"; do
   blocked "$c" && { echo "guard hook blocked a safe command: $c"; fail=1; }
 done
+# protect-main.sh, run against a fake gh: a PR and the six checks are required, an approval is not, and no pager opens
+fake=$(mktemp -d)
+cat >"$fake/gh" <<'SH'
+#!/usr/bin/env bash
+[[ "${GH_PAGER:-}" == cat ]] || { echo "pager not disabled" >&2; exit 1; }
+[[ "$*" == *"/branches/main/protection"* ]] && cat >"$FAKE_OUT"
+exit 0
+SH
+chmod +x "$fake/gh"
+FAKE_OUT="$fake/protection.json" PATH="$fake:$PATH" env -u GH_PAGER bash scripts/protect-main.sh o/r >/dev/null && python3 - "$fake/protection.json" <<'PY' \
+  || { echo "scripts/protect-main.sh does not set the agreed protection (issues #93, #109)"; fail=1; }
+import json, sys
+p = json.load(open(sys.argv[1]))
+r = p["required_pull_request_reviews"]  # null would allow direct pushes
+assert (r["required_approving_review_count"], r["require_code_owner_reviews"], r["require_last_push_approval"]) == (0, False, False), r
+assert p["required_status_checks"] == {"strict": True, "contexts": ["check", "harness", "gates", "codeql", "pr-title", "mock-tests"]}
+assert p["required_conversation_resolution"] and not p["allow_force_pushes"] and not p["allow_deletions"]
+PY
+rm -rf "$fake"
 # @claude must only run for the repo owner (protects the owner's Claude usage on a public repo)
 grep -q "github.actor == github.repository_owner" .github/workflows/claude.yml \
   || { echo ".github/workflows/claude.yml must restrict @claude to the repo owner (github.actor == github.repository_owner)"; fail=1; }
