@@ -54,7 +54,7 @@ In `.claude/agents/`: `planner`, `test-writer`, `reviewer`, plus
 
 ## Architecture
 Flutter app plus a separate pure-Dart sync engine (ADRs 0001, 0002).
-- `lib/`, `test/`: the app. `packages/engine/`: the engine, which never imports Flutter. One pub workspace, so one `pubspec.lock`.
+- `lib/`, `test/`: the app. Words people see go in `lib/texts.dart`; every screen gets a `checkScreen` call in `test/design/screens_test.dart`. `packages/engine/`: the engine, which never imports Flutter. One pub workspace, so one `pubspec.lock`.
 - `android/`, `macos/`, `windows/`: the system projects. No `web/` (Amendment 1).
 - The app ID is `io.github.subashcanapathy.familytodo` on Android and macOS. It is permanent once released, and so are `CompanyName` and `ProductName` in `windows/runner/Runner.rc`.
 

@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import '../design/controls.dart';
+import '../design/focus_ring.dart';
 import '../design/gallery.dart';
 import '../design/icons.dart';
 import '../design/pane_divider.dart';
 import '../design/rows.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
+import '../texts.dart';
 import 'announcer.dart';
 import 'note_editor.dart';
 import 'print_list.dart';
@@ -45,7 +47,7 @@ class St1Screen extends StatefulWidget {
 class _St1ScreenState extends State<St1Screen> {
   final _announcer = Announcer();
   final _parts = [
-    for (final part in ['Lists', 'Tasks', 'Task details'])
+    for (final part in ['Lists', 'Tasks', 'Task details']) // not shown
       FocusNode(debugLabel: part, canRequestFocus: false, skipTraversal: true),
   ];
   // The first list whose tasks have both steps and a note, to have everything on screen at once.
@@ -85,10 +87,10 @@ class _St1ScreenState extends State<St1Screen> {
     String message;
     try {
       message = await widget.printList(_list)
-          ? 'Sent to the print window'
-          : 'Printing cancelled';
+          ? Texts.printSent
+          : Texts.printCancelled;
     } on Exception catch (error) {
-      message = "Couldn't print: $error";
+      message = Texts.printFailed(error);
     }
     if (mounted) _announcer.say(context, message);
   }
@@ -96,7 +98,7 @@ class _St1ScreenState extends State<St1Screen> {
   @override
   Widget build(BuildContext context) {
     final colours = AppColours.of(context);
-    final lists = _Part(name: 'Lists', node: _parts[0], children: _lists());
+    final lists = _Part(name: Texts.lists, node: _parts[0], children: _lists());
     final tasks = _Part(
       name: _list.name,
       node: _parts[1],
@@ -105,7 +107,7 @@ class _St1ScreenState extends State<St1Screen> {
         colour: _list.colour,
         actions: [
           AppButton.onHeader(
-            'Print or save as PDF',
+            Texts.print,
             icon: AppIcons.printer,
             onPressed: _print,
           ),
@@ -115,7 +117,7 @@ class _St1ScreenState extends State<St1Screen> {
       children: _tasks(),
     );
     final details = _Part(
-      name: 'Task details',
+      name: Texts.taskDetails,
       node: _parts[2],
       children: _details(),
     );
@@ -169,7 +171,7 @@ class _St1ScreenState extends State<St1Screen> {
                       child: width < PaneWidth.threePanes
                           ? middle
                           : ResizablePanes(
-                              paneName: 'task details',
+                              paneName: Texts.taskDetailsPane,
                               main: middle,
                               pane: ColoredBox(
                                 color: colours.surface,
@@ -190,8 +192,10 @@ class _St1ScreenState extends State<St1Screen> {
   List<Widget> _lists() => [
     for (final list in widget.lists)
       SidebarRow(
-        spoken:
-            '${list.name}, ${list.tasks.where((task) => !task.done).length} open tasks',
+        spoken: Texts.spokenList(
+          list.name,
+          list.tasks.where((task) => !task.done).length,
+        ),
         title: list.name,
         colour: list.colour,
         emoji: list.emoji,
@@ -204,15 +208,12 @@ class _St1ScreenState extends State<St1Screen> {
       ),
     const Padding(
       padding: EdgeInsets.all(Space.m),
-      child: Text(
-        'Test app with made-up lists. Nothing is saved.',
-        style: AppText.smallest,
-      ),
+      child: Text(Texts.testApp, style: AppText.smallest),
     ),
     Align(
       alignment: Alignment.centerLeft,
       child: AppButton.quiet(
-        'Design system',
+        Texts.designSystem,
         icon: AppIcons.palette,
         onPressed: () => Navigator.push(
           context,
@@ -238,12 +239,11 @@ class _St1ScreenState extends State<St1Screen> {
         const SizedBox(height: Space.m),
         Row(
           children: [
-            const _Heading('Completed', level: 2),
+            const _Heading(Texts.completed, level: 2),
             const SizedBox(width: Space.s),
             Text(
               '${done.length}',
-              semanticsLabel:
-                  '${done.length} completed ${done.length == 1 ? 'task' : 'tasks'}',
+              semanticsLabel: Texts.spokenCompleted(done.length),
               style: AppText.label.copyWith(
                 color: AppColours.of(context).textQuiet,
                 fontWeight: FontWeight.w400,
@@ -270,10 +270,14 @@ class _St1ScreenState extends State<St1Screen> {
         ),
       if (task.steps.isNotEmpty)
         RowDetail(
-          '${task.steps.where((step) => step.done).length} of ${task.steps.length}',
+          Texts.stepsDone(
+            task.steps.where((step) => step.done).length,
+            task.steps.length,
+          ),
           icon: AppIcons.listChecks,
         ),
-      if (task.note != null) const RowDetail('Note', icon: AppIcons.stickyNote),
+      if (task.note != null)
+        const RowDetail(Texts.note, icon: AppIcons.stickyNote),
     ],
     done: task.done,
     important: task.important,
@@ -289,7 +293,7 @@ class _St1ScreenState extends State<St1Screen> {
       return const [
         Padding(
           padding: EdgeInsets.all(Space.m),
-          child: Text('No task is open'),
+          child: Text(Texts.noTaskOpen),
         ),
       ];
     }
@@ -318,9 +322,9 @@ class _St1ScreenState extends State<St1Screen> {
       const SizedBox(height: Space.l),
       // Flutter's own field: what goes wrong here too isn't the note editor's fault.
       TextFormField(
-        key: ObjectKey((open, 'plain')),
-        initialValue: 'Plain field to compare',
-        decoration: const InputDecoration(labelText: 'Plain text'),
+        key: ObjectKey((open, 'plain')), // not shown
+        initialValue: Texts.plainFieldStart,
+        decoration: const InputDecoration(labelText: Texts.plainField),
       ),
     ];
   }
@@ -353,6 +357,7 @@ class _Part extends StatelessWidget {
     child: Focus(
       focusNode: node,
       child: FocusTraversalGroup(
+        policy: AppTabOrder(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

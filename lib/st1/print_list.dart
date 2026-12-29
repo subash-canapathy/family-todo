@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../texts.dart';
 import 'note_format.dart';
 import 'sample_list.dart';
 
@@ -35,7 +36,7 @@ Future<Uint8List> listAsPdf(
       footer: (context) => pw.Align(
         alignment: pw.Alignment.centerRight,
         child: pw.Text(
-          'Page ${context.pageNumber} of ${context.pagesCount}',
+          Texts.page(context.pageNumber, context.pagesCount),
           style: const pw.TextStyle(fontSize: 9),
         ),
       ),
@@ -67,7 +68,7 @@ List<pw.Widget> _task(SampleTask task, DateTime today) => [
         if (task.important || task.due != null)
           pw.Text(
             [
-              if (task.important) 'Important',
+              if (task.important) Texts.important,
               if (task.due case final due?) _capital(dueText(due, today)),
             ].join(' · '),
             style: const pw.TextStyle(fontSize: 10),

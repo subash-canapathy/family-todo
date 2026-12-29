@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-const appFont = 'Atkinson Hyperlegible Next';
+const appFont = 'Atkinson Hyperlegible Next'; // not shown
 
 /// The text styles of docs/design/design-system.md, without a colour.
 abstract final class AppText {
@@ -122,6 +122,7 @@ ThemeData _theme(Brightness brightness, AppColours c) {
     iconTheme: IconThemeData(color: c.text, size: AppIconSize.normal),
     // The same everywhere: sizes come from targetSize, not from the system.
     visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     // Focus is the ring of FocusRing.

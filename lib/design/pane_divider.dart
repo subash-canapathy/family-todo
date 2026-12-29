@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../texts.dart';
 import 'focus_ring.dart';
 import 'tokens.dart';
 
@@ -92,11 +93,11 @@ class _ResizablePanesState extends State<ResizablePanes> {
     double Function(double) fit,
     ValueChanged<double> resize,
   ) {
-    String said(double width) => '${width.round()} pixels';
+    String said(double width) => Texts.pixels(width.round());
     return MergeSemantics(
       child: Semantics(
         slider: true,
-        label: 'Width of ${widget.paneName}',
+        label: Texts.widthOf(widget.paneName),
         value: said(width),
         increasedValue: said(fit(width + _step)),
         decreasedValue: said(fit(width - _step)),

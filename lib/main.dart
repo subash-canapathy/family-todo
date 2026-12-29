@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'design/focus_ring.dart';
 import 'design/theme.dart';
 import 'st1/sample_list.dart';
 import 'st1/st1_screen.dart';
+import 'texts.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +23,8 @@ class FamilyToDoApp extends StatelessWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       debugShowCheckedModeBanner: false,
-      title: 'Family ToDo',
+      title: Texts.appName,
+      builder: AppTabOrder.around,
       home: St1Screen(lists: lists),
     );
   }

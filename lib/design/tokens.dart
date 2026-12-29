@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../texts.dart';
+
 /// The colours of docs/design/design-system.md, which is the source of truth.
 class AppColours extends ThemeExtension<AppColours> {
   const AppColours._({
@@ -94,7 +96,7 @@ enum ListColour {
   final Color field;
   final Color _onDark;
 
-  String get label => '${name[0].toUpperCase()}${name.substring(1)}';
+  String get label => Texts.colour(this);
 
   /// For the list's name and square on the app's own surfaces.
   Color mark(BuildContext context) =>
