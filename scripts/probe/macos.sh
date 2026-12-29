@@ -101,6 +101,7 @@ if grep -Eq 'due, [0-9]{1,4} ms late, window closed: true' "$work/notify"; then
 else
   result FAIL PR-5 'the app ran on without a window until the notification was due'
 fi
+# macOS also lists a notification that nobody allowed, so the list counts only together with the permission.
 if grep -q 'allowed: true, in Notification Center: 1' "$work/notify"; then
   result PASS PR-5 'macOS lists the notification as delivered'
 elif grep -q 'allowed: true, in' "$work/notify"; then

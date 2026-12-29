@@ -16,9 +16,9 @@ The runners are Windows, macOS (ad-hoc signed app) and Android emulators with AP
 |---|---|---|---|---|
 | PR-1 | Windows, both Androids | Press "Save a made-up secret"; end the app fully; start it again | The new process reads back exactly the same secret | passes on Windows, Android 10 and Android 16 |
 | PR-2 | macOS, ad hoc | The same, once with the data protection keychain and once with the login keychain | At least one keychain gives back the same secret, with no password window. The result or error code of each is noted | passes with the login keychain. The data protection keychain refuses: -34018, "a required entitlement isn't present" |
-| PR-3 | macOS, ad hoc | After PR-2, replace the app with the same app under a new version number, signed again ad hoc; start it | A keychain that passed PR-2 still gives back the same secret, with no password window | **fails:** reading from the login keychain never came back within 40 seconds |
+| PR-3 | macOS, ad hoc | After PR-2, replace the app with the same app under a new version number, signed again ad hoc; start it | A keychain that passed PR-2 still gives back the same secret, with no password window | **fails:** macOS shows a password window ("Family ToDo wants to use your confidential information…") and the read waits for it. Signing both versions with one certificate of our own gives the same window |
 | PR-4 | Windows, unpackaged | Press the notification button; close the window; wait | The process is still running with no window, and 20 to 80 seconds after the press Windows has the notification in its own list (the package never reports a failure). This doesn't show that a banner was seen | passes |
-| PR-5 | macOS, ad hoc | The same | The same, and macOS lists the notification as delivered. If permission can't be given on the runner, the answer macOS gave is noted and the result stays "not run" | not run: the one Mac run so far stopped early through a fault in the probe, fixed since |
+| PR-5 | macOS, ad hoc | The same | The same, and macOS lists the notification as delivered. If permission can't be given on the runner, the answer macOS gave is noted and the result stays "not run" | the app ran on without a window and was 14 ms late: passes. Delivery: not run, nobody could answer the permission prompt |
 | PR-6 | Both Androids | Allow notifications and exact alarms where the system asks; set the alarm; kill the process, without a force-stop; wait | The process is gone before the alarm is due. The notification is posted within 1 minute of the due time | passes: 39 ms late on Android 10, 57 ms on Android 16 |
 | PR-7 | Both Androids | The same, with Doze forced before the alarm is due and kept on | The same, and the phone is still in Doze when the notification is posted | passes: 34 ms late on Android 10, 63 ms on Android 16 |
 | PR-8 | Recent API | Take away the exact alarm permission; open the page; press the alarm button | The page says in words that the permission is missing. Nothing crashes, and the page doesn't claim that an exact alarm is set | passes on Android 16 |
@@ -39,10 +39,10 @@ The runners are Windows, macOS (ad-hoc signed app) and Android emulators with AP
 
 Run by [`scripts/probe/`](../../scripts/probe) in the workflow "Probe of the free builds", on Windows Server 2025, macOS 26 and Android emulators (API 29 and 36).
 
-- **12.3a:** `flutter_secure_storage` keeps a secret on Windows and Android. On a Mac it needs the older login keychain (`usesDataProtectionKeychain: false`). After an update of the ad-hoc app the read hangs, most likely behind a password window; PR-14 has to confirm that. See question 1.
+- **12.3a:** `flutter_secure_storage` keeps a secret on Windows and Android. On a Mac it needs the older login keychain (`usesDataProtectionKeychain: false`). After each update macOS asks for the login keychain's password before the new version may read it. See question 1.
 - **7.2b, 7.2c:** on Windows the hidden app keeps running, and `flutter_local_notifications` registers the unpackaged app with Windows itself (name, activator and the path of the program).
   Its `show()` never reports a failure. The path is stored on each start, so if someone moves the unzipped folder, a click on an old notification does nothing until the app has been started again.
-- **7.2a, 7.2c:** nothing is known about Mac notifications yet. PR-13 answers it by hand.
+- **7.2a, 7.2c:** on a Mac the app keeps running after its window closes. Whether an ad-hoc app may show notifications is still open; PR-13 answers it by hand. macOS counted the notification as delivered although it wasn't allowed, so that count proves nothing.
 - **7.3a:** our own Kotlin alarm comes on time with the app's process gone, also in Doze. Android 10 was not tried with two alarms within nine minutes in Doze; Android's documentation says the second can be held back.
 - **11.1a:** the system's own "add widget" window works from inside the app.
 - **Costs:** `flutter_local_notifications` makes Android need `compileSdk` 37 and desugaring, and `flutter_secure_storage` brings in `jni`, which needs the Android SDK to build. The two permissions in the Android manifest stay for the real reminders.
@@ -67,6 +67,6 @@ Repeat a failed step once and rule out a mistake in the probe first. No failure 
 
 ## Open questions
 
-1. RS4 only asks that the secret survives a restart. An update of the free Mac build seems to bring up a password window, or people would have to sign in again. Is that acceptable? The owner decides before 12.3a (ADR 0003).
-   A free certificate that we make ourselves might avoid it; `macos.sh` tries that, with no result yet. Otherwise the paid Apple membership is the known way out.
+1. RS4 only asks that the secret survives a restart. After each update of the free Mac build, people get a password window. Is that acceptable? The owner decides before 12.3a (ADR 0003).
+   A free certificate that we make ourselves doesn't avoid it. The other ways are to sign in again after each update, or to join Apple's paid programme earlier (ADR 0003 already says so for a failure of this kind; not tried here).
 2. No spec gives a time limit for Windows notifications. These evals use 60 seconds after the due time, as RM3 does for macOS.
