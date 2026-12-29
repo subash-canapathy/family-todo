@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'design/theme.dart';
 import 'probe/probe.dart';
 import 'probe/probe_page.dart';
 import 'st1/sample_list.dart';
@@ -22,17 +23,22 @@ Future<void> main(List<String> arguments) async {
 
 /// Shows the ST1 test app, and the system checks of task 1.2d, until the real screens replace them.
 class FamilyToDoApp extends StatelessWidget {
-  const FamilyToDoApp({required this.lists, required this.probe, super.key});
+  const FamilyToDoApp({required this.lists, this.probe, super.key});
 
   final List<SampleList> lists;
-  final Probe probe;
+  final Probe? probe;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      debugShowCheckedModeBanner: false,
       title: 'Family ToDo',
       home: St1Screen(lists: lists),
-      routes: {ProbePage.route: (context) => ProbePage(probe: probe)},
+      routes: {
+        ProbePage.route: (context) => ProbePage(probe: probe ?? Probe()),
+      },
     );
   }
 }

@@ -7,6 +7,7 @@ on:
       - .github/workflows/st1-screen-reader.yml
       - scripts/st1/**
       - lib/st1/**
+      - lib/design/**
       - pubspec.*
 concurrency:
   group: st1-${{ github.ref }}

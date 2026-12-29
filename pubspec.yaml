@@ -35,3 +35,20 @@ flutter:
     # The ST1 test app shows this made-up list. Goes away with lib/st1.
     - docs/evals/mock-data/household.json
     - assets/fonts/
+  fonts:
+    - family: Atkinson Hyperlegible Next
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Italic.ttf
+          style: italic
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-BoldItalic.ttf
+          weight: 700
+          style: italic
+    # Made by scripts/design/make-icons.py.
+    - family: FamilyToDoIcons
+      fonts:
+        - asset: assets/fonts/FamilyToDoIcons.ttf

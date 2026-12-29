@@ -27,10 +27,14 @@ of open tasks.
 
 | Width | Lists | Tasks | Details |
 |-------|-------|-------|---------|
-| 1100 px and up | Sidebar, 268 px | Fills the space | Pane on the right, 348 px |
+| 1100 px and up | Sidebar, 268 px | Fills the space | Pane on the right, 348 px at first, resizable |
 | 720 to 1099 px | Sidebar, 268 px | Fills the space | Slides over the right side of the task list |
 | Under 720 px | Full page (the Lists page) | Full page | Full page |
 
+- **The line between Tasks and Details can be moved** (owner, 2026-12-29), so a task with many steps can have more room. Drag it, or
+  focus it and press Left or Right; a double-click brings back 348 px. Details are never under 280 px, nor Tasks under 400. A small
+  window can show less than the chosen width without forgetting it. The width belongs to the device and is remembered once Settings
+  are stored (task 6.2a).
 - Width decides the layout, not the operating system. Phones held upright get one page at a time, as does a narrow
   desktop window; Android tablets and wide phones on their side get the panes. Large text sizes count as less width, so the layout
   steps down before text is squeezed. Smallest supported desktop window: 360 x 480 px.
@@ -130,7 +134,7 @@ The Ctrl shortcuts come from section 6; the other keys are proposed. On macOS, C
 | Ctrl+Z | Undo |
 | F6, Shift+F6 | Next or previous part: Lists, Tasks, Details. Tab also gets there, since Macs often need Fn for F6 |
 | Up, Down | Move between rows |
-| Left, Right | Collapse or expand a group in Lists |
+| Left, Right | Collapse or expand a group in Lists; move the line beside Details when it has the focus |
 | Alt+Left (Cmd+[ on macOS) | Back, in the one-page layout |
 | Enter | Open the task's details |
 | Space | Complete or reopen the focused task (selects it while several are being selected) |

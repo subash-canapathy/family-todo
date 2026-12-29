@@ -1,5 +1,5 @@
 import 'package:flutter/semantics.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Says a short message to screen readers and shows it, since every message must also be on screen
 /// (accessibility.md).
@@ -33,7 +33,15 @@ class AnnouncerText extends StatelessWidget {
     builder: (context, _) => Semantics(
       container: true,
       liveRegion: !MediaQuery.supportsAnnounceOf(context),
-      child: Text(announcer.message),
+      child: announcer.message.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                announcer.message,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
     ),
   );
 }
