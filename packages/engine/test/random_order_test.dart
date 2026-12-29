@@ -88,7 +88,7 @@ void _run(int seed, Map<String, int> counts) {
         if (deleted.isNotEmpty) {
           final stamp = Stamp(d.clock.next(), newOpId());
           final item = pick(deleted);
-          d.doc.removeContent(item, stamp);
+          d.doc.removeContent([item], stamp);
           cleanedUp.add(item);
           count('cleanedUp');
         }
@@ -100,7 +100,7 @@ void _run(int seed, Map<String, int> counts) {
           if (d.waiting.isNotEmpty) count('waited');
         }
     }
-    if (random.nextInt(10) == 0) copies.add(copyOf(d.doc));
+    if (random.nextInt(10) == 0) copies.add(throughFile(d.doc));
   }
 
   // Everyone gets everything, each in another way.
@@ -139,6 +139,8 @@ void _run(int seed, Map<String, int> counts) {
     },
     reason: 'seed $seed, only unknown shapes still wait',
   );
+
+  same(throughFile(fresh.doc), 'a file');
 
   // Joining copies: grouping and order don't matter, and twice is the same as once.
   final [a, b, c, ...] = all;
