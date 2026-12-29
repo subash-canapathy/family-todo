@@ -1,6 +1,6 @@
 # 0011. Different app versions on one shared list
 
-- Status: proposed (the owner accepts it by merging the pull request that adds it)
+- Status: accepted (owner, 2026-12-28)
 - Gate: architecture (settled before the list file format, build plan task 2.1b)
 - Spec references: PLAN.md Part B sections 5, 7, 9; synchronization acceptance requirements 2, 5, 6, 8, 10, 12; issue #38
 
