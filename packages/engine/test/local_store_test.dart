@@ -276,7 +276,7 @@ void main() {
         expect(ran, contains(true), reason: 'round $round');
       }
       for (final window in windows) {
-        window.stop();
+        await window.stop();
       }
     });
 
@@ -499,9 +499,11 @@ class _Window {
     return _answers.current! as bool;
   }
 
-  void stop() {
+  /// Waits until its store is closed: Windows doesn't delete a file that is open.
+  Future<void> stop() async {
     _moments.send(null);
-    _answers.cancel();
+    await _answers.moveNext();
+    await _answers.cancel();
   }
 
   static Future<void> _run((String, SendPort) args) async {
@@ -523,6 +525,8 @@ class _Window {
       answers.send(sync ?? false);
     }
     store.close();
+    answers.send(null);
+    moments.close();
   }
 }
 
