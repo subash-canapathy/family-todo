@@ -44,5 +44,5 @@ jobs:
       - name: Check that the app's own Kotlin was read
         # A Kotlin newer than CodeQL knows would otherwise leave this job green with nothing scanned.
         env:
-          DATABASE: ${{ fromJSON(steps.analyze.outputs.db-locations).java }}
-        run: unzip -l "$DATABASE/src.zip" | grep 'familytodo/.*\.kt$'
+          DATABASES: ${{ steps.analyze.outputs.db-locations }}
+        run: unzip -l "$(jq -r .java <<< "$DATABASES")/src.zip" | grep 'familytodo/.*\.kt$'
