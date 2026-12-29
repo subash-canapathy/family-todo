@@ -1,6 +1,6 @@
 # 0013. Permissions the app asks for, and leaving Google's Testing status
 
-- Status: proposed (the owner accepts it by merging the pull request that adds it)
+- Status: accepted (owner, 2026-12-28)
 - Gate: architecture (PLAN.md Part B section 9, settled in phase 0 of the build plan, task 0.3b)
 - Spec references: PLAN.md Part B sections 4, 5, 7, 9; Amendments 2, 3, 7, 11; ADRs 0002, 0003, 0007, 0009; issue #76
 
