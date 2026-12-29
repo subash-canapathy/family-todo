@@ -41,6 +41,6 @@ Next steps
        planning gates:       /gate-work <issue#>
        implementation gate:  /feature <issue#>   (or /fix <issue#>)
   4. When done:  /review-local  then  /ship
-  The PR gets CI + a Claude review; the owner approves and merges.
+  The PR gets CI + a Claude review; the owner merges once the checks are green.
 MSG
 exit $missing

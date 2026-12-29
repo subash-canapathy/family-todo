@@ -83,8 +83,8 @@ Dependabot opens weekly bumps for GitHub Actions, Dart packages and the Android 
 
 ### Guardrails
 - **On your machine:** `.claude/settings.json` denies merges, force pushes and reading `.env`. The `guard-bash.sh` hook checks every shell command and blocks pushes and commits to `main`, force pushes, merges (including through `gh api`), branch-protection and repo-settings writes and `--no-verify`. It fails closed: if it can't run, it blocks.
-- **On GitHub:** the owner runs `scripts/protect-main.sh` to protect `main`. A change needs a PR, green `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests`, a code-owner approval and every conversation resolved. Squash merges only, no force pushes. The same script turns on secret scanning and push protection.
-- **Merging:** only the owner merges. PRs opened with the owner's own credentials (most Claude cloud sessions) can't be self-approved, so the owner merges those as admin, and only when CI is green and the bot has no unresolved blocking findings.
+- **On GitHub:** the owner runs `scripts/protect-main.sh` to protect `main`. A change needs a PR, green `check`, `harness`, `gates`, `codeql`, `pr-title` and `mock-tests`, an up-to-date branch and every conversation resolved. It needs no approval. Squash merges only, no force pushes. The same script turns on secret scanning and push protection.
+- **Merging:** only the owner merges, and only when CI is green and the bot has no unresolved blocking findings. GitHub enforces the checks, not who merges, so the owner turns the approval rule back on in `scripts/protect-main.sh` before giving anyone else write access.
 
 ### Working in Parallel
 Parallelize across issues, not inside a skill. Run one Claude session per issue, each in its own
