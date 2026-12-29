@@ -113,9 +113,13 @@ jobs:
         shell: pwsh
         run: scripts/release/package-windows.ps1 -AppDir . -ZipPath "out/family-todo-$env:VERSION-windows-x64.zip"
       - name: Check that SQLite is in the zip
+        shell: pwsh
         run: |
-          unzip -l out/*.zip > contents.txt
-          grep "sqlite3.dll" contents.txt || { echo "::error::no SQLite in the zip"; exit 1; }
+          $zip = [IO.Compression.ZipFile]::OpenRead((Get-Item out/*.zip).FullName)
+          $found = $zip.Entries.FullName -like '*/sqlite3.dll'
+          $zip.Dispose()
+          if (-not $found) { throw 'no SQLite in the zip' }
+          $found
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
