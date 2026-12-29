@@ -1,7 +1,6 @@
 name: Package
-# Builds the Windows zip and the Android APK, and on PRs also a macOS test build (it joins the release
-# in story 1.4). Runs on PRs that touch the app or the packaging, and is called by release.yml for a
-# real release. Holds no secrets: PR APKs get a throwaway signature, and
+# Builds the Windows zip, the Android APK and the macOS zip. Runs on PRs that touch the app or the
+# packaging, and is called by release.yml for a real release. Holds no secrets: PR APKs get a throwaway signature, and
 # the release APK is signed in release.yml.
 on:
   pull_request:
@@ -29,8 +28,6 @@ permissions:
 env:
   VERSION: ${{ inputs.version || '0.0.0' }}
   BUILD_NUMBER: ${{ inputs.build_number || '1' }}
-  # Only PR runs may fall back to the throwaway sample app.
-  ALLOW_SAMPLE: ${{ github.event_name == 'pull_request' }}
 defaults:
   run:
     shell: bash
@@ -55,14 +52,11 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/release/install-flutter.sh
-      - id: app
-        run: scripts/release/prepare-app.sh "$ALLOW_SAMPLE"
       - name: Build the APK
-        working-directory: ${{ steps.app.outputs.app_dir }}
         run: |
           flutter build apk --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/app-to-sign.apk"
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/app-to-sign.apk
       - name: Check the package name and the oldest Android version
         run: |
           aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
@@ -97,18 +91,13 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/release/install-flutter.sh
-      - id: app
-        run: scripts/release/prepare-app.sh "$ALLOW_SAMPLE"
       - name: Test on Windows
         run: flutter test && cd packages/engine && dart test
       - name: Build the Windows app
-        working-directory: ${{ steps.app.outputs.app_dir }}
         run: flutter build windows --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
       - name: Zip it and start it from the zip
         shell: pwsh
-        env:
-          APP_DIR: ${{ steps.app.outputs.app_dir }}
-        run: scripts/release/package-windows.ps1 -AppDir $env:APP_DIR -ZipPath "out/family-todo-$env:VERSION-windows-x64.zip"
+        run: scripts/release/package-windows.ps1 -AppDir . -ZipPath "out/family-todo-$env:VERSION-windows-x64.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
@@ -116,7 +105,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   macos:
-    if: github.event_name == 'pull_request'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -128,17 +116,20 @@ jobs:
         run: flutter test && cd packages/engine && dart test
       - name: Build the macOS app
         run: flutter build macos --release --build-name="$VERSION" --build-number="$BUILD_NUMBER"
-      - name: Check it, start it and zip it
+      - name: Zip it, then check it and start it from the zip
         run: |
-          app="build/macos/Build/Products/Release/Family ToDo.app"
+          zip="out/family-todo-$VERSION-macos.zip"
+          mkdir -p out
+          ditto -c -k --keepParent "build/macos/Build/Products/Release/Family ToDo.app" "$zip"
+          ditto -x -k "$zip" "$RUNNER_TEMP/check"
+          app="$RUNNER_TEMP/check/Family ToDo.app"
           [[ "$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")" == 26.0 ]] || { echo "::error::the oldest macOS version is not 26.0"; exit 1; }
           codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/Family ToDo" -verify_arch arm64 x86_64 # Apple and Intel Macs
           "$app/Contents/MacOS/Family ToDo" & pid=$!
           sleep 10
           kill -0 "$pid" || { echo "::error::the app stopped within 10 seconds"; exit 1; }
           kill "$pid"
-          mkdir -p out
-          ditto -c -k --keepParent "$app" "out/family-todo-$VERSION-macos.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos

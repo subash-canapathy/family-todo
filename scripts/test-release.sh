@@ -50,5 +50,10 @@ git checkout -q -b side; sed -i.bak 's/1\.2\.3/2.0.0/' pubspec.yaml; commit; tag
 sed -i.bak 's/flutter: 3.50.4/flutter: ">=3.50.0"/' pubspec.yaml
 scripts/release/install-flutter.sh --print-version >/dev/null 2>&1 && bad "accepted a Flutter version range"
 
+# Every package that package.yml builds reaches the release.
+for name in windows macos android-signed; do
+  grep -A3 'uses: actions/download-artifact@' "$root/.github/workflows/release.yml" | grep -q "name: $name\$" || bad "release.yml leaves out the $name package"
+done
+
 [[ $fail -eq 0 ]] && echo "release scripts OK"
 exit $fail

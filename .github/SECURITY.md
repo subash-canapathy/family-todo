@@ -24,7 +24,8 @@ Please do not open a public issue. Use GitHub's private vulnerability reporting
 ## Automated checks on every PR
 | Check | What it catches |
 |---|---|
-| `codeql` (`.github/workflows/codeql.yml`) | Workflow injection, over-broad permissions, untrusted checkouts. App languages are added once the stack is chosen. |
+| `codeql` (`.github/workflows/codeql.yml`) | Workflow injection, over-broad permissions, untrusted checkouts |
+| `codeql (kotlin)` (`.github/workflows/codeql-kotlin.yml`) | Security mistakes in the Android app's Kotlin. Runs only when that can change. CodeQL can't read Dart: `check` runs `flutter analyze` on it, which finds mistakes but is not a security scan. |
 | `harness` (`scripts/validate-harness.sh`) | Third-party actions not pinned to a full commit SHA |
 | `pr-title` (`.github/workflows/pr-title.yml`) | PR titles that are not Conventional Commits (the squash commit on `main`) |
-| Dependabot (`.github/dependabot.yml`) | Outdated actions (version updates); app ecosystems are added with the stack. Vulnerability alerts and security updates are repo settings enabled by `scripts/protect-main.sh`. |
+| Dependabot (`.github/dependabot.yml`) | Outdated actions, Dart packages and Android build parts (version updates). Vulnerability alerts and security updates are repo settings enabled by `scripts/protect-main.sh`. |

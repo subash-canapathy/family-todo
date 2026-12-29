@@ -38,6 +38,11 @@ grep -q "COLLABORATOR" .github/workflows/claude.yml && { echo ".github/workflows
 # ci.yml runs on every PR, so it must not need one; macos.yml runs only when the scripts it tests change.
 grep -nE '^[^#]*macos-' .github/workflows/ci.yml \
   && { echo ".github/workflows/ci.yml must not use a macOS runner (often unavailable); use macos.yml"; fail=1; }
+# Dependabot and code scanning cover the app: Dart packages, the Android build and the Kotlin code
+for e in github-actions pub gradle; do
+  grep -q "package-ecosystem: $e\$" .github/dependabot.yml || { echo ".github/dependabot.yml does not cover $e"; fail=1; }
+done
+grep -q "languages: java-kotlin" .github/workflows/codeql-kotlin.yml || { echo "code scanning does not cover Kotlin"; fail=1; }
 # Dependabot PRs get no Actions secrets; the review job must skip them instead of failing
 grep -q "dependabot\[bot\]" .github/workflows/claude-review.yml \
   || { echo ".github/workflows/claude-review.yml must skip Dependabot PRs (they get no Actions secrets)"; fail=1; }

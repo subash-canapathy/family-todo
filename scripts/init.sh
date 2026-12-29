@@ -21,7 +21,14 @@ git config pull.ff only
 git config push.autoSetupRemote true
 ok "git configured (fast-forward pulls, auto upstream)"
 
-if [[ -f package-lock.json ]]; then echo "Installing dependencies…"; npm ci && ok "dependencies installed"; fi
+if flutter_found="$(scripts/check-flutter.sh 2>&1)"; then
+  ok "$flutter_found"
+  echo "Fetching the app's packages…"
+  flutter pub get --enforce-lockfile >/dev/null && ok "app packages" || warn "the app's packages could not be fetched: run flutter pub get --enforce-lockfile"
+  echo "    To build for Android, macOS or Windows you need more tools: flutter doctor lists what is missing."
+else
+  warn "$flutter_found"
+fi
 
 scripts/validate-harness.sh >/dev/null && ok "harness valid, hooks work" || warn "harness validation failed: run scripts/validate-harness.sh"
 

@@ -4,10 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -n "${SKIP_APP:-}" ]]; then echo "SKIP_APP is set: the app was NOT checked."; exit 0; fi
-want="$(scripts/release/install-flutter.sh --print-version)"
-have="$(flutter --version --machine 2>/dev/null | sed -nE 's/.*"frameworkVersion": *"([^"]+)".*/\1/p')" || true
-if [[ "$have" != "$want" ]]; then
-  echo "Flutter $want is needed, found ${have:-none}: https://docs.flutter.dev/install/archive" >&2
+if ! scripts/check-flutter.sh; then
   echo "For a change without app files you can run SKIP_APP=1 scripts/check.sh; CI still checks the app." >&2
   exit 1
 fi

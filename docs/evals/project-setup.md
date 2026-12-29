@@ -24,7 +24,7 @@
 | PS-14 | Dev, Android | Read the package name from the built APK | Exactly `io.github.subashcanapathy.familytodo`; it can't change after the first release without a new install | APK check in CI |
 | PS-15 | Family, all three | Look at the Android launcher and app info, the Windows title bar and file properties, and the macOS menu bar, Finder and Dock | "Family ToDo" everywhere, same capitals and space; no `family_todo` or "Flutter Demo" | Manual, screenshots |
 
-**Out of scope:** init scripts, hooks, Dependabot and code scanning (1.4a); macOS in releases and the "Sample data only" label (1.4b);
+**Out of scope:** init scripts, hooks, Dependabot, code scanning, macOS in releases and the "Sample data only" label ([test-builds.md](test-builds.md));
 ST1 screens and the screen-reader pass (1.2). To Do parity, offline, sharing, time zones, quota and sync don't apply: there are no tasks or drives yet.
 
 ## Open questions
