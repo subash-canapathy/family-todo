@@ -15,6 +15,8 @@ export 'src/list_file.dart';
 export 'src/local_store.dart';
 export 'src/op.dart';
 export 'src/order_key.dart';
+export 'src/repeat_rule.dart';
+export 'src/repeats.dart';
 export 'src/rules.dart';
 export 'src/shapes.dart';
 export 'src/shared_doc.dart';
