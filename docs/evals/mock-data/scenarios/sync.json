@@ -76,7 +76,7 @@
     {
       "id": "SYNC-01",
       "title": "Two people add different tasks at once: both stay",
-      "status": "planned",
+      "status": "active",
       "requirements": [1, 12],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -94,7 +94,7 @@
     {
       "id": "SYNC-02",
       "title": "Two people change different parts of one task: both changes stay",
-      "status": "planned",
+      "status": "active",
       "requirements": [2, 12],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -116,7 +116,7 @@
     {
       "id": "SYNC-03",
       "title": "Two people change the same part: the latest wins, whoever syncs first",
-      "status": "planned",
+      "status": "active",
       "requirements": [3, 12],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -135,7 +135,7 @@
     {
       "id": "SYNC-04",
       "title": "A slow clock doesn't lose an edit made after seeing the other one",
-      "status": "planned",
+      "status": "active",
       "requirements": [3, 11],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -151,7 +151,7 @@
     {
       "id": "SYNC-05",
       "title": "Deleting wins over an offline edit, and restoring brings the edit back",
-      "status": "planned",
+      "status": "active",
       "requirements": [4, 12],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -233,7 +233,7 @@
     {
       "id": "SYNC-09",
       "title": "An offline edit is shown as waiting until the owner's drive has it",
-      "status": "planned",
+      "status": "active",
       "requirements": [5],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -256,7 +256,7 @@
     {
       "id": "SYNC-10",
       "title": "The app is killed at every point of a sync: never saved too early, never sent twice",
-      "status": "planned",
+      "status": "active",
       "requirements": [5, 6],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -296,7 +296,7 @@
     {
       "id": "SYNC-12",
       "title": "Two phones finish one repeating task: one completion, one next task",
-      "status": "planned",
+      "status": "active",
       "requirements": [6, 7, 12],
       "modes": ["graph", "drive"],
       "list": "house",
@@ -318,7 +318,7 @@
     {
       "id": "SYNC-13",
       "title": "Undo on one device while the other finishes the repeating task",
-      "status": "planned",
+      "status": "active",
       "requirements": [7],
       "modes": ["graph", "drive"],
       "list": "house",
@@ -340,7 +340,7 @@
     {
       "id": "SYNC-14",
       "title": "Two people reorder at once: every device ends with the same order and all tasks",
-      "status": "planned",
+      "status": "active",
       "requirements": [8, 12],
       "modes": ["graph", "drive"],
       "list": "groceries",
@@ -544,7 +544,7 @@
     {
       "id": "SYNC-26",
       "title": "The provider refuses a stale write: the app reads again and retries",
-      "status": "planned",
+      "status": "active",
       "requirements": [10, 12],
       "modes": ["graph"],
       "list": "groceries",
@@ -623,7 +623,7 @@
     {
       "id": "SYNC-31",
       "title": "The repeat rule changes while someone else finishes the task",
-      "status": "planned",
+      "status": "active",
       "requirements": [7],
       "modes": ["graph", "drive"],
       "list": "house",

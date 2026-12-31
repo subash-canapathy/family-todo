@@ -20,4 +20,6 @@ export 'src/repeats.dart';
 export 'src/rules.dart';
 export 'src/shapes.dart';
 export 'src/shared_doc.dart';
+export 'src/sync_loop.dart';
+export 'src/syncer.dart';
 export 'src/version_vector.dart';
