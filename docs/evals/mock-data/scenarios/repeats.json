@@ -5,7 +5,7 @@
     {
       "id": "REPEAT-01",
       "title": "Daily, on time",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "day", "interval": 1, "effective": "2027-01-01"},
       "completions": [{"ruleDate": "2027-01-06", "completedOn": "2027-01-06"}],
@@ -14,7 +14,7 @@
     {
       "id": "REPEAT-02",
       "title": "Daily, ten missed days need one tick",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "day", "interval": 1, "effective": "2027-01-01"},
       "completions": [{"ruleDate": "2027-01-01", "completedOn": "2027-01-11"}],
@@ -23,7 +23,7 @@
     {
       "id": "REPEAT-03",
       "title": "Daily, done a day early",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "day", "interval": 1, "effective": "2027-01-01"},
       "completions": [{"ruleDate": "2027-01-07", "completedOn": "2027-01-06"}],
@@ -32,7 +32,7 @@
     {
       "id": "REPEAT-04",
       "title": "Every 3 days, late, stays on the rule's dates",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "day", "interval": 3, "effective": "2027-01-03"},
       "completions": [{"ruleDate": "2027-01-03", "completedOn": "2027-01-07"}],
@@ -41,7 +41,7 @@
     {
       "id": "REPEAT-05",
       "title": "Weekdays, Friday to Monday",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 1, "effective": "2026-12-28", "weekdays": ["mon", "tue", "wed", "thu", "fri"]},
       "completions": [{"ruleDate": "2027-01-08", "completedOn": "2027-01-08"}],
@@ -50,7 +50,7 @@
     {
       "id": "REPEAT-06",
       "title": "Weekdays, Friday's finished on Sunday",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 1, "effective": "2026-12-28", "weekdays": ["mon", "tue", "wed", "thu", "fri"]},
       "completions": [{"ruleDate": "2027-01-08", "completedOn": "2027-01-10"}],
@@ -59,7 +59,7 @@
     {
       "id": "REPEAT-07",
       "title": "Weekly",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 1, "effective": "2027-01-06", "weekdays": ["wed"]},
       "completions": [{"ruleDate": "2027-01-06", "completedOn": "2027-01-06"}],
@@ -68,7 +68,7 @@
     {
       "id": "REPEAT-08",
       "title": "Every 2 weeks, late, skips the off week",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 2, "effective": "2026-12-25", "weekdays": ["fri"]},
       "completions": [{"ruleDate": "2026-12-25", "completedOn": "2027-01-09"}],
@@ -77,7 +77,7 @@
     {
       "id": "REPEAT-09",
       "title": "Every 2 weeks on Monday and Thursday, weeks start on Monday",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 2, "effective": "2027-01-04", "weekdays": ["mon", "thu"]},
       "completions": [{"ruleDate": "2027-01-07", "completedOn": "2027-01-07"}],
@@ -86,7 +86,7 @@
     {
       "id": "REPEAT-10",
       "title": "Every 2 weeks on Sunday and Monday, started on a Sunday",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 2, "effective": "2027-01-03", "weekdays": ["sun", "mon"]},
       "completions": [{"ruleDate": "2027-01-03", "completedOn": "2027-01-03"}],
@@ -95,7 +95,7 @@
     {
       "id": "REPEAT-11",
       "title": "Monthly on the 31st, short month uses its last day",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "month", "interval": 1, "effective": "2027-03-31"},
       "completions": [{"ruleDate": "2027-03-31", "completedOn": "2027-03-31"}],
@@ -104,7 +104,7 @@
     {
       "id": "REPEAT-12",
       "title": "Monthly on the 31st, goes back to the 31st",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "month", "interval": 1, "effective": "2027-03-31"},
       "completions": [{"ruleDate": "2027-04-30", "completedOn": "2027-04-30"}],
@@ -113,7 +113,7 @@
     {
       "id": "REPEAT-13",
       "title": "Every 3 months, late",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "month", "interval": 3, "effective": "2027-01-15"},
       "completions": [{"ruleDate": "2027-01-15", "completedOn": "2027-05-01"}],
@@ -122,7 +122,7 @@
     {
       "id": "REPEAT-14",
       "title": "Yearly on February 29, ordinary year",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "year", "interval": 1, "effective": "2024-02-29"},
       "completions": [{"ruleDate": "2026-02-28", "completedOn": "2026-02-28"}],
@@ -131,7 +131,7 @@
     {
       "id": "REPEAT-15",
       "title": "Yearly on February 29, leap year",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "year", "interval": 1, "effective": "2024-02-29"},
       "completions": [{"ruleDate": "2027-02-28", "completedOn": "2027-02-28"}],
@@ -140,7 +140,7 @@
     {
       "id": "REPEAT-16",
       "title": "Two people finish the same one on different days: the earliest day counts",
-      "status": "planned",
+      "status": "active",
       "requirements": [7],
       "rule": {"unit": "day", "interval": 1, "effective": "2027-01-01"},
       "completions": [{"ruleDate": "2027-01-02", "completedOn": "2027-01-06"}, {"ruleDate": "2027-01-02", "completedOn": "2027-01-04"}],
@@ -149,7 +149,7 @@
     {
       "id": "REPEAT-17",
       "title": "One device goes on to finish several more: the latest one counts",
-      "status": "planned",
+      "status": "active",
       "requirements": [7],
       "rule": {"unit": "day", "interval": 1, "effective": "2027-01-01"},
       "completions": [
@@ -163,7 +163,7 @@
     {
       "id": "REPEAT-18",
       "title": "The rule changed: nothing falls before the day it took effect",
-      "status": "planned",
+      "status": "active",
       "requirements": [],
       "rule": {"unit": "week", "interval": 1, "effective": "2027-01-13", "weekdays": ["wed"]},
       "completionsFromEarlierRule": true,

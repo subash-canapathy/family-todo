@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'repeats.dart';
 import 'rules.dart';
 import 'shared_doc.dart';
 
@@ -91,12 +92,13 @@ class ListRoom {
 
   ListRoom._(SharedDoc doc, Map<String, Object?> counted)
     : tasks =
-          _count(doc, counted, ItemType.task) +
-          _completedOccurrences(doc, counted),
+          _count(doc, counted, ItemType.task) -
+          counted.keys.where((id) => _isHidden(doc, id)).length,
       categories = _count(doc, counted, ItemType.category),
       bytes = utf8.encode(jsonEncode(counted)).length;
 
   /// Completed tasks count, also each completed occurrence of a repeating one; deleted ones don't.
+  /// Nor does what never shows ([TaskState.isHidden]), but its [bytes] do.
   final int tasks;
   final int categories;
   final int bytes;
@@ -110,18 +112,8 @@ class ListRoom {
       checkRoom(Limit.tasksInList, tasks, adding: adding) ??
       checkRoom(Limit.listSize, bytes);
 
-  /// Two people can complete the same occurrence, so records with one rule date count once.
-  static int _completedOccurrences(SharedDoc doc, Map<String, Object?> ids) {
-    var count = 0;
-    for (final id in ids.keys) {
-      final records = doc.items[id]!.sets[Field.completions]?.entries.values;
-      count += {
-        for (final record in records ?? const <Object?>[])
-          if (record is Map) record['d'],
-      }.length;
-    }
-    return count;
-  }
+  static bool _isHidden(SharedDoc doc, String id) =>
+      doc.items[id]!.type == ItemType.task && TaskState.of(doc, id).isHidden;
 
   static int _count(SharedDoc doc, Map<String, Object?> ids, String type) =>
       ids.keys.where((id) => doc.items[id]!.type == type).length;
