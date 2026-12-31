@@ -207,18 +207,18 @@ class LocalStore {
       final starts = <ChangeStart>[];
       final deviceId = _deviceId();
       final ops = make(() {
-        final start = ChangeStart._(
-          newId(),
-          deviceId,
-          ++seq,
-          memberKey,
-          clock.next(),
+        final start = ChangeStart(
+          id: newId(),
+          deviceId: deviceId,
+          seq: ++seq,
+          actor: memberKey,
+          hlc: clock.next(),
         );
         starts.add(start);
         return start;
       });
       if (ops.length != starts.length ||
-          ops.indexed.any((op) => !starts[op.$1]._isOf(op.$2))) {
+          ops.indexed.any((op) => !starts[op.$1].isOf(op.$2))) {
         throw ArgumentError('not the changes that were started');
       }
       for (final op in ops) {
@@ -357,24 +357,6 @@ class NewCopy {
 
   /// When it was the same as on the drive, by the drive's clock in UTC milliseconds.
   final int at;
-}
-
-/// What tells a new change apart from all others.
-class ChangeStart {
-  const ChangeStart._(this.id, this.deviceId, this.seq, this.actor, this.hlc);
-
-  final String id;
-  final String deviceId;
-  final int seq;
-  final String actor;
-  final Hlc hlc;
-
-  bool _isOf(Op op) =>
-      op.id == id &&
-      op.deviceId == deviceId &&
-      op.seq == seq &&
-      op.actor == actor &&
-      op.hlc == hlc;
 }
 
 /// A document as it is in the [LocalStore].

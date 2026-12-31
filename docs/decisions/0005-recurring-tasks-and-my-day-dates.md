@@ -37,7 +37,8 @@ answer to both halves.
 - The open occurrence is always derived from the completion with the **latest `d`**: it falls on the first rule date
   after that `d`, not before its `c`, and not before the rule took effect. So there is never more than one open.
 - The open occurrence's ID comes from the series and the ID of the completed occurrence before it, not from its date. A changed date
-  therefore never changes the ID, and offline edits are not lost. Step IDs are derived the same way.
+  therefore never changes the ID, and offline edits are not lost. Step IDs are derived the same way. If two
+  people completed a different number offline, the open one is the next in that order that nobody completed (added with #116).
 - If two devices complete the same occurrence, the later `d` is kept, then the earliest `c`. This is a deliberate exception to
   "latest change wins" (Amendment 5c): the two people did the same thing, and the earliest date skips the fewest occurrences.
 - The completed occurrence keeps its ticked and unticked steps. The next one starts with the same title, note, steps

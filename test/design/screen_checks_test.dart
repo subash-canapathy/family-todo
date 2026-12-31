@@ -1,6 +1,7 @@
 import 'package:family_todo/design/controls.dart';
 import 'package:family_todo/design/icons.dart';
 import 'package:family_todo/design/tokens.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -263,8 +264,7 @@ void main() {
         child: AppButton.quiet('Hidden', onPressed: () {}),
       );
       expect(await problems(tester, page([save(), skipped])), [
-        'Tab does not reach "Hidden"',
-        'Shift+Tab does not reach "Hidden"',
+        'the keyboard does not reach "Hidden"',
       ]);
     });
 
@@ -279,8 +279,7 @@ void main() {
         ),
       );
       expect(await problems(tester, page([save(), pointer])), [
-        'Tab does not reach "Swipe"',
-        'Shift+Tab does not reach "Swipe"',
+        'the keyboard does not reach "Swipe"',
       ]);
     });
 
@@ -311,8 +310,23 @@ void main() {
       );
       expect(await problems(tester, list()), isEmpty);
       expect(await problems(tester, list(skipped: 50)), [
-        'Tab does not reach "Row 50"',
-        'Shift+Tab does not reach "Row 50"',
+        'the keyboard does not reach "Row 50"',
+      ]);
+    });
+
+    testWidgets('a field that keeps Tab for itself', (tester) async {
+      final trap = Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: (_, event) => event.logicalKey == LogicalKeyboardKey.tab
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored,
+        child: const TextField(decoration: InputDecoration(labelText: 'Trap')),
+      );
+      expect(await problems(tester, page([save(), trap])), [
+        'Shift+Tab is stuck on (Trap)',
+        'Tab is stuck on (Trap)',
       ]);
     });
 

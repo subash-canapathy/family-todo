@@ -120,10 +120,17 @@ void main() {
 
   test('SE-20: completed occurrences of a repeating task count', () {
     final priya = Device('priya-phone', owner)..addTask('bins');
-    for (final d in ['2027-01-01', '2027-01-08', '2027-01-08']) {
-      priya.add('bins', Field.completions, {'d': d, 'c': d});
+    priya.set('bins', Field.repeat, {
+      'unit': 'day',
+      'interval': 1,
+      'effective': '2027-01-01',
+    });
+    for (final on in ['2027-01-01', '2027-01-02']) {
+      priya.run((next) => completeTask(priya.doc, 'bins', on: on, next: next));
     }
     expect(ListRoom.of(priya.doc).tasks, 3);
+    priya.run((next) => reopenLatest(priya.doc, 'bins', next: next));
+    expect(ListRoom.of(priya.doc).tasks, 2);
   });
 
   test('SE-20: a list can be full by size', () {

@@ -142,8 +142,25 @@ abstract final class PaneWidth {
 double layoutWidth(BuildContext context, double width) =>
     width * 16 / MediaQuery.textScalerOf(context).scale(16);
 
+/// What fits side by side (docs/design/navigation.md, "Layout by window width").
+enum AppLayout {
+  /// Lists, Tasks or Details.
+  onePage,
+
+  /// Lists and Tasks. Details slide over the right side of Tasks.
+  twoPanes,
+  threePanes;
+
+  static AppLayout of(BuildContext context) =>
+      switch (layoutWidth(context, MediaQuery.sizeOf(context).width)) {
+        < PaneWidth.twoPanes => onePage,
+        < PaneWidth.threePanes => twoPanes,
+        _ => threePanes,
+      };
+}
+
 bool isPhoneWidth(BuildContext context) =>
-    layoutWidth(context, MediaQuery.sizeOf(context).width) < PaneWidth.twoPanes;
+    AppLayout.of(context) == AppLayout.onePage;
 
 /// The smallest size of anything to press: 48 on Android, 44 on desktop.
 double targetSize(BuildContext context) => _isAndroid(context) ? 48 : 44;

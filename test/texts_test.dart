@@ -96,7 +96,7 @@ void main() {
           ]
           ..sort()
           ..removeWhere((path) => _exempt.any(path.startsWith));
-    expect(files, contains('lib/st1/st1_screen.dart'));
+    expect(files, contains('lib/shell/app_shell.dart'));
     expect([
       for (final path in files)
         for (final (line, words) in wordsIn(File(path).readAsStringSync()))

@@ -66,7 +66,7 @@ accessibility interface (MSAA), which has no text cursor; the newer one (UI Auto
 
 **Not run:** Narrator, VoiceOver, TalkBack, paper, a saved PDF in another app, and Android's print service.
 
-**For the hand pass:** the note's text leaves out list numbers, so "1. Candles" is heard as "Candles". The field "Plain text" under the note is Flutter's own, to compare with.
+**For the hand pass:** the note's text leaves out list numbers, so "1. Candles" is heard as "Candles". (The field "Plain text" that stood under the note, to compare with, went away with task 3.1a.)
 For story 3.2: when a typed web address is edited in the middle, flutter_quill keeps a link to the old address.
 
 ## Open questions

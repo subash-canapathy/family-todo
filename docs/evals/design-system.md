@@ -3,7 +3,7 @@
 - Issue #94, story 1.3, task 1.3a in the [build plan](../architecture/build-plan.md). Written on 2026-12-28, before the build; judged the same day, see [Results](#results-2026-12-28).
 - Spec: PLAN.md Part B sections 1, 2, 4; [design-system.md](../design/design-system.md) (its values are the source of truth); [accessibility.md](../design/accessibility.md);
   [navigation.md](../design/navigation.md#layout-by-window-width).
-- Under test: the app's current screen (`lib/st1`) with the lists from [household.json](mock-data/household.json), and the page inside the app that shows every control ("the controls page").
+- Under test: the app's screen (`lib/st1` then, `lib/shell` since task 3.1a) with the lists from [household.json](mock-data/household.json), and the page inside the app that shows every control ("the controls page").
 - Persona: **Family**, someone moving from To Do, on macOS, Windows or Android; some use large text or only the keyboard.
 - Where a picture and a doc differ, the doc wins ([design/README.md](../../design/README.md)).
 - An eval passes only if everything under "Pass when" is true. Anything not run is "not run", never "pass".
@@ -22,7 +22,7 @@
 | DS-8 | Measure targets with the platform set to Android, macOS and Windows | Android: every target at least 48 x 48. Desktop: icon buttons at least 44 x 44, sidebar rows at least 40 high. Task rows at least 56 high | Widget test |
 | DS-9 | Open the app's screen at 1280 x 800, change list, complete a task | Sidebar 268 px and details 348 px wide. Each list shows its colour and its number of open tasks, which drops by one. The header has the open list's colour. Tasks are in a card, and the completed one moves to the card under Completed | Widget test |
 | DS-15 | At 1280 px, move the line between Tasks and Details by dragging, by arrow keys and by a screen reader's increase and decrease; double-click it; make the window smaller and larger (added on 2026-12-29, the owner's ask) | Details grow while Tasks shrink; never under 280 and 400 px; the double-click gives 348 px; the chosen width comes back with the larger window; the line has a name, a value and a visible focus | Widget test |
-| DS-10 | Run the `test/st1` checks; repeat the size checks on the controls page, in both themes | Regions, row wording, visible focus and F6 still hold. At 200% text, at 360 px and at both together, nothing overflows or scrolls sideways, and task titles are not cut off | Widget test |
+| DS-10 | Run the `test/st1` and `test/shell` checks; repeat the size checks on the controls page, in both themes | Regions, row wording, visible focus and F6 still hold. At 200% text, at 360 px and at both together, nothing overflows or scrolls sideways, and task titles are not cut off | Widget test |
 
 ## By eye or by hand
 
@@ -31,7 +31,7 @@ Keep the screenshots, with the system, its version and the date, as evidence on 
 | Id | Where | Steps | Pass when | Status |
 |---|---|---|---|---|
 | DS-11 | Screenshots at 1280 x 800, light and dark | Put the app's screen beside [light/main.png](../../design/light/main.png) and [dark/main.png](../../design/dark/main.png) | Same colours, type, spacing, corners and order of parts; what is missing is only what the app can't do yet. Search, smart views, sharing and adding tasks are absent, not greyed out; everything shown does something | **fail**, see Results |
-| DS-12 | Screenshots, light and dark | Put the controls page beside [light/system.png](../../design/light/system.png) and [dark/system.png](../../design/dark/system.png) | Each control and state matches. Icon lines are evenly thin (1.75 px). Hover, disabled, menu, dialog, field and notice aren't in these pictures: judge them by the doc | **fail**, see Results |
+| DS-12 | Screenshots, light and dark | Put the controls page beside [light/system.png](../../design/light/system.png) and [dark/system.png](../../design/dark/system.png) | Each control and state matches. Icon lines are evenly thin (1.75 px). Hover, disabled, menu, dialog, field and notice aren't in these pictures: judge them by the doc | partly run, see Results |
 | DS-13 | macOS 26, by the owner | Start the app offline; go through both screens; switch the system between light and dark; use Tab and F6; show a name with an emoji or Chinese letters | Font and icons are there without a network; the switch needs no restart; the focus is always easy to find; no empty squares in place of letters; the owner accepts the look | not run |
 | DS-14 | Windows 11 and Android 10 or later, builds from CI | As DS-13; also set the system's text to its largest | As DS-13; text grows with the setting, up to 200%, and stays readable | not run |
 
@@ -48,7 +48,7 @@ All tests in `test/design` and `test/st1` pass. "Partly" means they don't check 
 | DS-6 | Partly | Tab reaches every control, but only the checkbox, star, dialog, menu and buttons are also used by keys |
 
 - **DS-11: fail**, on one point. The details pane lacks the open task's checkbox and star, which the picture has and the app can already do. They come with task 3.2a. Colours, type, corners and the order of the panes match, light and dark.
-- **DS-12: fail**, on one point. The focus ring goes around a task's title area, because its checkbox and star take the focus by themselves; the picture has it around the whole row, which comes with the arrow keys in task 3.1a. The dialog and the rings were looked at in screenshots too; hover and an open menu were not.
+- **DS-12:** failed on one point: the focus ring went around a task's title area, and the picture has it around the whole row. Task 3.1a fixed that on 2026-12-29 ([app-layout.md](app-layout.md), AL-5). The dialog and the rings were looked at in screenshots too; hover and an open menu were not, so this is still not a pass.
 - **DS-13, DS-14:** not run. The screenshots came from a test tool, which draws emoji in black and white, not from a real system.
 
 ## Open questions
