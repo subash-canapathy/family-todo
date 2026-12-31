@@ -18,3 +18,4 @@
 | LS-9 | The app is moved to a new phone, or restored from a backup (release check on a phone; the test only reads the settings) | The new installation starts empty |
 | LS-10 | The file is no database any more | It says so, and leaves the file as it is. An empty file counts as new |
 | LS-11 | The disk is full; another process keeps the database | Each has an error of its own, nothing is saved, and later edits work |
+| LS-12 | The sync says where a list is on the drive, saves a copy, and gives a restored or copied device a new ID (story 2.4) | A copy of another file isn't taken for the current version. People see the last copy with their waiting changes, also if the drive has something too new by now. After a new ID the changes keep their own IDs, times and order, get numbers from 1, and count as not on the drive |

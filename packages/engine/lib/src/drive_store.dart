@@ -115,7 +115,8 @@ class DriveContent {
 
   final Uint8List bytes;
 
-  /// See [DriveItem.version].
+  /// See [DriveItem.version]. Never newer than [bytes]: a change would then be missed for good. A
+  /// store that needs two requests asks for the version first.
   final String? version;
 }
 

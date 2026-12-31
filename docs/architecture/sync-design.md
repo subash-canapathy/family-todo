@@ -96,17 +96,29 @@ Written by `packages/engine/lib/src/file_envelope.dart`, `shared_doc_json.dart` 
 - An edit only adds to the outbox. Its number (`seq`) and time (HLC) are given out in the same transaction, so two processes never use one twice.
 - One sync at a time: the one that syncs keeps a transaction open in a second, empty database. That works between processes and between isolates of one process, and ends when the app is killed.
 - The database has a version of its own. An older app doesn't open a newer one. Nothing of it goes into Android's backup or to a new phone.
-- **A computer restored from a backup, or a copied user folder,** brings back an old database with the same device ID. Two different changes can then have the same device and number, so a number in the version vector
-  doesn't prove that a change arrived. Task 2.4a has to notice this and give the device a new ID before it sends anything; 2.4d simulates it.
+- **A computer restored from a backup, or a copied user folder,** brings back an old database with the same device ID. Two different changes can then have the same device and number, so a number in the version vector doesn't prove that a change arrived. Before it sends anything, a device looks in its inbox and in `list.json` for its own ID: with a number of a waiting change on another change, or with such a number in the version vector while the waiting change itself is in neither. Then it takes a new device ID and gives all its waiting changes, in every document, new numbers. They keep their own IDs, so a change that did arrive doesn't count twice.
 
 ### Algorithms
 **Local edit:** one SQLite transaction appends the op to the outbox; UI shows "not yet saved to <owner>'s drive". A note being typed is first a local draft with its time and `base`, and becomes one op after a pause (ADR 0012).
 
-**Sync cycle (any device):**
-1. **Push to inbox:** read inbox, union with outbox, write. Graph: upload session with `if-match` [1], retry on 412. Drive: note `version`/`headRevisionId`, read back after writing, redo if ops are missing [10].
-2. **Publish:** read `list.json`, verify header and hash, join own ops, write (conditional as above). The join is monotonic.
-3. **Confirm:** an op is **saved** (requirement 5) once a later read of `list.json` contains it. It stays in the re-send set until still present 10 minutes after the device's own write, then is **confirmed**; its inbox copy stays at least 30 days.
-4. **Pull:** local replica = `list.json` joined with own unconfirmed ops; raise activity notifications from others' `recentOps` while the app is running.
+**Sync cycle (any device; code: `syncer.dart`),** one document after the other:
+1. **Look:** ask for the version of `list.json`. If it is the one in the last copy and no change is waiting, that is all. The same if the list was damaged, too new or view-only last time and nothing has changed since. Else read it.
+2. **Push to inbox:** read the inbox, add the waiting changes, write. Graph: upload session with `if-match` [1], again after a 412. Drive: note `version`/`headRevisionId`, read back after writing, again if changes are missing [10]. The device's entry in the inbox's `devices` is written along; a device that never changes anything has none yet (2.7c).
+3. **Publish:** join what was read with the last copy, the waiting changes and all other changes in this person's inbox. If the result or its header's numbers are different, write it (conditional as above) and read it back; again from the start if a waiting change is missing or a newer app has raised `minWriter` meanwhile. If more than 30 seconds have passed since the end of the read, such as when the computer slept, read again first; the inbox isn't sent a second time, so a slow connection gets there too.
+4. **Confirm:** a change is **saved** (requirement 5) once a read of `list.json` after the write contains it: its number, and not on another change. If a later read doesn't, it is waiting again, and the 10 minutes start again. It stays on the device until a read at least 10 minutes later still shows it, and it was in the inbox before this sync wrote there: then it is **confirmed** and no longer kept here. Its inbox copy stays at least 30 days.
+5. **Save** the new copy and what became of the changes, in one transaction. What people see is that copy with the changes that are still waiting. If the file is one this app may not write, the copy is the file itself, byte for byte.
+
+**If sending fails** (drive full, damaged inbox, no permission), nothing goes into the list, because a change must never be only there. What others did still arrives: steps 4 and 5 go on with what was read.
+
+**Repair:** every device puts back what someone overwrote, if it is in its last copy or its waiting changes. The inbox is read only when a change is waiting, so a change that only a lost device ever had, and that got no further than the inbox, waits for the owner check (2.7a).
+
+**Rule for every clean-up:** because the last copies are joined in, whatever is just left out of `list.json` comes back from the next device. A clean-up needs a marker that stays, or a date up to which things are gone and that only goes up (as `recentFrom`). This concerns the finished occurrences in 2.6b, and 2.7b. For the same reason an older file version restored on the provider's website is undone.
+
+**Limits:** a small request without an answer within a minute counts as offline, for all lists. Reading or writing a file may take five minutes, and then only that list waits. A write may still arrive after that, which does no harm. After five attempts in a row that others were faster than, the next sync goes on. If drives turn out to answer with old contents at times (spike SY2), the setting `readsCanBeOld` makes a change count as saved only after two reads at least a minute apart, and an unchanged version only then stops the reading. A store must never give a version newer than the bytes it came with.
+
+**Changes to something deleted for good** by someone else meanwhile are kept in the database until the app has told the person (`LocalStore.setAside`).
+
+**Not here yet:** lists one after the other are too slow for the 10 seconds of ADR 0012 at 50 lists on a slow connection. 2.4d measures it, and syncs several at once and uses the change feed for own lists where needed. Activity notifications come from others' `recentOps` (epic 7).
 
 **Cold start (Amendment 4):** before showing lists as current, the app runs a full sync cycle for the personal doc and every list (push outbox, publish, pull). The UI shows cached data marked "syncing" meanwhile. Afterwards it shows a summary of other members' changes since the last session (from `recentOps`) and a list of reminders that fell due while the app was closed. After the app is quit (desktop) or between Android background syncs, nothing runs; unsent ops wait in the outbox for the next sync (Amendment 6).
 
@@ -121,7 +133,7 @@ Written by `packages/engine/lib/src/file_envelope.dart`, `shared_doc_json.dart` 
 - **Completing** adds a record and makes a separate task with a copy of everything, steps included. Its ID and its steps' IDs are hashes of the occurrence's, so two people who complete the same one make the same task. `occurrence: {series, of}` says where it came from, and the add-wins set `finished: {on, by}` who completed it. It isn't inside the series and needs nothing from it, so it outlives it.
 - **Undo** removes the entries of the latest occurrence that this device has seen, in the records and in `finished` (observed-remove), so another person's completion stays. The copy is then hidden until the series goes on without that occurrence, because someone else completed a later one. Then it shows as an open task of its own. **Reopening an older one** makes it a task of its own; its record stays.
 - **Turning repeat off** stores `{only: occurrence, d}` instead of a rule. If someone else completes that occurrence meanwhile, it is done and nothing is open.
-- **For the sync (2.4a):** the ops of one action are published together, or an occurrence can show as open and finished for a while.
+- **In the sync** the ops of one action are published together, because each sync sends all that is waiting. Else an occurrence could show as open and finished for a while.
 - **For the clean-up (2.6b):** removing a series also removes its hidden copies, or they would show. Records, old ticks and old moved dates grow by about 0.1 KB each; decide there how those of long-finished occurrences go. **For moves (2.6a):** occurrence IDs contain the series' ID, so a move that changes it must translate the names.
 
 Concurrent or retried completions therefore give one completion and one next instance.
@@ -152,7 +164,7 @@ Concurrent or retried completions therefore give one completion and one next ins
 |---|---|---|
 | Member, per shared list | `GET /drives/{d}/items/{id}?select=eTag,cTag`, one request per list per poll; delta on another user's folder U (SY6) | `files.get(version,md5Checksum)`, 5 quota units; or one `changes.list` (100 units) for all picked files [14][15] (coverage U, SY6) |
 | Owner devices | `delta` on own drive [4]; 410 means full resync | `changes.list` on own files |
-| Interval (tunable at design gate) | Full sync at cold start; 30 s while a list is open; 2-5 min while the app is running otherwise; desktop: same while hidden in the tray / menu bar, none after Quit; Android: WorkManager periodic, best effort, 15 min minimum (Amendment 6) | same |
+| Interval (tunable at design gate) | Full sync at cold start; 30 s for the list that is open; 3 min for all while the app is running; 1 s after a change made here (`sync_loop.dart`); desktop: same while hidden in the tray / menu bar, none after Quit; Android: WorkManager periodic, best effort, 15 min minimum (Amendment 6) | same |
 
 Drive project quota is 1,000,000 units/min and 325,000 per user/min [15]; at 50 units/min per device, about 20,000 devices with the app open at once. Closed apps cost nothing.
 

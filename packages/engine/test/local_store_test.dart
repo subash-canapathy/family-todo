@@ -366,6 +366,119 @@ void main() {
     expect(() => kept.save(list, done: {c.id}), throwsStateError);
   });
 
+  test('LS-12: other files have other versions', () async {
+    final store = open()
+      ..setFiles(list, const DriveFiles(list: 'l', inbox: 'i'));
+    await store.sync(
+      (session) async => session.save(
+        list,
+        copy: NewCopy(
+          utf8.encode('a copy'),
+          version: 'v1',
+          numbers: const FormatNumbers(format: 1, minWriter: 1, minReader: 1),
+          latest: const Hlc(1, 0),
+          at: 5,
+        ),
+      ),
+    );
+    expect(store.read(list)!.version, 'v1');
+    store.setFiles(list, const DriveFiles(list: 'l2', inbox: 'i2'));
+    final read = store.read(list)!;
+    expect([read.files!.list, read.files!.inbox], ['l2', 'i2']);
+    expect(read.version, isNull);
+    expect(read.copy, utf8.encode('a copy'));
+    expect(
+      () => store.setFiles('none', const DriveFiles(list: 'l', inbox: 'i')),
+      throwsArgumentError,
+    );
+  });
+
+  test('LS-12: people see the last copy with their waiting changes', () async {
+    final daniel = open(memberKey: 'daniel');
+    final made = daniel.edit(
+      list,
+      (next) => [
+        next().edit('milk', 'add', {
+          'title': SetField('Milk'),
+        }, create: const Create(ItemType.task, list)),
+      ],
+    );
+    final other = SharedDoc(id: list, ownerKey: 'priya')..applyAll(made);
+    final store = open();
+    expect(store.read(list)!.view().items['milk'], isNull);
+    await store.sync(
+      (session) async => session.save(
+        list,
+        copy: NewCopy(
+          writeListFile(other, writtenBy: 'test'),
+          numbers: const FormatNumbers(format: 1, minWriter: 1, minReader: 1),
+          latest: other.latest,
+          at: 5,
+        ),
+        // Something newer on the drive doesn't hide the copy.
+        numbers: const FormatNumbers(format: 9, minWriter: 9, minReader: 9),
+      ),
+    );
+    expect(store.read(list)!.view().items['milk']!['title'], 'Milk');
+    edit(store, 'Oat milk');
+    expect(store.read(list)!.view().items['milk']!['title'], 'Oat milk');
+  });
+
+  test('LS-12: changes to tell the person about', () async {
+    final store = open();
+    final [a, b] = [edit(store, 'a'), edit(store, 'b')];
+    List<String> ids() => [
+      for (final op in store.setAside[list] ?? const <Op>[]) op.id,
+    ];
+    await store.sync((session) async {
+      session.save(list, setAside: [a, b]);
+      expect(ids(), [a.id, b.id]);
+      store.toldAbout([a]);
+      expect(ids(), [b.id]);
+      // Found again, as long as it is waiting.
+      session.save(list, setAside: [a, b]);
+      expect(ids(), [b.id]);
+      session.save(list, done: {a.id, b.id});
+      expect(ids(), [b.id]);
+    });
+    store.toldAbout([b]);
+    expect(store.setAside, isEmpty);
+    final db = sqlite3.open(databases().single.path);
+    expect(db.select('SELECT * FROM set_aside'), isEmpty);
+    db.close();
+  });
+
+  test('LS-12: a renewed device keeps its changes, with new numbers', () async {
+    final store = open()..addDocument('trip', ownerKey: 'priya');
+    final made = [
+      for (final t in ['one', 'two', 'three']) edit(store, t),
+    ];
+    final trip = store.edit('trip', (next) => [titled(next(), 'Tent')]).single;
+    final before = store.deviceId;
+    SyncSession? ended;
+    await store.sync((session) async {
+      ended = session;
+      session
+        ..save(list, done: {made.first.id}, savedAt: {made[1].id: 7})
+        ..renewDevice();
+    });
+    expect(() => ended!.renewDevice(), throwsStateError);
+    final waiting = store.read(list)!.waiting;
+    expect(store.deviceId, isNot(before));
+    expect(titles(store), ['two', 'three']);
+    expect(waiting.map((w) => w.op.id), [made[1].id, made[2].id]);
+    expect(waiting.map((w) => w.op.seq), [1, 2]);
+    expect(waiting.map((w) => w.op.hlc), [made[1].hlc, made[2].hlc]);
+    // Under its new number none of them is on the drive.
+    expect(waiting.map((w) => w.savedAt), [null, null]);
+    expect(
+      [...waiting, ...store.read('trip')!.waiting].map((w) => w.op.deviceId),
+      everyElement(store.deviceId),
+    );
+    expect(store.read('trip')!.waiting.single.op.id, trip.id);
+    expect(edit(store, 'four').seq, 3);
+  });
+
   group('LS-8: upgrades:', () {
     const next = [
       ...storeUpgrades,
@@ -381,6 +494,9 @@ void main() {
       expect(titles(store), ['Oat milk']);
       expect(store.read(list)!.copy, utf8.encode('a copy'));
       expect(edit(store, 'two').seq, 2);
+      expect(store.read(list)!.files, isNull);
+      store.setFiles(list, const DriveFiles(list: 'l', inbox: 'i'));
+      expect(store.read(list)!.files!.inbox, 'i');
     });
 
     test('data is kept, and an older app leaves it alone', () {
